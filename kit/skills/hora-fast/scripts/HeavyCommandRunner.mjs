@@ -5,6 +5,7 @@ import {
   appendFileSync,
   closeSync,
   openSync,
+  readFileSync,
   writeFileSync,
 } from 'node:fs'
 import os from 'node:os'
@@ -20,7 +21,17 @@ import ResidentMemorySnapshot from './ResidentMemorySnapshot.mjs'
 const MEBIBYTE = 1024 * 1024
 const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
+const SIGNAL_EXIT_BASE = 128
 const QUEUE_DIRECTORY_NAME = 'hora-heavy.lock'
+const TEST_SUBCOMMANDS = [
+  'test',
+  't',
+  'tst',
+]
+const RUN_SUBCOMMANDS = [
+  'run',
+  'run-script',
+]
 
 export default class HeavyCommandRunner {
   /**
@@ -105,11 +116,21 @@ export default class HeavyCommandRunner {
   }
 
   /**
+   * Check whether the command runs jest, directly or through the package's test script.
+   *
+   * @returns {boolean} true for jest.
+   */
+  isJest () {
+    return this.findDirectJestIndex() !== -1
+      || this.runsJestThroughPackageScript()
+  }
+
+  /**
    * Find where jest sits in the command, as `jest ...` or `npx jest ...`.
    *
-   * @returns {number} Index of the jest token, or -1 for another command.
+   * @returns {number} Index of the jest token, or -1.
    */
-  findJestIndex () {
+  findDirectJestIndex () {
     if (basename(this.command[0]) === 'jest') {
       return 0
     }
@@ -122,14 +143,73 @@ export default class HeavyCommandRunner {
   }
 
   /**
+   * Check whether the command is `npm test` and the package's test script runs jest.
+   *
+   * @returns {boolean} true when it does.
+   */
+  runsJestThroughPackageScript () {
+    const [program, subcommand, scriptName] = this.command
+    const isTestScript = TEST_SUBCOMMANDS.includes(subcommand)
+      || (RUN_SUBCOMMANDS.includes(subcommand) && scriptName === 'test')
+
+    if (basename(program) !== 'npm' || !isTestScript) {
+      return false
+    }
+
+    return /\bjest\b/u.test(this.readPackageTestScript())
+  }
+
+  /**
+   * Read the test script of the package in the working directory.
+   *
+   * @returns {string} The script, or empty when there is none.
+   */
+  readPackageTestScript () {
+    try {
+      return JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).scripts?.test ?? ''
+    } catch {
+      return ''
+    }
+  }
+
+  /**
+   * Add flags to jest, right after it or after the arguments npm hands to the script.
+   *
+   * @param {Array<string>} flags - Flags to add.
+   * @returns {Array<string>} The command with the flags.
+   */
+  withJestFlags (flags) {
+    const directIndex = this.findDirectJestIndex()
+
+    if (directIndex !== -1) {
+      return [
+        ...this.command.slice(0, directIndex + 1),
+        ...flags,
+        ...this.command.slice(directIndex + 1),
+      ]
+    }
+
+    if (this.command.includes('--')) {
+      return [
+        ...this.command,
+        ...flags,
+      ]
+    }
+
+    return [
+      ...this.command,
+      '--',
+      ...flags,
+    ]
+  }
+
+  /**
    * Run the command through the queue and return its exit code.
    *
    * @returns {Promise<number>} Exit code for the script.
    */
   async run () {
-    const jestIndex = this.findJestIndex()
-
-    if (jestIndex !== -1 && this.workerMemoryMegabytes === null) {
+    if (this.isJest() && this.workerMemoryMegabytes === null) {
       const refusal = 'lacked-environment: jest needs --worker-memory, the per-worker figure the stack handbook declares\n'
 
       writeFileSync(this.outputPath, refusal)
@@ -141,7 +221,7 @@ export default class HeavyCommandRunner {
     const queue = HeavyCommandQueue.create({
       directoryPath: join(os.tmpdir(), QUEUE_DIRECTORY_NAME),
       command: this.command.join(' '),
-      onWait: holder => process.stdout.write(`waiting for: ${holder?.command} (pid ${holder?.pid}, since ${holder?.startedAt})\n`),
+      onWait: holder => process.stdout.write(`waiting for: ${holder.command ?? 'a command'} (pid ${holder.pid}, since ${holder.startedAt ?? 'unknown'})\n`),
     })
 
     process.on('exit', () => queue.leave())
@@ -149,7 +229,7 @@ export default class HeavyCommandRunner {
     await queue.enter()
 
     try {
-      return await this.spawnCommand(jestIndex)
+      return await this.spawnCommand()
     } finally {
       queue.leave()
     }
@@ -158,11 +238,10 @@ export default class HeavyCommandRunner {
   /**
    * Start the command with its output going straight to the output file.
    *
-   * @param {number} jestIndex - Index of the jest token, or -1.
    * @returns {Promise<number>} Exit code for the script.
    */
-  spawnCommand (jestIndex) {
-    const { args, env, header } = this.prepareLaunch(jestIndex)
+  spawnCommand () {
+    const { args, env, header } = this.prepareLaunch()
     const snapshot = ResidentMemorySnapshot.create()
 
     writeFileSync(this.outputPath, `${header}\n# resident memory at start\n${snapshot.capture()}\n\n`)
@@ -196,7 +275,7 @@ export default class HeavyCommandRunner {
         }
 
         appendFileSync(this.outputPath, `# killed by ${signal}\n`)
-        resolve(128 + os.constants.signals[signal])
+        resolve(SIGNAL_EXIT_BASE + os.constants.signals[signal])
       })
     })
   }
@@ -204,10 +283,9 @@ export default class HeavyCommandRunner {
   /**
    * Work out the arguments, the environment and the header of the launch.
    *
-   * @param {number} jestIndex - Index of the jest token, or -1.
    * @returns {{ args: Array<string>, env: object, header: string }} Launch.
    */
-  prepareLaunch (jestIndex) {
+  prepareLaunch () {
     if (this.workerMemoryMegabytes === null) {
       return {
         args: this.command,
@@ -228,37 +306,39 @@ export default class HeavyCommandRunner {
     })
       .plan()
     const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
-
-    if (jestIndex === -1) {
-      return {
-        args: this.command,
-        env: {
-          ...process.env,
-          HORA_MAX_WORKERS: String(workerCount),
-        },
-        header: `# command: ${this.command.join(' ')}\n${configuration}`,
-      }
-    }
-
-    const args = [
-      ...this.command.slice(0, jestIndex + 1),
-      `--maxWorkers=${workerCount}`,
-      `--workerIdleMemoryLimit=${this.workerMemoryMegabytes}MB`,
-      ...this.command.slice(jestIndex + 1),
-    ]
-    const heapOption = `--max-old-space-size=${this.workerMemoryMegabytes}`
-    const nodeOptions = process.env.NODE_OPTIONS
-      ? `${process.env.NODE_OPTIONS} ${heapOption}`
-      : heapOption
+    const args = this.isJest()
+      ? this.withJestFlags([
+        `--maxWorkers=${workerCount}`,
+        `--workerIdleMemoryLimit=${this.workerMemoryMegabytes}MB`,
+      ])
+      : this.command
+    const heapLimitHash = this.isJest()
+      ? { NODE_OPTIONS: this.appendHeapOption() }
+      : {}
 
     return {
       args,
       env: {
         ...process.env,
         HORA_MAX_WORKERS: String(workerCount),
-        NODE_OPTIONS: nodeOptions,
+        ...heapLimitHash,
       },
       header: `# command: ${args.join(' ')}\n${configuration}`,
     }
+  }
+
+  /**
+   * Add the per-worker heap cap to the NODE_OPTIONS already set.
+   *
+   * @returns {string} NODE_OPTIONS for the launch.
+   */
+  appendHeapOption () {
+    const heapOption = `--max-old-space-size=${this.workerMemoryMegabytes}`
+
+    if (!process.env.NODE_OPTIONS) {
+      return heapOption
+    }
+
+    return `${process.env.NODE_OPTIONS} ${heapOption}`
   }
 }

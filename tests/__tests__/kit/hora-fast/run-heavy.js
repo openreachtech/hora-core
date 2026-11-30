@@ -55,6 +55,7 @@ function runScript ({
 }) {
   const result = spawnSync(process.execPath, [scriptPath, ...args], {
     encoding: 'utf8',
+    cwd: sandbox.rootPath,
     env: {
       ...process.env,
       PATH: `${sandbox.binPath}:${process.env.PATH}`,
@@ -86,6 +87,11 @@ describe('run-heavy.mjs', () => {
     writeFileSync(
       join(sandbox.binPath, 'jest'),
       '#!/bin/sh\necho "argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\necho "HORA_MAX_WORKERS: $HORA_MAX_WORKERS"\n',
+      { mode: 0o755 }
+    )
+    writeFileSync(
+      join(sandbox.binPath, 'npm'),
+      '#!/bin/sh\necho "npm-argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\n',
       { mode: 0o755 }
     )
   })
@@ -122,6 +128,72 @@ describe('run-heavy.mjs', () => {
         .toContain(`HORA_MAX_WORKERS: ${workerMatch[1]}\n`)
       expect(readdirSync(join(sandbox.rootPath, 'hora-heavy.lock')))
         .toEqual([])
+    })
+  })
+
+  describe('when the package test script runs jest', () => {
+    const cases = [
+      {
+        title: 'npm test',
+        command: ['npm', 'test'],
+        expected: /^npm-argv: test -- --maxWorkers=\d+ --workerIdleMemoryLimit=1024MB$/mu,
+      },
+      {
+        title: 'npm run test with its own arguments',
+        command: ['npm', 'run', 'test', '--', 'tests/a.js'],
+        expected: /^npm-argv: run test -- tests\/a\.js --maxWorkers=\d+ --workerIdleMemoryLimit=1024MB$/mu,
+      },
+    ]
+
+    test.each(cases)('should pass the worker flags through $title', ({ command, expected }) => {
+      writeFileSync(
+        join(sandbox.rootPath, 'package.json'),
+        JSON.stringify({ scripts: { test: 'export NODE_ENV=development; jest' } })
+      )
+
+      const { status, output } = runScript({
+        sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '1024',
+          '--',
+          ...command,
+        ],
+      })
+
+      expect(status)
+        .toBe(0)
+      expect(output)
+        .toMatch(expected)
+      expect(output)
+        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1024\n')
+    })
+  })
+
+  describe('when the package test script runs another runner', () => {
+    test('should leave npm test alone', () => {
+      writeFileSync(
+        join(sandbox.rootPath, 'package.json'),
+        JSON.stringify({ scripts: { test: 'vitest run' } })
+      )
+
+      const { status, output } = runScript({
+        sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--',
+          'npm',
+          'test',
+        ],
+      })
+
+      expect(status)
+        .toBe(0)
+      expect(output)
+        .toMatch(/^npm-argv: test$/mu)
     })
   })
 
