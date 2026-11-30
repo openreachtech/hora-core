@@ -377,6 +377,27 @@ describe('run-heavy.mjs', () => {
     }, 10000)
   })
 
+  describe('when the command reads its standard input', () => {
+    test('should find it empty, as from /dev/null', () => {
+      const { status, output } = runScript({
+        sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--',
+          'sh',
+          '-c',
+          'test -c /dev/stdin && echo stdin-is-a-device',
+        ],
+      })
+
+      expect(status)
+        .toBe(0)
+      expect(output)
+        .toContain('stdin-is-a-device\n')
+    })
+  })
+
   describe('when the queue cannot record the started command', () => {
     test('should not let the command run', async () => {
       const markerPath = join(sandbox.rootPath, 'ran')

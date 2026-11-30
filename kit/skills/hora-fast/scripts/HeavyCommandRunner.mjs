@@ -27,7 +27,7 @@ const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
 const GROUP_POLL_MILLISECONDS = 200
-const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@"'
+const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
 const QUEUE_DIRECTORY_NAME = 'hora-heavy.lock'
 const TEST_SUBCOMMANDS = [
   'test',
