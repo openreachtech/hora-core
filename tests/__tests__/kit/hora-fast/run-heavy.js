@@ -3,6 +3,7 @@ import {
   spawnSync,
 } from 'node:child_process'
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -132,7 +133,7 @@ describe('run-heavy.mjs', () => {
         .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1024\n')
       expect(output)
         .toContain(`HORA_MAX_WORKERS: ${workerMatch[1]}\n`)
-      expect(readdirSync(join(sandbox.rootPath, 'hora-heavy.lock')))
+      expect(readdirSync(join(sandbox.rootPath, `hora-heavy-${process.getuid()}.lock`)))
         .toEqual([])
     })
   })
@@ -395,6 +396,35 @@ describe('run-heavy.mjs', () => {
         .toBe(0)
       expect(output)
         .toContain('stdin-is-a-device\n')
+    })
+  })
+
+  describe('when the queue directory is open to other users', () => {
+    test('should refuse to run the command', () => {
+      const queuePath = join(sandbox.rootPath, `hora-heavy-${process.getuid()}.lock`)
+      const markerPath = join(sandbox.rootPath, 'ran')
+
+      mkdirSync(queuePath)
+      chmodSync(queuePath, 0o777)
+
+      const { status, output } = runScript({
+        sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--',
+          'sh',
+          '-c',
+          `echo ran > ${markerPath}`,
+        ],
+      })
+
+      expect(status)
+        .toBe(78)
+      expect(output)
+        .toContain(`lacked-environment: ${queuePath} must be a directory that only this user can write\n`)
+      expect(existsSync(markerPath))
+        .toBe(false)
     })
   })
 

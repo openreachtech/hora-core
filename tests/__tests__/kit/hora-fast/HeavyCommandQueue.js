@@ -4,11 +4,14 @@ import {
   spawnSync,
 } from 'node:child_process'
 import {
+  chmodSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import {
@@ -584,6 +587,50 @@ describe('HeavyCommandQueue', () => {
 
         expect(outcome)
           .toBe('still waiting')
+      })
+    })
+
+    describe('when another user planted a symlink where the caller writes its draft', () => {
+      test('should leave the symlink target untouched', async () => {
+        const targetPath = join(sandbox.directoryPath, 'victim.txt')
+        const queuePath = join(sandbox.directoryPath, 'queue')
+
+        writeFileSync(targetPath, 'keep me\n')
+        mkdirSync(queuePath, { mode: 0o700 })
+        symlinkSync(targetPath, join(queuePath, `${process.pid}.draft`))
+
+        const queue = HeavyCommandQueue.create({
+          directoryPath: queuePath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+
+        await queue.enter()
+        queue.leave()
+
+        expect(readFileSync(targetPath, 'utf8'))
+          .toBe('keep me\n')
+      })
+    })
+
+    describe('when other users can write to the queue directory', () => {
+      test('should refuse it and write nothing there', async () => {
+        const queuePath = join(sandbox.directoryPath, 'queue')
+
+        mkdirSync(queuePath)
+        chmodSync(queuePath, 0o777)
+
+        const queue = HeavyCommandQueue.create({
+          directoryPath: queuePath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+
+        await expect(queue.enter())
+          .rejects
+          .toThrow(`${queuePath} must be a directory that only this user can write`)
+        expect(readdirSync(queuePath))
+          .toEqual([])
       })
     })
 

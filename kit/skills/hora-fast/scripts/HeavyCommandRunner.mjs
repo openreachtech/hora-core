@@ -28,7 +28,6 @@ const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
 const GROUP_POLL_MILLISECONDS = 200
 const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
-const QUEUE_DIRECTORY_NAME = 'hora-heavy.lock'
 const TEST_SUBCOMMANDS = [
   'test',
   't',
@@ -225,14 +224,24 @@ export default class HeavyCommandRunner {
     }
 
     const queue = HeavyCommandQueue.create({
-      directoryPath: join(os.tmpdir(), QUEUE_DIRECTORY_NAME),
+      directoryPath: join(os.tmpdir(), `hora-heavy-${process.getuid()}.lock`),
       command: this.command.join(' '),
       onWait: holder => process.stdout.write(`waiting for: ${holder.command ?? 'a command'} (pid ${holder.pid}, since ${holder.startedAt ?? 'unknown'})\n`),
     })
 
     process.on('exit', () => queue.leave())
 
-    await queue.enter()
+    const enterError = await queue.enter()
+      .then(() => null, error => error)
+
+    if (enterError !== null) {
+      const refusal = `lacked-environment: ${enterError.message}\n`
+
+      writeFileSync(this.outputPath, refusal)
+      process.stdout.write(refusal)
+
+      return EXIT_LACKED_ENVIRONMENT
+    }
 
     try {
       return await this.spawnCommand(queue)

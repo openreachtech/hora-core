@@ -1,5 +1,6 @@
 import {
   linkSync,
+  lstatSync,
   mkdirSync,
   readdirSync,
   readFileSync,
@@ -17,6 +18,9 @@ import {
 import ProcessIdentity from './ProcessIdentity.mjs'
 
 const TICKET_NAME_PATTERN = /^(\d+)\.json$/u
+const PRIVATE_DIRECTORY_MODE = 0o700
+const PRIVATE_FILE_MODE = 0o600
+const WRITABLE_BY_OTHERS_MASK = 0o022
 
 export default class HeavyCommandQueue {
   /**
@@ -92,13 +96,34 @@ export default class HeavyCommandQueue {
    * @returns {Promise<void>} Resolves once this caller holds the queue.
    */
   async enter () {
-    mkdirSync(this.directoryPath, { recursive: true })
+    this.prepareDirectory()
 
     this.ticketName = this.writeTicket()
 
     await this.waitForTurn({
       reportedHolderName: null,
     })
+  }
+
+  /**
+   * Create the queue directory, and refuse one another user owns or can write to.
+   *
+   * @throws {Error} When the directory is not private to this user.
+   */
+  prepareDirectory () {
+    mkdirSync(this.directoryPath, {
+      recursive: true,
+      mode: PRIVATE_DIRECTORY_MODE,
+    })
+
+    const stats = lstatSync(this.directoryPath)
+    const isPrivate = stats.isDirectory()
+      && stats.uid === process.getuid()
+      && (stats.mode & WRITABLE_BY_OTHERS_MASK) === 0
+
+    if (!isPrivate) {
+      throw new Error(`${this.directoryPath} must be a directory that only this user can write`)
+    }
   }
 
   /**
@@ -243,6 +268,7 @@ export default class HeavyCommandQueue {
   writeDraft () {
     const draftPath = join(this.directoryPath, `${this.pid}.draft`)
 
+    rmSync(draftPath, { force: true })
     writeFileSync(
       draftPath,
       JSON.stringify({
@@ -253,7 +279,11 @@ export default class HeavyCommandQueue {
         childStartTime: this.child?.startTime ?? null,
         command: this.command,
         startedAt: this.startedAt,
-      })
+      }),
+      {
+        flag: 'wx',
+        mode: PRIVATE_FILE_MODE,
+      }
     )
 
     return draftPath
