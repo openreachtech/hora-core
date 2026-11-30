@@ -46,9 +46,29 @@ function readStartTime (pid) {
     env: {
       ...process.env,
       LC_ALL: 'C',
+      TZ: 'UTC',
     },
   })
     .trim()
+}
+
+/**
+ * Leave a process group whose only member is a zombie, by forking a child that its parent never reaps.
+ *
+ * @returns {Promise<{ zombiePid: number, parent: import('node:child_process').ChildProcess }>} The zombie and its parent.
+ */
+function startZombieGroup () {
+  const parent = spawn('perl', ['-e', '$| = 1; my $pid = fork(); if ($pid == 0) { setpgrp(0, 0); exit 0 } print "$pid\\n"; sleep 10'])
+
+  return new Promise(resolve => {
+    parent.stdout.once('data', chunk => {
+      resolve({
+        zombiePid: Number(String(chunk)
+          .trim()),
+        parent,
+      })
+    })
+  })
 }
 
 /**
@@ -59,6 +79,9 @@ function readStartTime (pid) {
  *   ticketName: string
  *   pid: number
  *   pidStartTime?: string
+ *   isHolding?: boolean
+ *   childGroupId?: number | null
+ *   childStartTime?: string | null
  * }} params - Parameters.
  */
 function writeTicket ({
@@ -66,12 +89,18 @@ function writeTicket ({
   ticketName,
   pid,
   pidStartTime = readStartTime(process.pid),
+  isHolding = true,
+  childGroupId = null,
+  childStartTime = null,
 }) {
   writeFileSync(
     join(directoryPath, ticketName),
     JSON.stringify({
       pid,
       pidStartTime,
+      isHolding,
+      childGroupId,
+      childStartTime,
       command: 'npx jest',
       startedAt: '2026-11-30T00:00:00.000Z',
     })
@@ -87,6 +116,7 @@ function writeTicket ({
  *   label: string
  *   holdMilliseconds?: number
  *   startPath?: string | null
+ *   timeZone?: string
  * }} params - Parameters.
  * @returns {Promise<number>} Exit code of the caller.
  */
@@ -96,6 +126,7 @@ function runCaller ({
   label,
   holdMilliseconds = 400,
   startPath = null,
+  timeZone = 'UTC',
 }) {
   const code = `
     import { appendFileSync, existsSync } from 'node:fs'
@@ -128,7 +159,13 @@ function runCaller ({
   `
 
   return new Promise(resolve => {
-    spawn(process.execPath, ['--input-type=module', '-e', code], { stdio: 'inherit' })
+    spawn(process.execPath, ['--input-type=module', '-e', code], {
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        TZ: timeZone,
+      },
+    })
       .on('exit', resolve)
   })
 }
@@ -357,6 +394,196 @@ describe('HeavyCommandQueue', () => {
           .toBe('entered')
         expect(readdirSync(sandbox.directoryPath))
           .toEqual([])
+      })
+    })
+
+    describe('when a caller that read the queue first claims a number below a waiting caller', () => {
+      test('should keep its place ahead of the waiting caller', async () => {
+        writeTicket({
+          directoryPath: sandbox.directoryPath,
+          ticketName: '000000000002.json',
+          pid: process.pid,
+          isHolding: false,
+        })
+
+        const queue = HeavyCommandQueue.create({
+          directoryPath: sandbox.directoryPath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+
+        jest.spyOn(queue, 'listTickets')
+          .mockReturnValueOnce([])
+
+        const entered = queue.enter()
+        const outcome = await Promise.race([
+          entered
+            .then(() => 'entered'),
+          sleep(500)
+            .then(() => 'still waiting'),
+        ])
+
+        queue.leave()
+
+        expect(outcome)
+          .toBe('entered')
+        expect(readdirSync(sandbox.directoryPath))
+          .toEqual(['000000000002.json'])
+      })
+    })
+
+    describe('when a stale claim lands ahead of a caller as it starts', () => {
+      test('should wait until the stale claim is gone', async () => {
+        const queue = HeavyCommandQueue.create({
+          directoryPath: sandbox.directoryPath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+        const markHolding = queue.markHolding.bind(queue)
+
+        jest.spyOn(queue, 'markHolding')
+          .mockImplementationOnce(() => {
+            markHolding()
+            writeTicket({
+              directoryPath: sandbox.directoryPath,
+              ticketName: '000000000000.json',
+              pid: process.pid,
+              isHolding: false,
+            })
+          })
+
+        const state = {
+          isEntered: false,
+        }
+        const entered = queue.enter()
+          .then(() => {
+            state.isEntered = true
+          })
+
+        await sleep(200)
+
+        expect(state.isEntered)
+          .toBe(false)
+
+        rmSync(join(sandbox.directoryPath, '000000000000.json'))
+        await entered
+        queue.leave()
+      })
+    })
+
+    describe('when the holder runs under another time zone', () => {
+      test('should still wait behind it', async () => {
+        const queuePath = join(sandbox.directoryPath, 'hora-heavy.lock')
+        const holder = runCaller({
+          directoryPath: queuePath,
+          logPath: join(sandbox.directoryPath, 'order.log'),
+          label: 'A',
+          holdMilliseconds: 1500,
+          timeZone: 'Asia/Tokyo',
+        })
+
+        await waitForTicket(queuePath)
+        await sleep(200)
+
+        const queue = HeavyCommandQueue.create({
+          directoryPath: queuePath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+        const entered = queue.enter()
+        const outcome = await Promise.race([
+          entered
+            .then(() => 'entered'),
+          sleep(500)
+            .then(() => 'still waiting'),
+        ])
+
+        await holder
+        await entered
+        queue.leave()
+
+        expect(outcome)
+          .toBe('still waiting')
+      }, 10000)
+    })
+
+    describe('when only a zombie is left in the group of a dead caller\'s command', () => {
+      test('should treat the ticket as free', async () => {
+        const { zombiePid, parent } = await startZombieGroup()
+
+        writeTicket({
+          directoryPath: sandbox.directoryPath,
+          ticketName: '000000000001.json',
+          pid: obtainDeadPid(),
+          childGroupId: zombiePid,
+          childStartTime: readStartTime(zombiePid),
+        })
+
+        const queue = HeavyCommandQueue.create({
+          directoryPath: sandbox.directoryPath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+        const entered = queue.enter()
+        const outcome = await Promise.race([
+          entered
+            .then(() => 'entered'),
+          sleep(500)
+            .then(() => 'still waiting'),
+        ])
+
+        queue.leave()
+        parent.kill('SIGKILL')
+
+        expect(outcome)
+          .toBe('entered')
+      })
+    })
+
+    describe('when a waiter read a ticket before its caller recorded the command and died', () => {
+      test('should keep waiting while the command runs', async () => {
+        const deadPid = obtainDeadPid()
+        const command = spawn('sleep', ['5'], { detached: true })
+
+        writeTicket({
+          directoryPath: sandbox.directoryPath,
+          ticketName: '000000000001.json',
+          pid: deadPid,
+          childGroupId: command.pid,
+          childStartTime: readStartTime(command.pid),
+        })
+
+        const queue = HeavyCommandQueue.create({
+          directoryPath: sandbox.directoryPath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+
+        jest.spyOn(queue, 'readTicketContent')
+          .mockReturnValueOnce({
+            pid: deadPid,
+            pidStartTime: null,
+            isHolding: true,
+            childGroupId: null,
+            childStartTime: null,
+            command: 'npx jest',
+            startedAt: '2026-11-30T00:00:00.000Z',
+          })
+
+        const entered = queue.enter()
+        const outcome = await Promise.race([
+          entered
+            .then(() => 'entered'),
+          sleep(500)
+            .then(() => 'still waiting'),
+        ])
+
+        process.kill(-command.pid, 'SIGKILL')
+        await entered
+        queue.leave()
+
+        expect(outcome)
+          .toBe('still waiting')
       })
     })
 

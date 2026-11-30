@@ -64,6 +64,7 @@ export default class ProcessIdentity {
         env: {
           ...process.env,
           LC_ALL: 'C',
+          TZ: 'UTC',
         },
       })
         .trim()
@@ -95,6 +96,45 @@ export default class ProcessIdentity {
   }
 
   /**
+   * Check whether a process group still holds a process that is not a zombie.
+   *
+   * @param {number} groupId - Process group to check.
+   * @returns {boolean} true while one does, or while ps cannot tell.
+   */
+  static hasLiveGroupMember (groupId) {
+    if (!this.canSignal(-groupId)) {
+      return false
+    }
+
+    const states = this.readGroupStates(groupId)
+
+    if (states === null) {
+      return true
+    }
+
+    return states.some(it => !it.startsWith('Z'))
+  }
+
+  /**
+   * Read the ps state of every process in a group.
+   *
+   * @param {number} groupId - Process group to read.
+   * @returns {Array<string> | null} One state per process, or null when ps fails.
+   */
+  static readGroupStates (groupId) {
+    try {
+      return execFileSync('ps', ['-A', '-o', 'pgid=,stat='], { encoding: 'utf8' })
+        .split('\n')
+        .map(it => it.trim()
+          .split(/\s+/u))
+        .filter(([pgid]) => Number(pgid) === groupId)
+        .map(([, state]) => state)
+    } catch {
+      return null
+    }
+  }
+
+  /**
    * Check whether this process still runs, and is not another one that took its PID.
    *
    * @returns {boolean} true while it runs.
@@ -113,7 +153,7 @@ export default class ProcessIdentity {
    * @returns {boolean} true while one does.
    */
   isGroupRunning () {
-    if (!this.constructor.canSignal(-this.pid)) {
+    if (!this.constructor.hasLiveGroupMember(this.pid)) {
       return false
     }
 

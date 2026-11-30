@@ -322,7 +322,7 @@ export default class HeavyCommandRunner {
    * @returns {Promise<void>} Resolves once the group is empty.
    */
   async waitForGroupToEnd (groupId) {
-    if (!ProcessIdentity.canSignal(-groupId)) {
+    if (!ProcessIdentity.hasLiveGroupMember(groupId)) {
       return
     }
 

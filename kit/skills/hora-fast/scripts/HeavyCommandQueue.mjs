@@ -49,6 +49,8 @@ export default class HeavyCommandQueue {
     this.onWait = onWait
     this.startedAt = startedAt
     this.ticketName = null
+    this.isHolding = false
+    this.child = null
   }
 
   /**
@@ -117,11 +119,23 @@ export default class HeavyCommandQueue {
    * @param {number} childGroupId - PID of the started command, which leads its own process group.
    */
   attachChild (childGroupId) {
-    const draftPath = this.writeDraft({
-      child: ProcessIdentity.capture(childGroupId),
-    })
+    this.child = ProcessIdentity.capture(childGroupId)
+    this.rewriteTicket()
+  }
 
-    renameSync(draftPath, join(this.directoryPath, this.ticketName))
+  /**
+   * Mark this caller's ticket as the one about to run, so a stale claim below it gives way.
+   */
+  markHolding () {
+    this.isHolding = true
+    this.rewriteTicket()
+  }
+
+  /**
+   * Replace this caller's ticket with its current content in one step.
+   */
+  rewriteTicket () {
+    renameSync(this.writeDraft(), join(this.directoryPath, this.ticketName))
   }
 
   /**
@@ -136,16 +150,23 @@ export default class HeavyCommandQueue {
     reportedHolderName,
   }) {
     const holder = this.findLiveHolder()
+    const isOwnTurn = holder.name === this.ticketName
 
-    if (holder.name === this.ticketName) {
+    if (isOwnTurn && this.isHolding) {
       return
     }
 
-    if (holder.name !== reportedHolderName) {
+    if (isOwnTurn) {
+      this.markHolding()
+    }
+
+    if (!isOwnTurn && holder.name !== reportedHolderName) {
       this.onWait(this.describeTicket(holder))
     }
 
-    await sleep(this.pollMilliseconds)
+    await sleep(isOwnTurn
+      ? 0
+      : this.pollMilliseconds)
 
     await this.waitForTurn({
       reportedHolderName: holder.name,
@@ -158,9 +179,7 @@ export default class HeavyCommandQueue {
    * @returns {string} Ticket file name.
    */
   writeTicket () {
-    const draftPath = this.writeDraft({
-      child: null,
-    })
+    const draftPath = this.writeDraft()
 
     try {
       return this.claimNextNumber(draftPath)
@@ -195,7 +214,7 @@ export default class HeavyCommandQueue {
     }
 
     const isStale = this.listTickets()
-      .some(it => it.sequence > lastSequence + 1)
+      .some(it => it.sequence > lastSequence + 1 && this.isHoldingTicket(it))
 
     if (isStale) {
       rmSync(join(this.directoryPath, ticketName), { force: true })
@@ -207,16 +226,21 @@ export default class HeavyCommandQueue {
   }
 
   /**
+   * Check whether a ticket's caller has marked itself as the one about to run.
+   *
+   * @param {{ name: string }} ticket - Ticket to check.
+   * @returns {boolean} true once marked.
+   */
+  isHoldingTicket (ticket) {
+    return this.readTicketContent(ticket.name)?.isHolding === true
+  }
+
+  /**
    * Write this caller's ticket content to a draft of its own.
    *
-   * @param {{
-   *   child: ProcessIdentity | null
-   * }} params - Parameters.
    * @returns {string} Draft path.
    */
-  writeDraft ({
-    child,
-  }) {
+  writeDraft () {
     const draftPath = join(this.directoryPath, `${this.pid}.draft`)
 
     writeFileSync(
@@ -224,8 +248,9 @@ export default class HeavyCommandQueue {
       JSON.stringify({
         pid: this.pid,
         pidStartTime: this.pidStartTime,
-        childGroupId: child?.pid ?? null,
-        childStartTime: child?.startTime ?? null,
+        isHolding: this.isHolding,
+        childGroupId: this.child?.pid ?? null,
+        childStartTime: this.child?.startTime ?? null,
         command: this.command,
         startedAt: this.startedAt,
       })
@@ -268,6 +293,7 @@ export default class HeavyCommandQueue {
 
   /**
    * Check a ticket ahead of this one, removing it once its caller and its command have both died.
+   * Only the caller rewrites its ticket, so the command is read again once the caller is known dead.
    *
    * @param {{ name: string }} ticket - Ticket to check.
    * @returns {boolean} true while either still runs.
@@ -279,10 +305,17 @@ export default class HeavyCommandQueue {
       return false
     }
 
-    const isRunning = this.isCallerRunning(content)
-      || this.isChildGroupRunning(content)
+    if (this.isCallerRunning(content)) {
+      return true
+    }
 
-    if (isRunning) {
+    const finalContent = this.readTicketContent(ticket.name)
+
+    if (finalContent === null) {
+      return false
+    }
+
+    if (this.isChildGroupRunning(finalContent)) {
       return true
     }
 
@@ -343,7 +376,7 @@ export default class HeavyCommandQueue {
    * Read what a ticket holds, or null once it has left.
    *
    * @param {string} ticketName - Ticket file name.
-   * @returns {{ pid: number, pidStartTime: string | null, childGroupId: number | null, childStartTime: string | null, command: string, startedAt: string } | null} Ticket content.
+   * @returns {{ pid: number, pidStartTime: string | null, isHolding: boolean, childGroupId: number | null, childStartTime: string | null, command: string, startedAt: string } | null} Ticket content.
    */
   readTicketContent (ticketName) {
     try {
