@@ -27,6 +27,7 @@ const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
 const GROUP_POLL_MILLISECONDS = 200
+const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@"'
 const QUEUE_DIRECTORY_NAME = 'hora-heavy.lock'
 const TEST_SUBCOMMANDS = [
   'test',
@@ -253,15 +254,15 @@ export default class HeavyCommandRunner {
     writeFileSync(this.outputPath, `${header}\n# resident memory at start\n${snapshot.capture()}\n\n`)
 
     const outputDescriptor = openSync(this.outputPath, 'a')
-    const child = spawn(args[0], args.slice(1), {
-      stdio: ['ignore', outputDescriptor, outputDescriptor],
+    const child = spawn('sh', ['-c', GATE_SCRIPT, 'run-heavy', ...args], {
+      stdio: ['pipe', outputDescriptor, outputDescriptor],
       env,
       detached: true,
     })
-
-    if (typeof child.pid === 'number') {
-      queue.attachChild(child.pid)
-    }
+    const recordError = this.constructor.recordChild({
+      queue,
+      child,
+    })
 
     const forwardSignal = signal => this.constructor.signalGroup({
       groupId: child.pid,
@@ -282,6 +283,14 @@ export default class HeavyCommandRunner {
       child.on('exit', async (code, signal) => {
         closeSync(outputDescriptor)
         await this.waitForGroupToEnd(child.pid)
+
+        if (recordError !== null) {
+          appendFileSync(this.outputPath, `\n# could not record the command in the queue: ${recordError.message}\n`)
+          resolve(EXIT_NOT_STARTED)
+
+          return
+        }
+
         appendFileSync(this.outputPath, `\n# resident memory at end\n${snapshot.capture()}\n`)
 
         if (signal === null) {
@@ -294,6 +303,43 @@ export default class HeavyCommandRunner {
         resolve(SIGNAL_EXIT_BASE + os.constants.signals[signal])
       })
     })
+  }
+
+  /**
+   * Record the started command in the queue, then open its gate, or close it unopened when recording fails.
+   * The command waits at the gate, so it never runs unrecorded, even when this script dies first.
+   *
+   * @param {{
+   *   queue: HeavyCommandQueue
+   *   child: import('node:child_process').ChildProcess
+   * }} params - Parameters.
+   * @returns {Error | null} The recording error, or null once recorded.
+   */
+  static recordChild ({
+    queue,
+    child,
+  }) {
+    child.stdin.on('error', () => {
+      // noop
+    })
+
+    if (typeof child.pid !== 'number') {
+      child.stdin.end()
+
+      return null
+    }
+
+    try {
+      queue.attachChild(child.pid)
+    } catch (error) {
+      child.stdin.end()
+
+      return error
+    }
+
+    child.stdin.end('\n')
+
+    return null
   }
 
   /**

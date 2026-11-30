@@ -24,6 +24,8 @@ import {
   fileURLToPath,
 } from 'node:url'
 
+import HeavyCommandRunner from '../../../../kit/skills/hora-fast/scripts/HeavyCommandRunner.mjs'
+
 const scriptPath = fileURLToPath(new URL('../../../../kit/skills/hora-fast/scripts/run-heavy.mjs', import.meta.url))
 
 /**
@@ -373,6 +375,36 @@ describe('run-heavy.mjs', () => {
       expect(() => process.kill(backgroundPid, 0))
         .toThrow(expect.objectContaining({ code: 'ESRCH' }))
     }, 10000)
+  })
+
+  describe('when the queue cannot record the started command', () => {
+    test('should not let the command run', async () => {
+      const markerPath = join(sandbox.rootPath, 'ran')
+      const runner = HeavyCommandRunner.parse([
+        '--output',
+        sandbox.outputPath,
+        '--',
+        'sh',
+        '-c',
+        `echo ran > ${markerPath}`,
+      ])
+      const queue = {
+        attachChild: () => {
+          throw new Error('the ticket is gone')
+        },
+      }
+
+      const exitCode = await runner.spawnCommand(queue)
+
+      await sleep(300)
+
+      expect(exitCode)
+        .toBe(127)
+      expect(existsSync(markerPath))
+        .toBe(false)
+      expect(readFileSync(sandbox.outputPath, 'utf8'))
+        .toContain('# could not record the command in the queue: the ticket is gone\n')
+    })
   })
 
   describe('when the command is killed by a signal', () => {
