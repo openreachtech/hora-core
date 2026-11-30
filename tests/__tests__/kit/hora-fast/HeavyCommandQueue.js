@@ -64,6 +64,8 @@ function writeTicket ({
  *   directoryPath: string
  *   logPath: string
  *   label: string
+ *   holdMilliseconds?: number
+ *   startPath?: string | null
  * }} params - Parameters.
  * @returns {Promise<number>} Exit code of the caller.
  */
@@ -71,11 +73,25 @@ function runCaller ({
   directoryPath,
   logPath,
   label,
+  holdMilliseconds = 400,
+  startPath = null,
 }) {
   const code = `
-    import { appendFileSync } from 'node:fs'
+    import { appendFileSync, existsSync } from 'node:fs'
     import { setTimeout as sleep } from 'node:timers/promises'
     import HeavyCommandQueue from ${JSON.stringify(queueModuleUrl.href)}
+
+    const startPath = ${JSON.stringify(startPath)}
+    const waitForStart = async () => {
+      if (startPath === null || existsSync(startPath)) {
+        return
+      }
+
+      await sleep(1)
+      await waitForStart()
+    }
+
+    await waitForStart()
 
     const queue = HeavyCommandQueue.create({
       directoryPath: ${JSON.stringify(directoryPath)},
@@ -85,7 +101,7 @@ function runCaller ({
 
     await queue.enter()
     appendFileSync(${JSON.stringify(logPath)}, 'start ${label}\\n')
-    await sleep(400)
+    await sleep(${holdMilliseconds})
     appendFileSync(${JSON.stringify(logPath)}, 'end ${label}\\n')
     queue.leave()
   `
@@ -148,6 +164,39 @@ describe('HeavyCommandQueue', () => {
       })
     })
 
+    describe('when many callers start at the same instant', () => {
+      test('should never let two of them run at once', async () => {
+        const queuePath = join(sandbox.directoryPath, 'hora-heavy.lock')
+        const logPath = join(sandbox.directoryPath, 'order.log')
+        const startPath = join(sandbox.directoryPath, 'start')
+        const labels = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']
+
+        const callers = labels.map(label => runCaller({
+          directoryPath: queuePath,
+          logPath,
+          label,
+          holdMilliseconds: 30,
+          startPath,
+        }))
+
+        await sleep(1000)
+        writeFileSync(startPath, '')
+        await Promise.all(callers)
+
+        const lines = readFileSync(logPath, 'utf8')
+          .trimEnd()
+          .split('\n')
+        const overlaps = lines
+          .filter((line, index) => index % 2 === 0)
+          .filter((line, pairIndex) => lines[(pairIndex * 2) + 1] !== line.replace('start', 'end'))
+
+        expect(lines)
+          .toHaveLength(labels.length * 2)
+        expect(overlaps)
+          .toEqual([])
+      }, 20000)
+    })
+
     describe('when the holder or a waiter ahead has died', () => {
       const cases = [
         {
@@ -167,7 +216,7 @@ describe('HeavyCommandQueue', () => {
         const deadPid = obtainDeadPid()
 
         sequences.forEach(sequence => {
-          writeTicket({ directoryPath: sandbox.directoryPath, ticketName: `${sequence}-${deadPid}.json`, pid: deadPid })
+          writeTicket({ directoryPath: sandbox.directoryPath, ticketName: `${sequence}.json`, pid: deadPid })
         })
 
         const queue = HeavyCommandQueue.create({
@@ -190,7 +239,7 @@ describe('HeavyCommandQueue', () => {
 
     describe('when a live ticket already sits in the queue', () => {
       test('should wait behind it, whatever number it carries', async () => {
-        const holderName = `999999999999-${process.pid}.json`
+        const holderName = '999999999999.json'
 
         writeTicket({
           directoryPath: sandbox.directoryPath,
@@ -227,7 +276,7 @@ describe('HeavyCommandQueue', () => {
       test('should report the holder while it waits', async () => {
         writeTicket({
           directoryPath: sandbox.directoryPath,
-          ticketName: `000000000001-${process.pid}.json`,
+          ticketName: '000000000001.json',
           pid: process.pid,
         })
 
@@ -242,7 +291,7 @@ describe('HeavyCommandQueue', () => {
         const entered = queue.enter()
 
         await sleep(200)
-        rmSync(join(sandbox.directoryPath, `000000000001-${process.pid}.json`))
+        rmSync(join(sandbox.directoryPath, '000000000001.json'))
         await entered
         queue.leave()
 

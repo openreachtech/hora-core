@@ -229,7 +229,7 @@ export default class HeavyCommandRunner {
     await queue.enter()
 
     try {
-      return await this.spawnCommand()
+      return await this.spawnCommand(queue)
     } finally {
       queue.leave()
     }
@@ -238,9 +238,10 @@ export default class HeavyCommandRunner {
   /**
    * Start the command with its output going straight to the output file.
    *
+   * @param {HeavyCommandQueue} queue - Queue this caller holds.
    * @returns {Promise<number>} Exit code for the script.
    */
-  spawnCommand () {
+  spawnCommand (queue) {
     const { args, env, header } = this.prepareLaunch()
     const snapshot = ResidentMemorySnapshot.create()
 
@@ -252,8 +253,13 @@ export default class HeavyCommandRunner {
       env,
     })
 
+    if (typeof child.pid === 'number') {
+      queue.attachChild(child.pid)
+    }
+
     const forwardSignal = signal => child.kill(signal)
 
+    process.on('SIGHUP', forwardSignal)
     process.on('SIGINT', forwardSignal)
     process.on('SIGTERM', forwardSignal)
 

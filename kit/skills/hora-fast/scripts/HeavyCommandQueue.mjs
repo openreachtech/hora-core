@@ -1,7 +1,9 @@
 import {
+  linkSync,
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -12,7 +14,7 @@ import {
   setTimeout as sleep,
 } from 'node:timers/promises'
 
-const TICKET_NAME_PATTERN = /^(\d+)-(\d+)\.json$/u
+const TICKET_NAME_PATTERN = /^(\d+)\.json$/u
 
 export default class HeavyCommandQueue {
   /**
@@ -24,6 +26,7 @@ export default class HeavyCommandQueue {
    *   pid: number
    *   pollMilliseconds: number
    *   onWait: (holder: object | null) => void
+   *   startedAt: string
    * }} params - Parameters.
    */
   constructor ({
@@ -32,12 +35,14 @@ export default class HeavyCommandQueue {
     pid,
     pollMilliseconds,
     onWait,
+    startedAt,
   }) {
     this.directoryPath = directoryPath
     this.command = command
     this.pid = pid
     this.pollMilliseconds = pollMilliseconds
     this.onWait = onWait
+    this.startedAt = startedAt
     this.ticketName = null
   }
 
@@ -50,6 +55,7 @@ export default class HeavyCommandQueue {
    *   pid?: number
    *   pollMilliseconds?: number
    *   onWait?: (holder: object | null) => void
+   *   startedAt?: string
    * }} params - Parameters.
    * @returns {HeavyCommandQueue} Instance of this class.
    */
@@ -59,6 +65,8 @@ export default class HeavyCommandQueue {
     pid = process.pid,
     pollMilliseconds = 1000,
     onWait = () => {},
+    startedAt = new Date()
+      .toISOString(),
   }) {
     return new this({
       directoryPath,
@@ -66,6 +74,7 @@ export default class HeavyCommandQueue {
       pid,
       pollMilliseconds,
       onWait,
+      startedAt,
     })
   }
 
@@ -113,6 +122,19 @@ export default class HeavyCommandQueue {
   }
 
   /**
+   * Record the command this caller started, so the queue stays held while it runs.
+   *
+   * @param {number} childPid - PID of the started command.
+   */
+  attachChild (childPid) {
+    const draftPath = this.writeDraft({
+      childPid,
+    })
+
+    renameSync(draftPath, join(this.directoryPath, this.ticketName))
+  }
+
+  /**
    * Poll until this caller's ticket is the first live one, reporting each new holder once.
    *
    * @param {{
@@ -141,32 +163,42 @@ export default class HeavyCommandQueue {
   }
 
   /**
-   * Take the number after the last ticket, retrying when another caller took it first.
+   * Claim the number after the last ticket, retrying when another caller claimed it first.
    *
    * @returns {string} Ticket file name.
-   * @throws {Error} When the ticket cannot be written for another reason.
    */
   writeTicket () {
+    const draftPath = this.writeDraft({
+      childPid: null,
+    })
+
+    try {
+      return this.claimNextNumber(draftPath)
+    } finally {
+      rmSync(draftPath, { force: true })
+    }
+  }
+
+  /**
+   * Link a finished draft under the next free number, so a ticket never appears half written.
+   *
+   * @param {string} draftPath - Draft to link.
+   * @returns {string} Ticket file name.
+   * @throws {Error} When the link fails for another reason than a taken number.
+   */
+  claimNextNumber (draftPath) {
     const lastSequence = this.listTickets()
       .at(-1)
       ?.sequence
       ?? 0
     const ticketName = `${String(lastSequence + 1)
-      .padStart(12, '0')}-${this.pid}.json`
+      .padStart(12, '0')}.json`
 
     try {
-      writeFileSync(
-        join(this.directoryPath, ticketName),
-        JSON.stringify({
-          command: this.command,
-          startedAt: new Date()
-            .toISOString(),
-        }),
-        { flag: 'wx' }
-      )
+      linkSync(draftPath, join(this.directoryPath, ticketName))
     } catch (error) {
       if (error.code === 'EEXIST') {
-        return this.writeTicket()
+        return this.claimNextNumber(draftPath)
       }
 
       throw error
@@ -176,47 +208,81 @@ export default class HeavyCommandQueue {
   }
 
   /**
-   * List the tickets in arrival order, each with the PID its name carries.
+   * Write this caller's ticket content to a draft of its own.
    *
-   * @returns {Array<{ name: string, sequence: number, pid: number }>} Tickets.
+   * @param {{
+   *   childPid: number | null
+   * }} params - Parameters.
+   * @returns {string} Draft path.
+   */
+  writeDraft ({
+    childPid,
+  }) {
+    const draftPath = join(this.directoryPath, `${this.pid}.draft`)
+
+    writeFileSync(
+      draftPath,
+      JSON.stringify({
+        pid: this.pid,
+        childPid,
+        command: this.command,
+        startedAt: this.startedAt,
+      })
+    )
+
+    return draftPath
+  }
+
+  /**
+   * List the tickets in arrival order.
+   *
+   * @returns {Array<{ name: string, sequence: number }>} Tickets.
    */
   listTickets () {
     return readdirSync(this.directoryPath)
       .map(it => it.match(TICKET_NAME_PATTERN))
       .filter(it => it !== null)
-      .map(([name, sequence, pid]) => ({
+      .map(([name, sequence]) => ({
         name,
         sequence: Number(sequence),
-        pid: Number(pid),
       }))
       .toSorted((left, right) => left.sequence - right.sequence)
   }
 
   /**
-   * Find the first ticket whose caller still runs, removing dead ones ahead of it.
+   * Find the first ticket whose caller or command still runs, removing dead ones ahead of it.
    *
-   * @returns {{ name: string, sequence: number, pid: number }} Ticket of the holder.
+   * @returns {{ name: string, sequence: number }} Ticket of the holder.
    */
   findLiveHolder () {
-    const tickets = this.listTickets()
     const ownTicket = {
       name: this.ticketName,
       sequence: Infinity,
-      pid: this.pid,
     }
 
-    return tickets.find(it => it.name === this.ticketName || this.holdsLiveCaller(it))
+    return this.listTickets()
+      .find(it => it.name === this.ticketName || this.holdsLiveCaller(it))
       ?? ownTicket
   }
 
   /**
-   * Check a ticket ahead of this one, removing it when its caller has died.
+   * Check a ticket ahead of this one, removing it once its caller and its command have both died.
    *
-   * @param {{ name: string, pid: number }} ticket - Ticket to check.
-   * @returns {boolean} true when its caller still runs.
+   * @param {{ name: string }} ticket - Ticket to check.
+   * @returns {boolean} true while either still runs.
    */
   holdsLiveCaller (ticket) {
-    if (this.constructor.isAlive(ticket.pid)) {
+    const content = this.readTicketContent(ticket.name)
+
+    if (content === null) {
+      return false
+    }
+
+    const isRunning = [content.pid, content.childPid]
+      .filter(it => typeof it === 'number')
+      .some(it => this.constructor.isAlive(it))
+
+    if (isRunning) {
       return true
     }
 
@@ -228,24 +294,24 @@ export default class HeavyCommandQueue {
   /**
    * Describe a ticket for a caller that waits behind it.
    *
-   * @param {{ name: string, pid: number }} ticket - Ticket to describe.
-   * @returns {{ pid: number, command: string | null, startedAt: string | null }} Description.
+   * @param {{ name: string }} ticket - Ticket to describe.
+   * @returns {{ pid: number | null, command: string | null, startedAt: string | null }} Description.
    */
   describeTicket (ticket) {
     const content = this.readTicketContent(ticket.name)
 
     return {
-      pid: ticket.pid,
+      pid: content?.pid ?? null,
       command: content?.command ?? null,
       startedAt: content?.startedAt ?? null,
     }
   }
 
   /**
-   * Read what a ticket holds, or null while it is still being written or after it left.
+   * Read what a ticket holds, or null once it has left.
    *
    * @param {string} ticketName - Ticket file name.
-   * @returns {{ command: string, startedAt: string } | null} Ticket content.
+   * @returns {{ pid: number, childPid: number | null, command: string, startedAt: string } | null} Ticket content.
    */
   readTicketContent (ticketName) {
     try {

@@ -1,4 +1,5 @@
 import {
+  spawn,
   spawnSync,
 } from 'node:child_process'
 import {
@@ -16,6 +17,9 @@ import {
 import {
   join,
 } from 'node:path'
+import {
+  setTimeout as sleep,
+} from 'node:timers/promises'
 import {
   fileURLToPath,
 } from 'node:url'
@@ -240,6 +244,53 @@ describe('run-heavy.mjs', () => {
       expect(output.match(/^# resident memory at (start|end)$/gmu))
         .toEqual(['# resident memory at start', '# resident memory at end'])
     })
+  })
+
+  describe('when the script itself is killed while its command still runs', () => {
+    test('should keep the next caller waiting until the command ends', async () => {
+      const firstOutputPath = join(sandbox.rootPath, 'first.log')
+      const first = spawn(process.execPath, [
+        scriptPath,
+        '--output',
+        firstOutputPath,
+        '--',
+        'sh',
+        '-c',
+        'sleep 2',
+      ], {
+        cwd: sandbox.rootPath,
+        env: {
+          ...process.env,
+          TMPDIR: sandbox.rootPath,
+        },
+      })
+
+      await sleep(800)
+      first.kill('SIGKILL')
+      await sleep(100)
+
+      const result = spawnSync(process.execPath, [
+        scriptPath,
+        '--output',
+        sandbox.outputPath,
+        '--',
+        'sh',
+        '-c',
+        'echo second',
+      ], {
+        encoding: 'utf8',
+        cwd: sandbox.rootPath,
+        env: {
+          ...process.env,
+          TMPDIR: sandbox.rootPath,
+        },
+      })
+
+      expect(result.status)
+        .toBe(0)
+      expect(result.stdout)
+        .toMatch(/^waiting for: sh -c sleep 2 \(pid \d+, since /mu)
+    }, 10000)
   })
 
   describe('when the command is killed by a signal', () => {
