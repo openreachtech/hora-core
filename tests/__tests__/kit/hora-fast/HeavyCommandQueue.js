@@ -1,4 +1,5 @@
 import {
+  execFileSync,
   spawn,
   spawnSync,
 } from 'node:child_process'
@@ -34,23 +35,43 @@ function obtainDeadPid () {
 }
 
 /**
+ * Read the start time ps reports for a running process.
+ *
+ * @param {number} pid - Process to read.
+ * @returns {string} Its start time.
+ */
+function readStartTime (pid) {
+  return execFileSync('ps', ['-o', 'lstart=', '-p', String(pid)], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      LC_ALL: 'C',
+    },
+  })
+    .trim()
+}
+
+/**
  * Write a ticket by hand, as another caller would have left it.
  *
  * @param {{
  *   directoryPath: string
  *   ticketName: string
  *   pid: number
+ *   pidStartTime?: string
  * }} params - Parameters.
  */
 function writeTicket ({
   directoryPath,
   ticketName,
   pid,
+  pidStartTime = readStartTime(process.pid),
 }) {
   writeFileSync(
     join(directoryPath, ticketName),
     JSON.stringify({
       pid,
+      pidStartTime,
       command: 'npx jest',
       startedAt: '2026-11-30T00:00:00.000Z',
     })
@@ -269,6 +290,73 @@ describe('HeavyCommandQueue', () => {
         rmSync(join(sandbox.directoryPath, holderName))
         await entered
         queue.leave()
+      })
+    })
+
+    describe('when a caller stalls between reading the queue and claiming its number', () => {
+      test('should not take a freed number ahead of the live holder', async () => {
+        writeTicket({
+          directoryPath: sandbox.directoryPath,
+          ticketName: '000000000002.json',
+          pid: process.pid,
+        })
+
+        const queue = HeavyCommandQueue.create({
+          directoryPath: sandbox.directoryPath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+
+        jest.spyOn(queue, 'listTickets')
+          .mockReturnValueOnce([])
+
+        const state = {
+          isEntered: false,
+        }
+        const entered = queue.enter()
+          .then(() => {
+            state.isEntered = true
+          })
+
+        await sleep(200)
+
+        expect(state.isEntered)
+          .toBe(false)
+
+        rmSync(join(sandbox.directoryPath, '000000000002.json'))
+        await entered
+        queue.leave()
+      })
+    })
+
+    describe('when a ticket names a PID that another process has since taken', () => {
+      test('should treat the ticket as free', async () => {
+        writeTicket({
+          directoryPath: sandbox.directoryPath,
+          ticketName: '000000000001.json',
+          pid: process.pid,
+          pidStartTime: 'Thu Jan  1 00:00:00 1970',
+        })
+
+        const queue = HeavyCommandQueue.create({
+          directoryPath: sandbox.directoryPath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+
+        const outcome = await Promise.race([
+          queue.enter()
+            .then(() => 'entered'),
+          sleep(500)
+            .then(() => 'still waiting'),
+        ])
+
+        queue.leave()
+
+        expect(outcome)
+          .toBe('entered')
+        expect(readdirSync(sandbox.directoryPath))
+          .toEqual([])
       })
     })
 

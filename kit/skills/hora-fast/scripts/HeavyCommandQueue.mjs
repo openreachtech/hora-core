@@ -14,6 +14,8 @@ import {
   setTimeout as sleep,
 } from 'node:timers/promises'
 
+import ProcessIdentity from './ProcessIdentity.mjs'
+
 const TICKET_NAME_PATTERN = /^(\d+)\.json$/u
 
 export default class HeavyCommandQueue {
@@ -27,6 +29,7 @@ export default class HeavyCommandQueue {
    *   pollMilliseconds: number
    *   onWait: (holder: object | null) => void
    *   startedAt: string
+   *   pidStartTime: string | null
    * }} params - Parameters.
    */
   constructor ({
@@ -36,10 +39,12 @@ export default class HeavyCommandQueue {
     pollMilliseconds,
     onWait,
     startedAt,
+    pidStartTime,
   }) {
     this.directoryPath = directoryPath
     this.command = command
     this.pid = pid
+    this.pidStartTime = pidStartTime
     this.pollMilliseconds = pollMilliseconds
     this.onWait = onWait
     this.startedAt = startedAt
@@ -75,23 +80,8 @@ export default class HeavyCommandQueue {
       pollMilliseconds,
       onWait,
       startedAt,
+      pidStartTime: ProcessIdentity.readStartTime(pid),
     })
-  }
-
-  /**
-   * Check whether a process is still running.
-   *
-   * @param {number} pid - Process to check.
-   * @returns {boolean} true while it runs.
-   */
-  static isAlive (pid) {
-    try {
-      process.kill(pid, 0)
-
-      return true
-    } catch (error) {
-      return error.code === 'EPERM'
-    }
   }
 
   /**
@@ -122,13 +112,13 @@ export default class HeavyCommandQueue {
   }
 
   /**
-   * Record the command this caller started, so the queue stays held while it runs.
+   * Record the process group of the command this caller started, so the queue stays held while it runs.
    *
-   * @param {number} childPid - PID of the started command.
+   * @param {number} childGroupId - PID of the started command, which leads its own process group.
    */
-  attachChild (childPid) {
+  attachChild (childGroupId) {
     const draftPath = this.writeDraft({
-      childPid,
+      child: ProcessIdentity.capture(childGroupId),
     })
 
     renameSync(draftPath, join(this.directoryPath, this.ticketName))
@@ -169,7 +159,7 @@ export default class HeavyCommandQueue {
    */
   writeTicket () {
     const draftPath = this.writeDraft({
-      childPid: null,
+      child: null,
     })
 
     try {
@@ -204,6 +194,15 @@ export default class HeavyCommandQueue {
       throw error
     }
 
+    const isStale = this.listTickets()
+      .some(it => it.sequence > lastSequence + 1)
+
+    if (isStale) {
+      rmSync(join(this.directoryPath, ticketName), { force: true })
+
+      return this.claimNextNumber(draftPath)
+    }
+
     return ticketName
   }
 
@@ -211,12 +210,12 @@ export default class HeavyCommandQueue {
    * Write this caller's ticket content to a draft of its own.
    *
    * @param {{
-   *   childPid: number | null
+   *   child: ProcessIdentity | null
    * }} params - Parameters.
    * @returns {string} Draft path.
    */
   writeDraft ({
-    childPid,
+    child,
   }) {
     const draftPath = join(this.directoryPath, `${this.pid}.draft`)
 
@@ -224,7 +223,9 @@ export default class HeavyCommandQueue {
       draftPath,
       JSON.stringify({
         pid: this.pid,
-        childPid,
+        pidStartTime: this.pidStartTime,
+        childGroupId: child?.pid ?? null,
+        childStartTime: child?.startTime ?? null,
         command: this.command,
         startedAt: this.startedAt,
       })
@@ -278,9 +279,8 @@ export default class HeavyCommandQueue {
       return false
     }
 
-    const isRunning = [content.pid, content.childPid]
-      .filter(it => typeof it === 'number')
-      .some(it => this.constructor.isAlive(it))
+    const isRunning = this.isCallerRunning(content)
+      || this.isChildGroupRunning(content)
 
     if (isRunning) {
       return true
@@ -289,6 +289,38 @@ export default class HeavyCommandQueue {
     rmSync(join(this.directoryPath, ticket.name), { force: true })
 
     return false
+  }
+
+  /**
+   * Check whether the caller that wrote a ticket still runs.
+   *
+   * @param {{ pid: number, pidStartTime: string | null }} content - Ticket content.
+   * @returns {boolean} true while it runs.
+   */
+  isCallerRunning (content) {
+    return ProcessIdentity.create({
+      pid: content.pid,
+      startTime: content.pidStartTime ?? null,
+    })
+      .isRunning()
+  }
+
+  /**
+   * Check whether any process of the command a ticket started still runs.
+   *
+   * @param {{ childGroupId: number | null, childStartTime: string | null }} content - Ticket content.
+   * @returns {boolean} true while one does.
+   */
+  isChildGroupRunning (content) {
+    if (typeof content.childGroupId !== 'number') {
+      return false
+    }
+
+    return ProcessIdentity.create({
+      pid: content.childGroupId,
+      startTime: content.childStartTime ?? null,
+    })
+      .isGroupRunning()
   }
 
   /**
@@ -311,7 +343,7 @@ export default class HeavyCommandQueue {
    * Read what a ticket holds, or null once it has left.
    *
    * @param {string} ticketName - Ticket file name.
-   * @returns {{ pid: number, childPid: number | null, command: string, startedAt: string } | null} Ticket content.
+   * @returns {{ pid: number, pidStartTime: string | null, childGroupId: number | null, childStartTime: string | null, command: string, startedAt: string } | null} Ticket content.
    */
   readTicketContent (ticketName) {
     try {
