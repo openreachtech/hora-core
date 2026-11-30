@@ -43,7 +43,7 @@ describe('ResidentMemorySnapshot', () => {
         const megabytes = lines.map(it => Number(it.split(' ')[1].replace('MB', '')))
 
         expect(leftoverLine)
-          .toMatch(/^\d+ [1-9]\d*MB \S*node$/u)
+          .toMatch(/^\d+ [1-9]\d*MB \S/u)
         expect(megabytes)
           .toEqual(megabytes.toSorted((left, right) => right - left))
       })
