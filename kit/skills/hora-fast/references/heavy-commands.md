@@ -14,4 +14,6 @@ cd <repository or worktree> && node <this skill's directory>/scripts/run-heavy.m
 | jest | started as `npx jest`, or as `npm test` where the package's test script runs jest, so the script can add its worker flags. Without `--worker-memory` the script refuses it with exit 78, a `lacked-environment` question naming the missing figure |
 | the exit code | the command's own. A command killed by a signal exits with 128 plus the signal, and the output's last line names the signal. That is `/hora-build` step 8's run that dies, and the output's head and snapshots name the configuration it died under |
 
+**A command holds the queue until every process it started has ended**, a backgrounded one included, so a process meant to outlive the command is started outside the script.
+
 The script prints which command holds the queue, its PID and since when, while a command waits. Run it in the background as any long command. **Never stop the holder to get ahead of it.**
