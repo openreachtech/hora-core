@@ -13,15 +13,20 @@ import {
   basename,
   join,
 } from 'node:path'
+import {
+  setTimeout as sleep,
+} from 'node:timers/promises'
 
 import HeavyCommandQueue from './HeavyCommandQueue.mjs'
 import JestWorkerPlanner from './JestWorkerPlanner.mjs'
+import ProcessIdentity from './ProcessIdentity.mjs'
 import ResidentMemorySnapshot from './ResidentMemorySnapshot.mjs'
 
 const MEBIBYTE = 1024 * 1024
 const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
+const GROUP_POLL_MILLISECONDS = 200
 const QUEUE_DIRECTORY_NAME = 'hora-heavy.lock'
 const TEST_SUBCOMMANDS = [
   'test',
@@ -251,13 +256,17 @@ export default class HeavyCommandRunner {
     const child = spawn(args[0], args.slice(1), {
       stdio: ['ignore', outputDescriptor, outputDescriptor],
       env,
+      detached: true,
     })
 
     if (typeof child.pid === 'number') {
       queue.attachChild(child.pid)
     }
 
-    const forwardSignal = signal => child.kill(signal)
+    const forwardSignal = signal => this.constructor.signalGroup({
+      groupId: child.pid,
+      signal,
+    })
 
     process.on('SIGHUP', forwardSignal)
     process.on('SIGINT', forwardSignal)
@@ -270,8 +279,9 @@ export default class HeavyCommandRunner {
         resolve(EXIT_NOT_STARTED)
       })
 
-      child.on('exit', (code, signal) => {
+      child.on('exit', async (code, signal) => {
         closeSync(outputDescriptor)
+        await this.waitForGroupToEnd(child.pid)
         appendFileSync(this.outputPath, `\n# resident memory at end\n${snapshot.capture()}\n`)
 
         if (signal === null) {
@@ -284,6 +294,40 @@ export default class HeavyCommandRunner {
         resolve(SIGNAL_EXIT_BASE + os.constants.signals[signal])
       })
     })
+  }
+
+  /**
+   * Send a signal to every process of a group, which may already have ended.
+   *
+   * @param {{
+   *   groupId: number
+   *   signal: string
+   * }} params - Parameters.
+   */
+  static signalGroup ({
+    groupId,
+    signal,
+  }) {
+    try {
+      process.kill(-groupId, signal)
+    } catch {
+      // noop
+    }
+  }
+
+  /**
+   * Hold the queue until every process the command left in its group has ended.
+   *
+   * @param {number} groupId - Process group of the command.
+   * @returns {Promise<void>} Resolves once the group is empty.
+   */
+  async waitForGroupToEnd (groupId) {
+    if (!ProcessIdentity.canSignal(-groupId)) {
+      return
+    }
+
+    await sleep(GROUP_POLL_MILLISECONDS)
+    await this.waitForGroupToEnd(groupId)
   }
 
   /**

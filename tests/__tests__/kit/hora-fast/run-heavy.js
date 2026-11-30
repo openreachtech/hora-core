@@ -293,6 +293,88 @@ describe('run-heavy.mjs', () => {
     }, 10000)
   })
 
+  describe('when the command leaves a process of its own running', () => {
+    test('should keep the next caller waiting until that process ends', async () => {
+      const first = spawn(process.execPath, [
+        scriptPath,
+        '--output',
+        join(sandbox.rootPath, 'first.log'),
+        '--',
+        'sh',
+        '-c',
+        'sleep 2 & exit 0',
+      ], {
+        cwd: sandbox.rootPath,
+        env: {
+          ...process.env,
+          TMPDIR: sandbox.rootPath,
+        },
+      })
+
+      await sleep(800)
+
+      const result = spawnSync(process.execPath, [
+        scriptPath,
+        '--output',
+        sandbox.outputPath,
+        '--',
+        'sh',
+        '-c',
+        'echo second',
+      ], {
+        encoding: 'utf8',
+        cwd: sandbox.rootPath,
+        env: {
+          ...process.env,
+          TMPDIR: sandbox.rootPath,
+        },
+      })
+
+      await new Promise(resolve => {
+        first.on('exit', resolve)
+      })
+
+      expect(result.status)
+        .toBe(0)
+      expect(result.stdout)
+        .toMatch(/^waiting for: sh -c sleep 2 & exit 0 \(pid \d+, since /mu)
+    }, 10000)
+  })
+
+  describe('when the script is stopped while its command runs a process of its own', () => {
+    test('should stop that process too', async () => {
+      const pidPath = join(sandbox.rootPath, 'background.pid')
+      const first = spawn(process.execPath, [
+        scriptPath,
+        '--output',
+        sandbox.outputPath,
+        '--',
+        'sh',
+        '-c',
+        `sleep 30 & echo $! > ${pidPath}; wait`,
+      ], {
+        cwd: sandbox.rootPath,
+        env: {
+          ...process.env,
+          TMPDIR: sandbox.rootPath,
+        },
+      })
+      const exited = new Promise(resolve => {
+        first.on('exit', resolve)
+      })
+
+      await sleep(800)
+      first.kill('SIGTERM')
+      await exited
+      await sleep(200)
+
+      const backgroundPid = Number(readFileSync(pidPath, 'utf8'))
+
+      expect(() => process.kill(backgroundPid, 0))
+        .toThrow(expect.objectContaining({ code: 'ESRCH' }))
+    }, 10000)
+  })
+
   describe('when the command is killed by a signal', () => {
     test('should exit with 128 plus the signal and name the signal last', () => {
       const { status, output } = runScript({ sandbox,
