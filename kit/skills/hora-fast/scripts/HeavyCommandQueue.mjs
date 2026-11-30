@@ -308,12 +308,11 @@ export default class HeavyCommandQueue {
   /**
    * Find the first ticket whose caller or command still runs, removing dead ones ahead of it.
    *
-   * @returns {{ name: string, sequence: number }} Ticket of the holder.
+   * @returns {{ name: string }} Ticket of the holder.
    */
   findLiveHolder () {
     const ownTicket = {
       name: this.ticketName,
-      sequence: Infinity,
     }
 
     return this.listTickets()

@@ -215,12 +215,7 @@ export default class HeavyCommandRunner {
    */
   async run () {
     if (this.isJest() && this.workerMemoryMegabytes === null) {
-      const refusal = 'lacked-environment: jest needs --worker-memory, the per-worker figure the stack handbook declares\n'
-
-      writeFileSync(this.outputPath, refusal)
-      process.stdout.write(refusal)
-
-      return EXIT_LACKED_ENVIRONMENT
+      return this.refuse('jest needs --worker-memory, the per-worker figure the stack handbook declares')
     }
 
     const queue = HeavyCommandQueue.create({
@@ -235,12 +230,7 @@ export default class HeavyCommandRunner {
       .then(() => null, error => error)
 
     if (enterError !== null) {
-      const refusal = `lacked-environment: ${enterError.message}\n`
-
-      writeFileSync(this.outputPath, refusal)
-      process.stdout.write(refusal)
-
-      return EXIT_LACKED_ENVIRONMENT
+      return this.refuse(enterError.message)
     }
 
     try {
@@ -248,6 +238,21 @@ export default class HeavyCommandRunner {
     } finally {
       queue.leave()
     }
+  }
+
+  /**
+   * Report a lacked-environment refusal to the output file and to stdout.
+   *
+   * @param {string} reason - What the environment lacks.
+   * @returns {number} Exit code for the script.
+   */
+  refuse (reason) {
+    const refusal = `lacked-environment: ${reason}\n`
+
+    writeFileSync(this.outputPath, refusal)
+    process.stdout.write(refusal)
+
+    return EXIT_LACKED_ENVIRONMENT
   }
 
   /**
@@ -411,13 +416,14 @@ export default class HeavyCommandRunner {
     })
       .plan()
     const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
-    const args = this.isJest()
+    const isJest = this.isJest()
+    const args = isJest
       ? this.withJestFlags([
         `--maxWorkers=${workerCount}`,
         `--workerIdleMemoryLimit=${this.workerMemoryMegabytes}MB`,
       ])
       : this.command
-    const heapLimitHash = this.isJest()
+    const heapLimitHash = isJest
       ? { NODE_OPTIONS: this.appendHeapOption() }
       : {}
 
