@@ -1,0 +1,193 @@
+import {
+  spawnSync,
+} from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import {
+  tmpdir,
+} from 'node:os'
+import {
+  join,
+} from 'node:path'
+import {
+  fileURLToPath,
+} from 'node:url'
+
+const scriptPath = fileURLToPath(new URL('../../../../kit/skills/hora-fast/scripts/run-heavy.mjs', import.meta.url))
+
+/**
+ * Read a file that the script may not have written.
+ *
+ * @param {string} filePath - File to read.
+ * @returns {string} Its content, or empty when absent.
+ */
+function readIfPresent (filePath) {
+  if (!existsSync(filePath)) {
+    return ''
+  }
+
+  return readFileSync(filePath, 'utf8')
+}
+
+/**
+ * Run the script as the main session would, with fake npx and jest on PATH.
+ *
+ * @param {{
+ *   sandbox: {
+ *     rootPath: string
+ *     binPath: string
+ *     outputPath: string
+ *   }
+ *   args: Array<string>
+ * }} params - Parameters.
+ * @returns {{ status: number, output: string }} Result.
+ */
+function runScript ({
+  sandbox,
+  args,
+}) {
+  const result = spawnSync(process.execPath, [scriptPath, ...args], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      PATH: `${sandbox.binPath}:${process.env.PATH}`,
+      TMPDIR: sandbox.rootPath,
+      NODE_OPTIONS: '--experimental-vm-modules',
+    },
+  })
+
+  return {
+    status: result.status,
+    output: readIfPresent(sandbox.outputPath),
+  }
+}
+
+describe('run-heavy.mjs', () => {
+  const sandbox = {
+    rootPath: '',
+    binPath: '',
+    outputPath: '',
+  }
+
+  beforeEach(() => {
+    sandbox.rootPath = mkdtempSync(join(tmpdir(), 'hora-heavy-cli-'))
+    sandbox.binPath = join(sandbox.rootPath, 'bin')
+    sandbox.outputPath = join(sandbox.rootPath, 'run.log')
+
+    mkdirSync(sandbox.binPath)
+    writeFileSync(join(sandbox.binPath, 'npx'), '#!/bin/sh\nexec "$@"\n', { mode: 0o755 })
+    writeFileSync(
+      join(sandbox.binPath, 'jest'),
+      '#!/bin/sh\necho "argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\necho "HORA_MAX_WORKERS: $HORA_MAX_WORKERS"\n',
+      { mode: 0o755 }
+    )
+  })
+
+  afterEach(() => {
+    rmSync(sandbox.rootPath, { recursive: true, force: true })
+  })
+
+  describe('when jest runs with a per-worker figure', () => {
+    test('should pass the worker count, the idle limit and the heap cap', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '1024',
+          '--',
+          'npx',
+          'jest',
+          'tests/a.js',
+        ] })
+
+      const workerMatch = output.match(/argv: --maxWorkers=(\d+) --workerIdleMemoryLimit=1024MB tests\/a\.js\n/u)
+
+      expect(status)
+        .toBe(0)
+      expect(workerMatch)
+        .not.toBeNull()
+      expect(Number(workerMatch[1]))
+        .toBeGreaterThanOrEqual(1)
+      expect(output)
+        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1024\n')
+      expect(output)
+        .toContain(`HORA_MAX_WORKERS: ${workerMatch[1]}\n`)
+      expect(readdirSync(join(sandbox.rootPath, 'hora-heavy.lock')))
+        .toEqual([])
+    })
+  })
+
+  describe('when jest runs without a per-worker figure', () => {
+    test('should refuse as lacked-environment and start nothing', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--',
+          'npx',
+          'jest',
+          'tests/a.js',
+        ] })
+
+      expect(status)
+        .toBe(78)
+      expect(output)
+        .toContain('lacked-environment')
+      expect(output)
+        .not.toContain('argv:')
+    })
+  })
+
+  describe('when a command other than jest runs', () => {
+    test('should leave its arguments alone, keep its exit code and snapshot memory at both ends', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '1024',
+          '--',
+          'sh',
+          '-c',
+          'echo "args: $0 $HORA_MAX_WORKERS"; exit 3',
+          'kept',
+        ] })
+
+      expect(status)
+        .toBe(3)
+      expect(output)
+        .toMatch(/^args: kept \d+$/mu)
+      expect(output.match(/^# resident memory at (start|end)$/gmu))
+        .toEqual(['# resident memory at start', '# resident memory at end'])
+    })
+  })
+
+  describe('when the command is killed by a signal', () => {
+    test('should exit with 128 plus the signal and name the signal last', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--',
+          'sh',
+          '-c',
+          'kill -9 $$',
+        ] })
+
+      expect(status)
+        .toBe(137)
+      expect(output.trimEnd()
+        .split('\n')
+        .at(-1))
+        .toBe('# killed by SIGKILL')
+    })
+  })
+})
