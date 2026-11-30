@@ -2,7 +2,6 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
-  renameSync,
   rmSync,
   writeFileSync,
 } from 'node:fs'
@@ -12,6 +11,8 @@ import {
 import {
   setTimeout as sleep,
 } from 'node:timers/promises'
+
+const TICKET_NAME_PATTERN = /^(\d+)-(\d+)\.json$/u
 
 export default class HeavyCommandQueue {
   /**
@@ -122,92 +123,131 @@ export default class HeavyCommandQueue {
   async waitForTurn ({
     reportedHolderName,
   }) {
-    const holderName = this.findLiveHolderName()
+    const holder = this.findLiveHolder()
 
-    if (holderName === this.ticketName) {
+    if (holder.name === this.ticketName) {
       return
     }
 
-    if (holderName !== reportedHolderName) {
-      this.onWait(this.readTicket(holderName))
+    if (holder.name !== reportedHolderName) {
+      this.onWait(this.describeTicket(holder))
     }
 
     await sleep(this.pollMilliseconds)
 
     await this.waitForTurn({
-      reportedHolderName: holderName,
+      reportedHolderName: holder.name,
     })
   }
 
   /**
-   * Write this caller's ticket, named so that names sort in arrival order.
+   * Take the number after the last ticket, retrying when another caller took it first.
    *
    * @returns {string} Ticket file name.
+   * @throws {Error} When the ticket cannot be written for another reason.
    */
   writeTicket () {
-    const ticketName = `${String(Date.now())
-      .padStart(15, '0')}-${String(this.pid)
-      .padStart(10, '0')}.json`
-    const draftPath = join(this.directoryPath, `${ticketName}.draft`)
+    const lastSequence = this.listTickets()
+      .at(-1)
+      ?.sequence
+      ?? 0
+    const ticketName = `${String(lastSequence + 1)
+      .padStart(12, '0')}-${this.pid}.json`
 
-    writeFileSync(
-      draftPath,
-      JSON.stringify({
-        pid: this.pid,
-        command: this.command,
-        startedAt: new Date()
-          .toISOString(),
-      }),
-      { flag: 'wx' }
-    )
-    renameSync(draftPath, join(this.directoryPath, ticketName))
+    try {
+      writeFileSync(
+        join(this.directoryPath, ticketName),
+        JSON.stringify({
+          command: this.command,
+          startedAt: new Date()
+            .toISOString(),
+        }),
+        { flag: 'wx' }
+      )
+    } catch (error) {
+      if (error.code === 'EEXIST') {
+        return this.writeTicket()
+      }
+
+      throw error
+    }
 
     return ticketName
   }
 
   /**
+   * List the tickets in arrival order, each with the PID its name carries.
+   *
+   * @returns {Array<{ name: string, sequence: number, pid: number }>} Tickets.
+   */
+  listTickets () {
+    return readdirSync(this.directoryPath)
+      .map(it => it.match(TICKET_NAME_PATTERN))
+      .filter(it => it !== null)
+      .map(([name, sequence, pid]) => ({
+        name,
+        sequence: Number(sequence),
+        pid: Number(pid),
+      }))
+      .toSorted((left, right) => left.sequence - right.sequence)
+  }
+
+  /**
    * Find the first ticket whose caller still runs, removing dead ones ahead of it.
    *
-   * @returns {string} Ticket file name of the holder.
+   * @returns {{ name: string, sequence: number, pid: number }} Ticket of the holder.
    */
-  findLiveHolderName () {
-    const holderName = readdirSync(this.directoryPath)
-      .filter(it => it.endsWith('.json'))
-      .toSorted()
-      .find(it => it === this.ticketName || this.holdsLiveCaller(it))
+  findLiveHolder () {
+    const tickets = this.listTickets()
+    const ownTicket = {
+      name: this.ticketName,
+      sequence: Infinity,
+      pid: this.pid,
+    }
 
-    return holderName ?? this.ticketName
+    return tickets.find(it => it.name === this.ticketName || this.holdsLiveCaller(it))
+      ?? ownTicket
   }
 
   /**
    * Check a ticket ahead of this one, removing it when its caller has died.
    *
-   * @param {string} ticketName - Ticket file name.
+   * @param {{ name: string, pid: number }} ticket - Ticket to check.
    * @returns {boolean} true when its caller still runs.
    */
-  holdsLiveCaller (ticketName) {
-    const ticket = this.readTicket(ticketName)
-
-    if (ticket === null) {
-      return false
-    }
-
+  holdsLiveCaller (ticket) {
     if (this.constructor.isAlive(ticket.pid)) {
       return true
     }
 
-    rmSync(join(this.directoryPath, ticketName), { force: true })
+    rmSync(join(this.directoryPath, ticket.name), { force: true })
 
     return false
   }
 
   /**
-   * Read a ticket, or null when it vanished.
+   * Describe a ticket for a caller that waits behind it.
+   *
+   * @param {{ name: string, pid: number }} ticket - Ticket to describe.
+   * @returns {{ pid: number, command: string | null, startedAt: string | null }} Description.
+   */
+  describeTicket (ticket) {
+    const content = this.readTicketContent(ticket.name)
+
+    return {
+      pid: ticket.pid,
+      command: content?.command ?? null,
+      startedAt: content?.startedAt ?? null,
+    }
+  }
+
+  /**
+   * Read what a ticket holds, or null while it is still being written or after it left.
    *
    * @param {string} ticketName - Ticket file name.
-   * @returns {{ pid: number, command: string, startedAt: string } | null} Ticket content.
+   * @returns {{ command: string, startedAt: string } | null} Ticket content.
    */
-  readTicket (ticketName) {
+  readTicketContent (ticketName) {
     try {
       return JSON.parse(readFileSync(join(this.directoryPath, ticketName), 'utf8'))
     } catch {

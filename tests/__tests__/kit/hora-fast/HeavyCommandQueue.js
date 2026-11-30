@@ -152,22 +152,22 @@ describe('HeavyCommandQueue', () => {
       const cases = [
         {
           title: 'a dead holder',
-          ticketNames: ['000000000000001-0000000001.json'],
+          sequences: ['000000000001'],
         },
         {
           title: 'a dead holder and a dead waiter',
-          ticketNames: [
-            '000000000000001-0000000001.json',
-            '000000000000002-0000000002.json',
+          sequences: [
+            '000000000001',
+            '000000000002',
           ],
         },
       ]
 
-      test.each(cases)('should treat $title as free', async ({ ticketNames }) => {
+      test.each(cases)('should treat $title as free', async ({ sequences }) => {
         const deadPid = obtainDeadPid()
 
-        ticketNames.forEach(ticketName => {
-          writeTicket({ directoryPath: sandbox.directoryPath, ticketName, pid: deadPid })
+        sequences.forEach(sequence => {
+          writeTicket({ directoryPath: sandbox.directoryPath, ticketName: `${sequence}-${deadPid}.json`, pid: deadPid })
         })
 
         const queue = HeavyCommandQueue.create({
@@ -188,11 +188,46 @@ describe('HeavyCommandQueue', () => {
       })
     })
 
+    describe('when a live ticket already sits in the queue', () => {
+      test('should wait behind it, whatever number it carries', async () => {
+        const holderName = `999999999999-${process.pid}.json`
+
+        writeTicket({
+          directoryPath: sandbox.directoryPath,
+          ticketName: holderName,
+          pid: process.pid,
+        })
+
+        const state = {
+          isEntered: false,
+        }
+        const queue = HeavyCommandQueue.create({
+          directoryPath: sandbox.directoryPath,
+          command: 'npm ci',
+          pollMilliseconds: 50,
+        })
+
+        const entered = queue.enter()
+          .then(() => {
+            state.isEntered = true
+          })
+
+        await sleep(200)
+
+        expect(state.isEntered)
+          .toBe(false)
+
+        rmSync(join(sandbox.directoryPath, holderName))
+        await entered
+        queue.leave()
+      })
+    })
+
     describe('when a live caller holds the queue', () => {
       test('should report the holder while it waits', async () => {
         writeTicket({
           directoryPath: sandbox.directoryPath,
-          ticketName: '000000000000001-0000000001.json',
+          ticketName: `000000000001-${process.pid}.json`,
           pid: process.pid,
         })
 
@@ -207,7 +242,7 @@ describe('HeavyCommandQueue', () => {
         const entered = queue.enter()
 
         await sleep(200)
-        rmSync(join(sandbox.directoryPath, '000000000000001-0000000001.json'))
+        rmSync(join(sandbox.directoryPath, `000000000001-${process.pid}.json`))
         await entered
         queue.leave()
 
