@@ -19,6 +19,13 @@
  * ]
  */
 const IGNORED_ADVISORIES = [
+  {
+    id: 'GHSA-ghv9-86vm-4v8m',
+    package: 'cross-spawn',
+    path: 'eslint > cross-spawn, and jest > @jest/core > jest-changed-files > execa > cross-spawn',
+    reason: 'The patched 7.1.0 was published on 2026-11-28 and is younger than min-release-age in .npmrc. The flaw is in the batch-file escaping of cross-spawn, which lib/parse.js runs only when process.platform is win32 (parseNonShell returns early otherwise). cross-spawn is reached through eslint and jest alone, devDependencies that are not shipped, and CI and development run on Linux and macOS.',
+    removeWhen: 'cross-spawn 7.1.0 is older than min-release-age and package-lock.json moves to it, so that npm audit stops reporting the advisory',
+  },
 ]
 
 export default IGNORED_ADVISORIES
