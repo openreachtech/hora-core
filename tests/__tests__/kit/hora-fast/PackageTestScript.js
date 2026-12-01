@@ -34,6 +34,26 @@ describe('PackageTestScript', () => {
           scripts: { test: 'NODE_OPTIONS=--no-warnings node setup.cjs && jest' },
           files: {},
         },
+        {
+          title: 'NODE_OPTIONS extended in a quoted prefix assignment',
+          scripts: { test: 'NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules" jest' },
+          files: {},
+        },
+        {
+          title: 'a quoted pattern holding a pipe',
+          scripts: { test: "jest -t 'create|update'" },
+          files: {},
+        },
+        {
+          title: 'NODE_OPTIONS extended through cross-env',
+          scripts: { test: 'cross-env NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules" jest' },
+          files: {},
+        },
+        {
+          title: 'node running the jest binary',
+          scripts: { test: 'node --experimental-vm-modules node_modules/jest/bin/jest.js' },
+          files: {},
+        },
       ]
 
       test.each(cases)('should report jest with no blocker: $title', ({ scripts, files }) => {
@@ -152,6 +172,42 @@ describe('PackageTestScript', () => {
           scripts: { test: './scripts/run-jest.sh' },
           files: { 'scripts/run-jest.sh': '#!/bin/sh\nexec jest "$@"\n' },
           expected: './scripts/run-jest.sh',
+        },
+        {
+          title: 'NODE_OPTIONS assigned without export',
+          scripts: { test: 'NODE_OPTIONS=--no-warnings; jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'NODE_OPTIONS replaced through cross-env',
+          scripts: { test: 'cross-env NODE_OPTIONS=--experimental-vm-modules jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'a heap size node sets itself',
+          scripts: { test: 'node --max-old-space-size=4096 node_modules/jest/bin/jest.js' },
+          files: {},
+          expected: '--max-old-space-size',
+        },
+        {
+          title: 'a separator in the jest arguments',
+          scripts: { test: 'jest -- src/unit' },
+          files: {},
+          expected: '--',
+        },
+        {
+          title: 'a comment after jest',
+          scripts: { test: 'jest --ci # unit tests' },
+          files: {},
+          expected: 'comment',
+        },
+        {
+          title: 'a launcher it cannot read',
+          scripts: { test: 'yarn jest' },
+          files: {},
+          expected: 'cannot tell how',
         },
         {
           title: 'another npm script running jest',
