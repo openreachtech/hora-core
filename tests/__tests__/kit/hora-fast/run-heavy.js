@@ -226,6 +226,88 @@ describe('run-heavy.mjs', () => {
     })
   })
 
+  describe('when the package test script keeps the limits from reaching jest', () => {
+    const cases = [
+      {
+        title: 'a worker count of its own',
+        files: { 'package.json': JSON.stringify({ scripts: { test: 'export NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules"; jest --maxWorkers=5' } }) },
+        expected: '--maxWorkers',
+      },
+      {
+        title: 'a recycle limit of its own',
+        files: { 'package.json': JSON.stringify({ scripts: { test: 'jest --workerIdleMemoryLimit=1GB' } }) },
+        expected: '--workerIdleMemoryLimit',
+      },
+      {
+        title: 'NODE_OPTIONS replaced rather than extended',
+        files: { 'package.json': JSON.stringify({ scripts: { test: 'NODE_OPTIONS=--experimental-vm-modules jest' } }) },
+        expected: 'NODE_OPTIONS',
+      },
+      {
+        title: 'jest reached through a shell file',
+        files: {
+          'package.json': JSON.stringify({ scripts: { test: 'export NODE_ENV=development; ./test.sh' } }),
+          'test.sh': '#!/bin/sh\nnpm run db:setup\nnpx jest --passWithNoTests "$@"\n',
+        },
+        expected: './test.sh',
+      },
+    ]
+
+    test.each(cases)('should refuse $title as lacked-environment and start nothing', ({ files, expected }) => {
+      Object.entries(files)
+        .forEach(([name, content]) => {
+          writeFileSync(join(sandbox.rootPath, name), content)
+        })
+
+      const { status, output } = runScript({
+        sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '768',
+          '--',
+          'npm',
+          'test',
+        ],
+      })
+
+      expect(status)
+        .toBe(78)
+      expect(output)
+        .toMatch(/^lacked-environment: /u)
+      expect(output)
+        .toContain(expected)
+      expect(output)
+        .not.toContain('npm-argv')
+      expect(existsSync(join(sandbox.rootPath, `hora-heavy-${process.getuid()}.lock`)))
+        .toBe(false)
+    })
+
+    test('should still run a shell file that never starts jest', () => {
+      writeFileSync(join(sandbox.rootPath, 'package.json'), JSON.stringify({ scripts: { test: './test.sh' } }))
+      writeFileSync(join(sandbox.rootPath, 'test.sh'), '#!/bin/sh\nvitest run\n')
+
+      const { status, output } = runScript({
+        sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '768',
+          '--',
+          'npm',
+          'test',
+        ],
+      })
+
+      expect(status)
+        .toBe(0)
+      expect(output)
+        .toMatch(/^npm-argv: test$/mu)
+    })
+  })
+
   describe('when the package test script runs another runner', () => {
     test('should leave npm test alone', () => {
       writeFileSync(

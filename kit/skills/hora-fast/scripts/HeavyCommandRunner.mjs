@@ -34,6 +34,8 @@ const TEST_SUBCOMMANDS = [
   't',
   'tst',
 ]
+const OWN_LIMIT_FLAG_PATTERN = /(?:^|\s)(--maxWorkers|-w|--workerIdleMemoryLimit|--runInBand|-i)(?=[\s=]|$)/u
+const SHELL_FILE_PATTERN = /(?:^|[\s;&|])(?:\.\/|(?:ba)?sh\s+)([\w./-]+)/gu
 const RUN_SUBCOMMANDS = [
   'run',
   'run-script',
@@ -132,6 +134,74 @@ export default class HeavyCommandRunner {
   }
 
   /**
+   * Name what keeps the worker flags or the heap cap from reaching jest under `npm test`.
+   *
+   * @returns {string | null} The reason, or null when they reach it or the command is not `npm test`.
+   */
+  findUnreachableJestReason () {
+    if (!this.isPackageTestCommand()) {
+      return null
+    }
+
+    const script = this.readPackageTestScript()
+
+    if (!/\bjest\b/u.test(script)) {
+      const shellFile = this.findShellFileRunningJest(script)
+
+      return shellFile === null
+        ? null
+        : `npm test reaches jest through ${shellFile}, where the worker flags cannot follow; run its setup as a command of its own, then jest as npx jest`
+    }
+
+    const ownFlag = script.match(OWN_LIMIT_FLAG_PATTERN)?.[1]
+
+    if (ownFlag) {
+      return `the package's test script sets ${ownFlag} itself, which overrides the flags this script adds; run jest as npx jest`
+    }
+
+    if (/\bNODE_OPTIONS=/u.test(script) && !/\$\{?NODE_OPTIONS\b/u.test(script)) {
+      return "the package's test script replaces NODE_OPTIONS, which drops the heap cap this script adds; run jest as npx jest"
+    }
+
+    return null
+  }
+
+  /**
+   * Find the shell file a test script runs that starts jest.
+   *
+   * @param {string} script - The package's test script.
+   * @returns {string | null} The file as the script names it, or null.
+   */
+  findShellFileRunningJest (script) {
+    return [...script.matchAll(SHELL_FILE_PATTERN)]
+      .map(([match, filePath]) => (match.includes('./')
+        ? `./${filePath}`
+        : filePath))
+      .find(filePath => {
+        try {
+          return /\bjest\b/u.test(readFileSync(join(process.cwd(), filePath), 'utf8'))
+        } catch {
+          return false
+        }
+      })
+      ?? null
+  }
+
+  /**
+   * Check whether the command is `npm test` or `npm run test`.
+   *
+   * @returns {boolean} true when it is.
+   */
+  isPackageTestCommand () {
+    const [program, subcommand, scriptName] = this.command
+    const isTestScript = TEST_SUBCOMMANDS.includes(subcommand)
+      || (RUN_SUBCOMMANDS.includes(subcommand) && scriptName === 'test')
+
+    return basename(program) === 'npm'
+      && isTestScript
+  }
+
+  /**
    * Find where jest sits in the command, as `jest ...` or `npx jest ...`.
    *
    * @returns {number} Index of the jest token, or -1.
@@ -154,11 +224,7 @@ export default class HeavyCommandRunner {
    * @returns {boolean} true when it does.
    */
   runsJestThroughPackageScript () {
-    const [program, subcommand, scriptName] = this.command
-    const isTestScript = TEST_SUBCOMMANDS.includes(subcommand)
-      || (RUN_SUBCOMMANDS.includes(subcommand) && scriptName === 'test')
-
-    if (basename(program) !== 'npm' || !isTestScript) {
+    if (!this.isPackageTestCommand()) {
       return false
     }
 
@@ -215,6 +281,12 @@ export default class HeavyCommandRunner {
    * @returns {Promise<number>} Exit code for the script.
    */
   async run () {
+    const unreachableReason = this.findUnreachableJestReason()
+
+    if (unreachableReason !== null) {
+      return this.refuse(unreachableReason)
+    }
+
     if (this.isJest() && this.workerMemoryMegabytes === null) {
       return this.refuse('jest needs --worker-memory, the per-worker figure the stack handbook declares')
     }
