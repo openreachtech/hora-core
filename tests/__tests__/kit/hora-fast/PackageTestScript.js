@@ -1,0 +1,178 @@
+import PackageTestScript from '../../../../kit/skills/hora-fast/scripts/PackageTestScript.mjs'
+
+/**
+ * Read files from a table of contents, as the working directory would.
+ *
+ * @param {Record<string, string>} files - Content by relative path.
+ * @returns {(filePath: string) => string | null} Reader.
+ */
+function fileReader (files) {
+  return filePath => files[filePath] ?? null
+}
+
+describe('PackageTestScript', () => {
+  describe('#inspect()', () => {
+    describe('when the limits reach jest', () => {
+      const cases = [
+        {
+          title: 'jest alone',
+          scripts: { test: 'jest' },
+          files: {},
+        },
+        {
+          title: 'NODE_OPTIONS extended, then jest',
+          scripts: { test: 'export NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules"; export NODE_ENV=development; jest' },
+          files: {},
+        },
+        {
+          title: 'npm -w on a build before jest',
+          scripts: { test: 'npm run -w core build && jest' },
+          files: {},
+        },
+        {
+          title: 'NODE_OPTIONS replaced for a setup step only',
+          scripts: { test: 'NODE_OPTIONS=--no-warnings node setup.cjs && jest' },
+          files: {},
+        },
+      ]
+
+      test.each(cases)('should report jest with no blocker: $title', ({ scripts, files }) => {
+        const received = PackageTestScript.create({
+          scripts,
+          readFile: fileReader(files),
+        })
+          .inspect()
+
+        expect(received)
+          .toEqual({
+            runsJest: true,
+            blocker: null,
+          })
+      })
+    })
+
+    describe('when no jest runs', () => {
+      const cases = [
+        {
+          title: 'vitest',
+          scripts: { test: 'vitest run' },
+          files: {},
+        },
+        {
+          title: 'a shell file that names jest in a comment only',
+          scripts: { test: './scripts/check.sh' },
+          files: { 'scripts/check.sh': '#!/bin/sh\n# jest moved to its own job\necho smoke-ok\n' },
+        },
+        {
+          title: 'no test script',
+          scripts: {},
+          files: {},
+        },
+      ]
+
+      test.each(cases)('should report neither jest nor a blocker: $title', ({ scripts, files }) => {
+        const received = PackageTestScript.create({
+          scripts,
+          readFile: fileReader(files),
+        })
+          .inspect()
+
+        expect(received)
+          .toEqual({
+            runsJest: false,
+            blocker: null,
+          })
+      })
+    })
+
+    describe('when something keeps the limits from jest', () => {
+      const cases = [
+        {
+          title: 'its own --maxWorkers',
+          scripts: { test: 'export NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules"; jest --maxWorkers=5' },
+          files: {},
+          expected: '--maxWorkers',
+        },
+        {
+          title: 'its own --max-workers',
+          scripts: { test: 'jest --max-workers=5' },
+          files: {},
+          expected: '--max-workers',
+        },
+        {
+          title: 'its own --worker-idle-memory-limit',
+          scripts: { test: 'jest --worker-idle-memory-limit=1GB' },
+          files: {},
+          expected: '--worker-idle-memory-limit',
+        },
+        {
+          title: 'its own -i',
+          scripts: { test: 'jest -i' },
+          files: {},
+          expected: '-i',
+        },
+        {
+          title: 'NODE_OPTIONS replaced on the jest command',
+          scripts: { test: 'echo "$NODE_OPTIONS" && NODE_OPTIONS=--no-warnings jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'NODE_OPTIONS exported without the inherited value',
+          scripts: { test: 'export NODE_OPTIONS=--experimental-vm-modules; jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'a command after jest',
+          scripts: { test: 'jest && echo done' },
+          files: {},
+          expected: 'last command',
+        },
+        {
+          title: './test.sh running jest',
+          scripts: { test: 'export NODE_ENV=development; ./test.sh' },
+          files: { 'test.sh': '#!/bin/bash\nfunction jestCommand () {\n  npx jest --passWithNoTests "$@"\n}\njestCommand\n' },
+          expected: './test.sh',
+        },
+        {
+          title: 'a shell file named without ./',
+          scripts: { test: 'scripts/test.sh' },
+          files: { 'scripts/test.sh': '#!/bin/sh\nexec jest "$@"\n' },
+          expected: 'scripts/test.sh',
+        },
+        {
+          title: 'a quoted shell file run by bash',
+          scripts: { test: 'bash "./scripts/test.sh"' },
+          files: { 'scripts/test.sh': '#!/bin/sh\nexec jest "$@"\n' },
+          expected: './scripts/test.sh',
+        },
+        {
+          title: 'a shell file whose name holds jest',
+          scripts: { test: './scripts/run-jest.sh' },
+          files: { 'scripts/run-jest.sh': '#!/bin/sh\nexec jest "$@"\n' },
+          expected: './scripts/run-jest.sh',
+        },
+        {
+          title: 'another npm script running jest',
+          scripts: { test: 'npm run unit', unit: 'jest' },
+          files: {},
+          expected: 'npm run unit',
+        },
+      ]
+
+      test.each(cases)('should name the blocker: $title', ({ scripts, files, expected }) => {
+        const received = PackageTestScript.create({
+          scripts,
+          readFile: fileReader(files),
+        })
+          .inspect()
+
+        expect(received.runsJest)
+          .toBe(true)
+        expect(received.blocker)
+          .toContain(expected)
+      })
+    })
+  })
+})

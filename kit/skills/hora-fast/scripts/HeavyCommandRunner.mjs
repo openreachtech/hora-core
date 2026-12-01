@@ -19,6 +19,7 @@ import {
 
 import HeavyCommandQueue from './HeavyCommandQueue.mjs'
 import JestWorkerPlanner from './JestWorkerPlanner.mjs'
+import PackageTestScript from './PackageTestScript.mjs'
 import ProcessIdentity from './ProcessIdentity.mjs'
 import ResidentMemorySnapshot from './ResidentMemorySnapshot.mjs'
 
@@ -34,8 +35,6 @@ const TEST_SUBCOMMANDS = [
   't',
   'tst',
 ]
-const OWN_LIMIT_FLAG_PATTERN = /(?:^|\s)(--maxWorkers|-w|--workerIdleMemoryLimit|--runInBand|-i)(?=[\s=]|$)/u
-const SHELL_FILE_PATTERN = /(?:^|[\s;&|])(?:\.\/|(?:ba)?sh\s+)([\w./-]+)/gu
 const RUN_SUBCOMMANDS = [
   'run',
   'run-script',
@@ -139,52 +138,11 @@ export default class HeavyCommandRunner {
    * @returns {string | null} The reason, or null when they reach it or the command is not `npm test`.
    */
   findUnreachableJestReason () {
-    if (!this.isPackageTestCommand()) {
-      return null
-    }
+    const { blocker } = this.inspectPackageTestScript()
 
-    const script = this.readPackageTestScript()
-
-    if (!/\bjest\b/u.test(script)) {
-      const shellFile = this.findShellFileRunningJest(script)
-
-      return shellFile === null
-        ? null
-        : `npm test reaches jest through ${shellFile}, where the worker flags cannot follow; run its setup as a command of its own, then jest as npx jest`
-    }
-
-    const ownFlag = script.match(OWN_LIMIT_FLAG_PATTERN)?.[1]
-
-    if (ownFlag) {
-      return `the package's test script sets ${ownFlag} itself, which overrides the flags this script adds; run jest as npx jest`
-    }
-
-    if (/\bNODE_OPTIONS=/u.test(script) && !/\$\{?NODE_OPTIONS\b/u.test(script)) {
-      return "the package's test script replaces NODE_OPTIONS, which drops the heap cap this script adds; run jest as npx jest"
-    }
-
-    return null
-  }
-
-  /**
-   * Find the shell file a test script runs that starts jest.
-   *
-   * @param {string} script - The package's test script.
-   * @returns {string | null} The file as the script names it, or null.
-   */
-  findShellFileRunningJest (script) {
-    return [...script.matchAll(SHELL_FILE_PATTERN)]
-      .map(([match, filePath]) => (match.includes('./')
-        ? `./${filePath}`
-        : filePath))
-      .find(filePath => {
-        try {
-          return /\bjest\b/u.test(readFileSync(join(process.cwd(), filePath), 'utf8'))
-        } catch {
-          return false
-        }
-      })
-      ?? null
+    return blocker === null
+      ? null
+      : `${blocker}; run any setup as a command of its own, then jest as npx jest`
   }
 
   /**
@@ -224,23 +182,52 @@ export default class HeavyCommandRunner {
    * @returns {boolean} true when it does.
    */
   runsJestThroughPackageScript () {
-    if (!this.isPackageTestCommand()) {
-      return false
-    }
-
-    return /\bjest\b/u.test(this.readPackageTestScript())
+    return this.inspectPackageTestScript()
+      .runsJest
   }
 
   /**
-   * Read the test script of the package in the working directory.
+   * Inspect the test script of the package in the working directory, when the command is `npm test`.
    *
-   * @returns {string} The script, or empty when there is none.
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
-  readPackageTestScript () {
+  inspectPackageTestScript () {
+    if (!this.isPackageTestCommand()) {
+      return {
+        runsJest: false,
+        blocker: null,
+      }
+    }
+
+    return PackageTestScript.create({
+      scripts: this.readPackageScripts(),
+      readFile: filePath => this.constructor.readTextFile(join(process.cwd(), filePath)),
+    })
+      .inspect()
+  }
+
+  /**
+   * Read the scripts of the package in the working directory.
+   *
+   * @returns {Record<string, string>} Scripts, or empty when there are none.
+   */
+  readPackageScripts () {
+    return JSON.parse(this.constructor.readTextFile(join(process.cwd(), 'package.json')) ?? '{}')
+      .scripts
+      ?? {}
+  }
+
+  /**
+   * Read a text file that may not exist.
+   *
+   * @param {string} filePath - File to read.
+   * @returns {string | null} Its content, or null when unreadable.
+   */
+  static readTextFile (filePath) {
     try {
-      return JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).scripts?.test ?? ''
+      return readFileSync(filePath, 'utf8')
     } catch {
-      return ''
+      return null
     }
   }
 
