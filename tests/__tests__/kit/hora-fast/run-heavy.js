@@ -251,6 +251,29 @@ describe('run-heavy.mjs', () => {
     })
   })
 
+  describe('when another runner gets the per-worker figure', () => {
+    test('should name only the worker count in the header, since no recycle limit or heap cap reaches it', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '300',
+          '--',
+          'sh',
+          '-c',
+          'echo "NODE_OPTIONS=[$NODE_OPTIONS]"',
+        ] })
+
+      expect(status)
+        .toBe(0)
+      expect(output)
+        .toMatch(/^# workers: \d+; per-worker memory: 300MB; available: \d+MB; cpus: \d+$/mu)
+      expect(output)
+        .not.toContain('--max-old-space-size')
+    })
+  })
+
   describe('when jest runs without a per-worker figure', () => {
     test('should refuse as lacked-environment and start nothing', () => {
       const { status, output } = runScript({ sandbox,

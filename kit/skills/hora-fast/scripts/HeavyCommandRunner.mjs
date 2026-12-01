@@ -417,8 +417,11 @@ export default class HeavyCommandRunner {
     })
       .plan()
     const idleLimitMegabytes = Math.floor(this.workerMemoryMegabytes / IDLE_LIMIT_DIVISOR)
-    const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; recycled above: ${idleLimitMegabytes}MB; heap cap: ${this.workerMemoryMegabytes}MB; available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
     const isJest = this.isJest()
+    const jestLimitsText = isJest
+      ? `recycled above: ${idleLimitMegabytes}MB; heap cap: ${this.workerMemoryMegabytes}MB; `
+      : ''
+    const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; ${jestLimitsText}available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
     const args = isJest
       ? this.withJestFlags([
         `--maxWorkers=${workerCount}`,
