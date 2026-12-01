@@ -19,6 +19,7 @@ import {
 
 import HeavyCommandQueue from './HeavyCommandQueue.mjs'
 import JestWorkerPlanner from './JestWorkerPlanner.mjs'
+import PackageTestScript from './PackageTestScript.mjs'
 import ProcessIdentity from './ProcessIdentity.mjs'
 import ResidentMemorySnapshot from './ResidentMemorySnapshot.mjs'
 
@@ -26,6 +27,7 @@ const MEBIBYTE = 1024 * 1024
 const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
+const IDLE_LIMIT_DIVISOR = 2
 const GROUP_POLL_MILLISECONDS = 200
 const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
 const TEST_SUBCOMMANDS = [
@@ -131,6 +133,33 @@ export default class HeavyCommandRunner {
   }
 
   /**
+   * Name what keeps the worker flags or the heap cap from reaching jest under `npm test`.
+   *
+   * @returns {string | null} The reason, or null when they reach it or the command is not `npm test`.
+   */
+  findUnreachableJestReason () {
+    const { blocker } = this.inspectPackageTestScript()
+
+    return blocker === null
+      ? null
+      : `${blocker}; run any setup as a command of its own, then jest as npx jest`
+  }
+
+  /**
+   * Check whether the command is `npm test` or `npm run test`.
+   *
+   * @returns {boolean} true when it is.
+   */
+  isPackageTestCommand () {
+    const [program, subcommand, scriptName] = this.command
+    const isTestScript = TEST_SUBCOMMANDS.includes(subcommand)
+      || (RUN_SUBCOMMANDS.includes(subcommand) && scriptName === 'test')
+
+    return basename(program) === 'npm'
+      && isTestScript
+  }
+
+  /**
    * Find where jest sits in the command, as `jest ...` or `npx jest ...`.
    *
    * @returns {number} Index of the jest token, or -1.
@@ -153,27 +182,52 @@ export default class HeavyCommandRunner {
    * @returns {boolean} true when it does.
    */
   runsJestThroughPackageScript () {
-    const [program, subcommand, scriptName] = this.command
-    const isTestScript = TEST_SUBCOMMANDS.includes(subcommand)
-      || (RUN_SUBCOMMANDS.includes(subcommand) && scriptName === 'test')
-
-    if (basename(program) !== 'npm' || !isTestScript) {
-      return false
-    }
-
-    return /\bjest\b/u.test(this.readPackageTestScript())
+    return this.inspectPackageTestScript()
+      .runsJest
   }
 
   /**
-   * Read the test script of the package in the working directory.
+   * Inspect the test script of the package in the working directory, when the command is `npm test`.
    *
-   * @returns {string} The script, or empty when there is none.
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
-  readPackageTestScript () {
+  inspectPackageTestScript () {
+    if (!this.isPackageTestCommand()) {
+      return {
+        runsJest: false,
+        blocker: null,
+      }
+    }
+
+    return PackageTestScript.create({
+      scripts: this.readPackageScripts(),
+      readFile: filePath => this.constructor.readTextFile(join(process.cwd(), filePath)),
+    })
+      .inspect()
+  }
+
+  /**
+   * Read the scripts of the package in the working directory.
+   *
+   * @returns {Record<string, string>} Scripts, or empty when there are none.
+   */
+  readPackageScripts () {
+    return JSON.parse(this.constructor.readTextFile(join(process.cwd(), 'package.json')) ?? '{}')
+      .scripts
+      ?? {}
+  }
+
+  /**
+   * Read a text file that may not exist.
+   *
+   * @param {string} filePath - File to read.
+   * @returns {string | null} Its content, or null when unreadable.
+   */
+  static readTextFile (filePath) {
     try {
-      return JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).scripts?.test ?? ''
+      return readFileSync(filePath, 'utf8')
     } catch {
-      return ''
+      return null
     }
   }
 
@@ -214,6 +268,12 @@ export default class HeavyCommandRunner {
    * @returns {Promise<number>} Exit code for the script.
    */
   async run () {
+    const unreachableReason = this.findUnreachableJestReason()
+
+    if (unreachableReason !== null) {
+      return this.refuse(unreachableReason)
+    }
+
     if (this.isJest() && this.workerMemoryMegabytes === null) {
       return this.refuse('jest needs --worker-memory, the per-worker figure the stack handbook declares')
     }
@@ -415,12 +475,16 @@ export default class HeavyCommandRunner {
       workerMemoryMegabytes: this.workerMemoryMegabytes,
     })
       .plan()
-    const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
+    const idleLimitMegabytes = Math.floor(this.workerMemoryMegabytes / IDLE_LIMIT_DIVISOR)
     const isJest = this.isJest()
+    const jestLimitsText = isJest
+      ? `recycled above: ${idleLimitMegabytes}MB; heap cap: ${this.workerMemoryMegabytes}MB; `
+      : ''
+    const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; ${jestLimitsText}available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
     const args = isJest
       ? this.withJestFlags([
         `--maxWorkers=${workerCount}`,
-        `--workerIdleMemoryLimit=${this.workerMemoryMegabytes}MB`,
+        `--workerIdleMemoryLimit=${idleLimitMegabytes}MB`,
       ])
       : this.command
     const heapLimitHash = isJest
@@ -440,6 +504,7 @@ export default class HeavyCommandRunner {
 
   /**
    * Add the per-worker heap cap to the NODE_OPTIONS already set.
+   * A worker recycles only after a file, so it recycles at half the cap and the next file still fits.
    *
    * @returns {string} NODE_OPTIONS for the launch.
    */

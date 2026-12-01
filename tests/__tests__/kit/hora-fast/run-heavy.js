@@ -121,7 +121,7 @@ describe('run-heavy.mjs', () => {
           'tests/a.js',
         ] })
 
-      const workerMatch = output.match(/argv: --maxWorkers=(\d+) --workerIdleMemoryLimit=1024MB tests\/a\.js\n/u)
+      const workerMatch = output.match(/argv: --maxWorkers=(\d+) --workerIdleMemoryLimit=512MB tests\/a\.js\n/u)
 
       expect(status)
         .toBe(0)
@@ -138,17 +138,64 @@ describe('run-heavy.mjs', () => {
     })
   })
 
+  describe('when a worker still holds just under its idle limit and takes another file', () => {
+    test('should leave the heap cap at twice the idle limit, so the file runs before the worker recycles', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '1536',
+          '--',
+          'npx',
+          'jest',
+        ] })
+
+      const idleLimit = Number(output.match(/--workerIdleMemoryLimit=(\d+)MB/u)[1])
+      const heapCap = Number(output.match(/--max-old-space-size=(\d+)/u)[1])
+
+      expect(status)
+        .toBe(0)
+      expect(heapCap)
+        .toBe(idleLimit * 2)
+    })
+  })
+
+  describe('when the figure is the resident peak the worker count is divided by', () => {
+    test('should keep the heap cap at the figure, so no worker resides above what the count assumed', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '1536',
+          '--',
+          'npx',
+          'jest',
+        ] })
+
+      expect(status)
+        .toBe(0)
+      expect(output)
+        .toContain('--workerIdleMemoryLimit=768MB')
+      expect(output)
+        .toContain('--max-old-space-size=1536\n')
+      expect(output)
+        .toMatch(/^# workers: \d+; per-worker memory: 1536MB; recycled above: 768MB; heap cap: 1536MB;/mu)
+    })
+  })
+
   describe('when the package test script runs jest', () => {
     const cases = [
       {
         title: 'npm test',
         command: ['npm', 'test'],
-        expected: /^npm-argv: test -- --maxWorkers=\d+ --workerIdleMemoryLimit=1024MB$/mu,
+        expected: /^npm-argv: test -- --maxWorkers=\d+ --workerIdleMemoryLimit=512MB$/mu,
       },
       {
         title: 'npm run test with its own arguments',
         command: ['npm', 'run', 'test', '--', 'tests/a.js'],
-        expected: /^npm-argv: run test -- tests\/a\.js --maxWorkers=\d+ --workerIdleMemoryLimit=1024MB$/mu,
+        expected: /^npm-argv: run test -- tests\/a\.js --maxWorkers=\d+ --workerIdleMemoryLimit=512MB$/mu,
       },
     ]
 
@@ -179,6 +226,88 @@ describe('run-heavy.mjs', () => {
     })
   })
 
+  describe('when the package test script keeps the limits from reaching jest', () => {
+    const cases = [
+      {
+        title: 'a worker count of its own',
+        files: { 'package.json': JSON.stringify({ scripts: { test: 'export NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules"; jest --maxWorkers=5' } }) },
+        expected: '--maxWorkers',
+      },
+      {
+        title: 'a recycle limit of its own',
+        files: { 'package.json': JSON.stringify({ scripts: { test: 'jest --workerIdleMemoryLimit=1GB' } }) },
+        expected: '--workerIdleMemoryLimit',
+      },
+      {
+        title: 'NODE_OPTIONS replaced rather than extended',
+        files: { 'package.json': JSON.stringify({ scripts: { test: 'NODE_OPTIONS=--experimental-vm-modules jest' } }) },
+        expected: 'NODE_OPTIONS',
+      },
+      {
+        title: 'jest reached through a shell file',
+        files: {
+          'package.json': JSON.stringify({ scripts: { test: 'export NODE_ENV=development; ./test.sh' } }),
+          'test.sh': '#!/bin/sh\nnpm run db:setup\nnpx jest --passWithNoTests "$@"\n',
+        },
+        expected: './test.sh',
+      },
+    ]
+
+    test.each(cases)('should refuse $title as lacked-environment and start nothing', ({ files, expected }) => {
+      Object.entries(files)
+        .forEach(([name, content]) => {
+          writeFileSync(join(sandbox.rootPath, name), content)
+        })
+
+      const { status, output } = runScript({
+        sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '768',
+          '--',
+          'npm',
+          'test',
+        ],
+      })
+
+      expect(status)
+        .toBe(78)
+      expect(output)
+        .toMatch(/^lacked-environment: /u)
+      expect(output)
+        .toContain(expected)
+      expect(output)
+        .not.toContain('npm-argv')
+      expect(existsSync(join(sandbox.rootPath, `hora-heavy-${process.getuid()}.lock`)))
+        .toBe(false)
+    })
+
+    test('should still run a shell file that never starts jest', () => {
+      writeFileSync(join(sandbox.rootPath, 'package.json'), JSON.stringify({ scripts: { test: './test.sh' } }))
+      writeFileSync(join(sandbox.rootPath, 'test.sh'), '#!/bin/sh\nvitest run\n')
+
+      const { status, output } = runScript({
+        sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '768',
+          '--',
+          'npm',
+          'test',
+        ],
+      })
+
+      expect(status)
+        .toBe(0)
+      expect(output)
+        .toMatch(/^npm-argv: test$/mu)
+    })
+  })
+
   describe('when the package test script runs another runner', () => {
     test('should leave npm test alone', () => {
       writeFileSync(
@@ -201,6 +330,29 @@ describe('run-heavy.mjs', () => {
         .toBe(0)
       expect(output)
         .toMatch(/^npm-argv: test$/mu)
+    })
+  })
+
+  describe('when another runner gets the per-worker figure', () => {
+    test('should name only the worker count in the header, since no recycle limit or heap cap reaches it', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '300',
+          '--',
+          'sh',
+          '-c',
+          'echo "NODE_OPTIONS=[$NODE_OPTIONS]"',
+        ] })
+
+      expect(status)
+        .toBe(0)
+      expect(output)
+        .toMatch(/^# workers: \d+; per-worker memory: 300MB; available: \d+MB; cpus: \d+$/mu)
+      expect(output)
+        .not.toContain('--max-old-space-size')
     })
   })
 
