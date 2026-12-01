@@ -4,9 +4,11 @@ import {
 
 const ASSIGNMENT_PATTERN = /^[A-Za-z_]\w*=/u
 const INHERITED_NODE_OPTIONS_PATTERN = /\$\{?NODE_OPTIONS\b/u
+const HEAP_FLAG_PATTERN = /--max[-_]old[-_]space[-_]size/u
 const JEST_MENTION_PATTERN = /\bjest\b/u
-const WORD_PART = String.raw `[^\s'"\\;|&]|\\.|'[^']*'|"(?:[^"\\]|\\.)*"|&(?!&)`
-const SHELL_TOKEN_PATTERN = new RegExp(String.raw `(?<separator>&&|\|\||[;|\n])|(?<comment>#[^\n]*)|(?<word>(?!#)(?:${WORD_PART})+)|[ \t\r]+`, 'gu')
+const JEST_BINARY_PATTERN = /^(?:jest|(?:.*\/)?node_modules\/(?:\.bin\/jest|jest\/bin\/jest\.js))$/u
+const WORD_PART = String.raw `[^\s'"\\;|&]|\\.|'[^']*'|"(?:[^"\\]|\\.)*"|(?<=[<>])&`
+const SHELL_TOKEN_PATTERN = new RegExp(String.raw `(?<separator>&&|\|\||[;|&\n])|(?<comment>#[^\n]*)|(?<word>(?!#)(?:${WORD_PART})+)|[ \t\r]+`, 'gu')
 const QUOTED_PART_PATTERN = /'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)/gu
 const OWN_LIMIT_FLAGS = [
   '--maxWorkers',
@@ -17,10 +19,6 @@ const OWN_LIMIT_FLAGS = [
   '--runInBand',
   '--run-in-band',
   '-i',
-]
-const JEST_PROGRAMS = [
-  'jest',
-  'jest.js',
 ]
 const PASS_THROUGH_PREFIXES = [
   'exec',
@@ -42,8 +40,11 @@ const RUN_SUBCOMMANDS = [
 const MAX_DEPTH = 3
 const NO_JEST = {
   runsJest: false,
-  mentionsJest: false,
   blocker: null,
+}
+const UNREADABLE_JEST = {
+  runsJest: true,
+  blocker: 'the test script names jest, but run-heavy.mjs cannot tell how it starts jest',
 }
 
 export default class PackageTestScript {
@@ -84,31 +85,28 @@ export default class PackageTestScript {
 
   /**
    * Tell whether the test script runs jest, and what keeps the added limits from reaching it.
-   * A script that names jest in a way this class cannot follow counts as blocked.
+   * A command that names jest in a way this class cannot follow counts as blocked.
    *
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspect () {
-    const {
-      runsJest,
-      mentionsJest,
-      blocker,
-    } = this.inspectText({
-      text: this.scripts.test ?? '',
+    const text = this.scripts.test ?? ''
+    const result = this.inspectText({
+      text,
       depth: 0,
     })
+    const isOpenEnded = result.runsJest
+      && result.blocker === null
+      && this.constructor.endsWithSeparator(text)
 
-    if (!runsJest && mentionsJest) {
+    if (isOpenEnded) {
       return {
         runsJest: true,
-        blocker: 'the test script names jest, but run-heavy.mjs cannot tell how it starts jest',
+        blocker: 'the test script ends in a separator after jest, so the flags npm appends would run as a command of their own',
       }
     }
 
-    return {
-      runsJest,
-      blocker,
-    }
+    return result
   }
 
   /**
@@ -118,7 +116,7 @@ export default class PackageTestScript {
    *   text: string
    *   depth: number
    * }} params - Parameters.
-   * @returns {{ runsJest: boolean, mentionsJest: boolean, blocker: string | null }} Result.
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectText ({
     text,
@@ -128,17 +126,39 @@ export default class PackageTestScript {
     const findings = commands.map((command, index) => this.inspectCommand({
       command,
       isLast: index === commands.length - 1,
-      isNodeOptionsReplaced: this.constructor.replacesNodeOptionsBefore(commands.slice(0, index)),
+      earlierNodeOptions: this.constructor.collectNodeOptionsAssignments(commands.slice(0, index)),
       depth,
     }))
-    const mentionsJest = findings.some(it => it.mentionsJest)
 
     return findings.find(it => it.blocker !== null)
       ?? findings.find(it => it.runsJest)
-      ?? {
-        ...NO_JEST,
-        mentionsJest,
-      }
+      ?? NO_JEST
+  }
+
+  /**
+   * Split a script into tokens: separators, comments and words.
+   *
+   * @param {string} text - Script text.
+   * @returns {Array<{ separator?: string, comment?: string, word?: string }>} Tokens, whitespace left out.
+   */
+  static tokenize (text) {
+    return [...text.matchAll(SHELL_TOKEN_PATTERN)]
+      .map(({ groups }) => groups)
+      .filter(it => it.separator || it.comment || it.word)
+  }
+
+  /**
+   * Check whether the last token outside comments is a command separator.
+   *
+   * @param {string} text - Script text.
+   * @returns {boolean} true when the script ends in a separator.
+   */
+  static endsWithSeparator (text) {
+    const lastToken = this.tokenize(text)
+      .filter(it => !it.comment)
+      .at(-1)
+
+    return Boolean(lastToken?.separator)
   }
 
   /**
@@ -148,8 +168,7 @@ export default class PackageTestScript {
    * @returns {Array<{ words: Array<string>, endsInComment: boolean }>} Commands.
    */
   static splitCommands (text) {
-    const tokens = [...text.matchAll(SHELL_TOKEN_PATTERN)]
-      .map(({ groups }) => groups)
+    const tokens = this.tokenize(text)
     const commandIndexes = tokens.map((token, index) => tokens.slice(0, index + 1)
       .filter(it => it.separator)
       .length)
@@ -177,23 +196,16 @@ export default class PackageTestScript {
   }
 
   /**
-   * Check whether earlier commands left NODE_OPTIONS without the inherited value.
+   * Collect the NODE_OPTIONS assignments that earlier commands left in the shell.
    *
    * @param {Array<{ words: Array<string> }>} commands - Commands before the one inspected.
-   * @returns {boolean} true when the last such assignment drops it.
+   * @returns {Array<string>} Assignments, oldest first.
    */
-  static replacesNodeOptionsBefore (commands) {
-    const lastAssignment = commands
+  static collectNodeOptionsAssignments (commands) {
+    return commands
       .filter(it => it.words[0] === 'export' || it.words.every(word => ASSIGNMENT_PATTERN.test(word)))
       .flatMap(it => it.words)
       .filter(it => it.startsWith('NODE_OPTIONS='))
-      .at(-1)
-
-    if (!lastAssignment) {
-      return false
-    }
-
-    return !INHERITED_NODE_OPTIONS_PATTERN.test(lastAssignment)
   }
 
   /**
@@ -203,11 +215,9 @@ export default class PackageTestScript {
    * @returns {{ assignments: Array<string>, words: Array<string> }} Parts.
    */
   static separateProgram (words) {
-    const isEnvironmentCommand = ENVIRONMENT_PREFIXES.includes(basename(words[0] ?? ''))
     const programIndex = words.findIndex(word => !ASSIGNMENT_PATTERN.test(word)
       && !PASS_THROUGH_PREFIXES.includes(word)
-      && !ENVIRONMENT_PREFIXES.includes(basename(word))
-      && !(isEnvironmentCommand && word.startsWith('-')))
+      && !ENVIRONMENT_PREFIXES.includes(basename(word)))
     const prefixEnd = programIndex === -1
       ? words.length
       : programIndex
@@ -226,29 +236,27 @@ export default class PackageTestScript {
    * @returns {{ jestArgs: Array<string>, nodeFlags: Array<string> } | null} Arguments, or null.
    */
   static findJestLaunch (words) {
-    const program = basename(words[0])
-
-    if (JEST_PROGRAMS.includes(program)) {
+    if (JEST_BINARY_PATTERN.test(words[0])) {
       return {
         jestArgs: words.slice(1),
         nodeFlags: [],
       }
     }
 
-    if (program === 'npx' && words[1] === 'jest') {
+    if (basename(words[0]) === 'npx' && words[1] === 'jest') {
       return {
         jestArgs: words.slice(2),
         nodeFlags: [],
       }
     }
 
-    if (program !== 'node') {
+    if (basename(words[0]) !== 'node') {
       return null
     }
 
     const scriptIndex = words.findIndex((it, index) => index > 0 && !it.startsWith('-'))
 
-    if (scriptIndex === -1 || !JEST_PROGRAMS.includes(basename(words[scriptIndex]))) {
+    if (scriptIndex === -1 || !JEST_BINARY_PATTERN.test(words[scriptIndex])) {
       return null
     }
 
@@ -264,51 +272,50 @@ export default class PackageTestScript {
    * @param {{
    *   command: { words: Array<string>, endsInComment: boolean }
    *   isLast: boolean
-   *   isNodeOptionsReplaced: boolean
+   *   earlierNodeOptions: Array<string>
    *   depth: number
    * }} params - Parameters.
-   * @returns {{ runsJest: boolean, mentionsJest: boolean, blocker: string | null }} Result.
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectCommand ({
     command,
     isLast,
-    isNodeOptionsReplaced,
+    earlierNodeOptions,
     depth,
   }) {
     const { assignments, words } = this.constructor.separateProgram(command.words)
-    const mentionsJest = command.words.some(it => JEST_MENTION_PATTERN.test(it))
-
-    if (words.length === 0) {
-      return NO_JEST
-    }
-
-    const launch = this.constructor.findJestLaunch(words)
+    const launch = words.length === 0
+      ? null
+      : this.constructor.findJestLaunch(words)
 
     if (launch !== null) {
       return {
         runsJest: true,
-        mentionsJest: true,
         blocker: this.constructor.findJestBlocker({
           ...launch,
-          assignments,
+          nodeOptionsAssignments: [
+            ...earlierNodeOptions,
+            ...assignments.filter(it => it.startsWith('NODE_OPTIONS=')),
+          ],
           endsInComment: command.endsInComment,
           isLast,
-          isNodeOptionsReplaced,
         }),
       }
     }
 
-    const indirection = depth < MAX_DEPTH
+    const indirection = words.length > 0 && depth < MAX_DEPTH
       ? this.inspectIndirection({
         words,
         depth,
       })
       : NO_JEST
+    const mentionsJest = command.words.some(it => JEST_MENTION_PATTERN.test(it))
 
-    return {
-      ...indirection,
-      mentionsJest: mentionsJest || indirection.mentionsJest,
+    if (!indirection.runsJest && mentionsJest) {
+      return UNREADABLE_JEST
     }
+
+    return indirection
   }
 
   /**
@@ -317,35 +324,32 @@ export default class PackageTestScript {
    * @param {{
    *   jestArgs: Array<string>
    *   nodeFlags: Array<string>
-   *   assignments: Array<string>
+   *   nodeOptionsAssignments: Array<string>
    *   endsInComment: boolean
    *   isLast: boolean
-   *   isNodeOptionsReplaced: boolean
    * }} params - Parameters.
    * @returns {string | null} The blocker, or null.
    */
   static findJestBlocker ({
     jestArgs,
     nodeFlags,
-    assignments,
+    nodeOptionsAssignments,
     endsInComment,
     isLast,
-    isNodeOptionsReplaced,
   }) {
     const ownFlag = jestArgs.map(it => it.split('=')[0])
       .find(it => OWN_LIMIT_FLAGS.includes(it))
-    const ownHeapFlag = nodeFlags.find(it => it.startsWith('--max-old-space-size'))
-    const nodeOptionsAssignment = assignments.findLast(it => it.startsWith('NODE_OPTIONS=')) ?? null
-    const replacesNodeOptions = nodeOptionsAssignment === null
-      ? isNodeOptionsReplaced
-      : !INHERITED_NODE_OPTIONS_PATTERN.test(nodeOptionsAssignment)
+    const setsOwnHeap = [...nodeFlags, ...nodeOptionsAssignments]
+      .some(it => HEAP_FLAG_PATTERN.test(it))
+    const replacesNodeOptions = nodeOptionsAssignments
+      .some(it => !INHERITED_NODE_OPTIONS_PATTERN.test(it))
 
     if (ownFlag) {
       return `the test script passes ${ownFlag} to jest itself, which overrides the flags run-heavy.mjs adds`
     }
 
-    if (ownHeapFlag) {
-      return 'the test script passes --max-old-space-size to node itself, which overrides the heap cap run-heavy.mjs adds'
+    if (setsOwnHeap) {
+      return 'the test script sets --max-old-space-size itself, which overrides the heap cap run-heavy.mjs adds'
     }
 
     if (replacesNodeOptions) {
@@ -374,7 +378,7 @@ export default class PackageTestScript {
    *   words: Array<string>
    *   depth: number
    * }} params - Parameters.
-   * @returns {{ runsJest: boolean, mentionsJest: boolean, blocker: string | null }} Result.
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectIndirection ({
     words,
@@ -397,15 +401,11 @@ export default class PackageTestScript {
     })
 
     if (!inside.runsJest) {
-      return {
-        ...NO_JEST,
-        mentionsJest: inside.mentionsJest,
-      }
+      return NO_JEST
     }
 
     return {
       runsJest: true,
-      mentionsJest: true,
       blocker: `npm test reaches jest through ${through}, where the flags run-heavy.mjs adds cannot follow`,
     }
   }
