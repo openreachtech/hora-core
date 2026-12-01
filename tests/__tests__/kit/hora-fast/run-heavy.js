@@ -130,11 +130,34 @@ describe('run-heavy.mjs', () => {
       expect(Number(workerMatch[1]))
         .toBeGreaterThanOrEqual(1)
       expect(output)
-        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1024\n')
+        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=2048\n')
       expect(output)
         .toContain(`HORA_MAX_WORKERS: ${workerMatch[1]}\n`)
       expect(readdirSync(join(sandbox.rootPath, `hora-heavy-${process.getuid()}.lock`)))
         .toEqual([])
+    })
+  })
+
+  describe('when a worker still holds just under its idle limit and takes another file', () => {
+    test('should leave the heap cap at twice the idle limit, so the file runs before the worker recycles', () => {
+      const { status, output } = runScript({ sandbox,
+        args: [
+          '--output',
+          sandbox.outputPath,
+          '--worker-memory',
+          '1536',
+          '--',
+          'npx',
+          'jest',
+        ] })
+
+      const idleLimit = Number(output.match(/--workerIdleMemoryLimit=(\d+)MB/u)[1])
+      const heapCap = Number(output.match(/--max-old-space-size=(\d+)/u)[1])
+
+      expect(status)
+        .toBe(0)
+      expect(heapCap)
+        .toBe(idleLimit * 2)
     })
   })
 
@@ -175,7 +198,7 @@ describe('run-heavy.mjs', () => {
       expect(output)
         .toMatch(expected)
       expect(output)
-        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1024\n')
+        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=2048\n')
     })
   })
 

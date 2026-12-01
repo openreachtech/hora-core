@@ -26,6 +26,7 @@ const MEBIBYTE = 1024 * 1024
 const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
+const HEAP_CAP_PER_IDLE_LIMIT = 2
 const GROUP_POLL_MILLISECONDS = 200
 const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
 const TEST_SUBCOMMANDS = [
@@ -440,11 +441,12 @@ export default class HeavyCommandRunner {
 
   /**
    * Add the per-worker heap cap to the NODE_OPTIONS already set.
+   * A worker recycles only after a file, so the cap leaves room above the idle limit for the next file.
    *
    * @returns {string} NODE_OPTIONS for the launch.
    */
   appendHeapOption () {
-    const heapOption = `--max-old-space-size=${this.workerMemoryMegabytes}`
+    const heapOption = `--max-old-space-size=${this.workerMemoryMegabytes * HEAP_CAP_PER_IDLE_LIMIT}`
 
     if (!process.env.NODE_OPTIONS) {
       return heapOption
