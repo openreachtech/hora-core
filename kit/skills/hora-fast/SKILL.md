@@ -216,6 +216,8 @@ git -C ../.worktrees/<feature-id>/<repository> stash pop
 
 **Reading less is not speed.** Every result is read whole. Anything that can refuse is never piped through `tail`.
 
+**Every heavy command goes through one queue, one at a time across the machine.** Which commands, and how, are `references/heavy-commands.md`.
+
 ### The interactive checkpoints
 
 **1, 2, 9 and 11 run in the main session, one feature at a time, as `/hora-build` says.** When several features reach one together, they are taken in turn, and the person is told how many are waiting.
@@ -410,6 +412,7 @@ what a drain would have to finish, if /hora is to take over
 | `../hora/references/asking.md` | a check, a proposal or a question, at the checkpoints that run in conversation |
 | `../hora/references/commits.md` | every branch and commit rule, unchanged here |
 | `../hora-build/SKILL.md` | how one checkpoint runs — this skill runs it in a worktree |
+| `references/heavy-commands.md` | which commands go through the queue, and how |
 | `../hora-build/references/checkpoints.md` | the eighteen checkpoints, and why a checkpoint reconciles against existing code |
 | `../hora-plan/SKILL.md` | the plan, and the `Conflict:` marks the foundation reads |
 | `../hora-accept/SKILL.md` | the gate run each feature gets, and the sweep the version gets |
