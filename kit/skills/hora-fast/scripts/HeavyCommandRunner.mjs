@@ -26,7 +26,7 @@ const MEBIBYTE = 1024 * 1024
 const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
-const HEAP_CAP_PER_IDLE_LIMIT = 2
+const IDLE_LIMIT_DIVISOR = 2
 const GROUP_POLL_MILLISECONDS = 200
 const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
 const TEST_SUBCOMMANDS = [
@@ -416,12 +416,13 @@ export default class HeavyCommandRunner {
       workerMemoryMegabytes: this.workerMemoryMegabytes,
     })
       .plan()
-    const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
+    const idleLimitMegabytes = Math.floor(this.workerMemoryMegabytes / IDLE_LIMIT_DIVISOR)
+    const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; recycled above: ${idleLimitMegabytes}MB; heap cap: ${this.workerMemoryMegabytes}MB; available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
     const isJest = this.isJest()
     const args = isJest
       ? this.withJestFlags([
         `--maxWorkers=${workerCount}`,
-        `--workerIdleMemoryLimit=${this.workerMemoryMegabytes}MB`,
+        `--workerIdleMemoryLimit=${idleLimitMegabytes}MB`,
       ])
       : this.command
     const heapLimitHash = isJest
@@ -441,12 +442,12 @@ export default class HeavyCommandRunner {
 
   /**
    * Add the per-worker heap cap to the NODE_OPTIONS already set.
-   * A worker recycles only after a file, so the cap leaves room above the idle limit for the next file.
+   * A worker recycles only after a file, so it recycles at half the cap and the next file still fits.
    *
    * @returns {string} NODE_OPTIONS for the launch.
    */
   appendHeapOption () {
-    const heapOption = `--max-old-space-size=${this.workerMemoryMegabytes * HEAP_CAP_PER_IDLE_LIMIT}`
+    const heapOption = `--max-old-space-size=${this.workerMemoryMegabytes}`
 
     if (!process.env.NODE_OPTIONS) {
       return heapOption
