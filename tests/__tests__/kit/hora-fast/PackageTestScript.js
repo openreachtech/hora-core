@@ -1,0 +1,288 @@
+import PackageTestScript from '../../../../kit/skills/hora-fast/scripts/PackageTestScript.mjs'
+
+/**
+ * Read files from a table of contents, as the working directory would.
+ *
+ * @param {Record<string, string>} files - Content by relative path.
+ * @returns {(filePath: string) => string | null} Reader.
+ */
+function fileReader (files) {
+  return filePath => files[filePath] ?? null
+}
+
+describe('PackageTestScript', () => {
+  describe('#inspect()', () => {
+    describe('when the limits reach jest', () => {
+      const cases = [
+        {
+          title: 'jest alone',
+          scripts: { test: 'jest' },
+          files: {},
+        },
+        {
+          title: 'NODE_OPTIONS extended, then jest',
+          scripts: { test: 'export NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules"; export NODE_ENV=development; jest' },
+          files: {},
+        },
+        {
+          title: 'npm -w on a build before jest',
+          scripts: { test: 'npm run -w core build && jest' },
+          files: {},
+        },
+        {
+          title: 'NODE_OPTIONS replaced for a setup step only',
+          scripts: { test: 'NODE_OPTIONS=--no-warnings node setup.cjs && jest' },
+          files: {},
+        },
+        {
+          title: 'NODE_OPTIONS extended in a quoted prefix assignment',
+          scripts: { test: 'NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules" jest' },
+          files: {},
+        },
+        {
+          title: 'a quoted pattern holding a pipe',
+          scripts: { test: "jest -t 'create|update'" },
+          files: {},
+        },
+        {
+          title: 'NODE_OPTIONS extended through cross-env',
+          scripts: { test: 'cross-env NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules" jest' },
+          files: {},
+        },
+        {
+          title: 'node running the jest binary',
+          scripts: { test: 'node --experimental-vm-modules node_modules/jest/bin/jest.js' },
+          files: {},
+        },
+      ]
+
+      test.each(cases)('should report jest with no blocker: $title', ({ scripts, files }) => {
+        const received = PackageTestScript.create({
+          scripts,
+          readFile: fileReader(files),
+        })
+          .inspect()
+
+        expect(received)
+          .toEqual({
+            runsJest: true,
+            blocker: null,
+          })
+      })
+    })
+
+    describe('when no jest runs', () => {
+      const cases = [
+        {
+          title: 'vitest',
+          scripts: { test: 'vitest run' },
+          files: {},
+        },
+        {
+          title: 'a shell file that names jest in a comment only',
+          scripts: { test: './scripts/check.sh' },
+          files: { 'scripts/check.sh': '#!/bin/sh\n# jest moved to its own job\necho smoke-ok\n' },
+        },
+        {
+          title: 'no test script',
+          scripts: {},
+          files: {},
+        },
+      ]
+
+      test.each(cases)('should report neither jest nor a blocker: $title', ({ scripts, files }) => {
+        const received = PackageTestScript.create({
+          scripts,
+          readFile: fileReader(files),
+        })
+          .inspect()
+
+        expect(received)
+          .toEqual({
+            runsJest: false,
+            blocker: null,
+          })
+      })
+    })
+
+    describe('when something keeps the limits from jest', () => {
+      const cases = [
+        {
+          title: 'its own --maxWorkers',
+          scripts: { test: 'export NODE_OPTIONS="$NODE_OPTIONS --experimental-vm-modules"; jest --maxWorkers=5' },
+          files: {},
+          expected: '--maxWorkers',
+        },
+        {
+          title: 'its own --max-workers',
+          scripts: { test: 'jest --max-workers=5' },
+          files: {},
+          expected: '--max-workers',
+        },
+        {
+          title: 'its own --worker-idle-memory-limit',
+          scripts: { test: 'jest --worker-idle-memory-limit=1GB' },
+          files: {},
+          expected: '--worker-idle-memory-limit',
+        },
+        {
+          title: 'its own -i',
+          scripts: { test: 'jest -i' },
+          files: {},
+          expected: '-i',
+        },
+        {
+          title: 'NODE_OPTIONS replaced on the jest command',
+          scripts: { test: 'echo "$NODE_OPTIONS" && NODE_OPTIONS=--no-warnings jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'NODE_OPTIONS exported without the inherited value',
+          scripts: { test: 'export NODE_OPTIONS=--experimental-vm-modules; jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'a command after jest',
+          scripts: { test: 'jest && echo done' },
+          files: {},
+          expected: 'last command',
+        },
+        {
+          title: './test.sh running jest',
+          scripts: { test: 'export NODE_ENV=development; ./test.sh' },
+          files: { 'test.sh': '#!/bin/bash\nfunction jestCommand () {\n  npx jest --passWithNoTests "$@"\n}\njestCommand\n' },
+          expected: './test.sh',
+        },
+        {
+          title: 'a shell file named without ./',
+          scripts: { test: 'scripts/test.sh' },
+          files: { 'scripts/test.sh': '#!/bin/sh\nexec jest "$@"\n' },
+          expected: 'scripts/test.sh',
+        },
+        {
+          title: 'a quoted shell file run by bash',
+          scripts: { test: 'bash "./scripts/test.sh"' },
+          files: { 'scripts/test.sh': '#!/bin/sh\nexec jest "$@"\n' },
+          expected: './scripts/test.sh',
+        },
+        {
+          title: 'a shell file whose name holds jest',
+          scripts: { test: './scripts/run-jest.sh' },
+          files: { 'scripts/run-jest.sh': '#!/bin/sh\nexec jest "$@"\n' },
+          expected: './scripts/run-jest.sh',
+        },
+        {
+          title: 'NODE_OPTIONS assigned without export',
+          scripts: { test: 'NODE_OPTIONS=--no-warnings; jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'NODE_OPTIONS replaced through cross-env',
+          scripts: { test: 'cross-env NODE_OPTIONS=--experimental-vm-modules jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'a heap size node sets itself',
+          scripts: { test: 'node --max-old-space-size=4096 node_modules/jest/bin/jest.js' },
+          files: {},
+          expected: '--max-old-space-size',
+        },
+        {
+          title: 'a separator in the jest arguments',
+          scripts: { test: 'jest -- src/unit' },
+          files: {},
+          expected: '--',
+        },
+        {
+          title: 'a comment after jest',
+          scripts: { test: 'jest --ci # unit tests' },
+          files: {},
+          expected: 'comment',
+        },
+        {
+          title: 'a launcher it cannot read',
+          scripts: { test: 'yarn jest' },
+          files: {},
+          expected: 'cannot tell how',
+        },
+        {
+          title: 'NODE_OPTIONS replaced, then extended on the jest command',
+          scripts: { test: 'export NODE_OPTIONS=--no-warnings; NODE_OPTIONS="$NODE_OPTIONS" jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'a heap size inside NODE_OPTIONS',
+          scripts: { test: 'NODE_OPTIONS="$NODE_OPTIONS --max-old-space-size=512" jest' },
+          files: {},
+          expected: '--max-old-space-size',
+        },
+        {
+          title: 'a heap size node sets with underscores',
+          scripts: { test: 'node --max_old_space_size=512 node_modules/jest/bin/jest.js' },
+          files: {},
+          expected: '--max-old-space-size',
+        },
+        {
+          title: 'env with an option of its own',
+          scripts: { test: 'env -i PATH="$PATH" jest' },
+          files: {},
+          expected: 'cannot tell how',
+        },
+        {
+          title: 'jest started earlier in a form it cannot read',
+          scripts: { test: "sh -c 'jest --ci' && jest" },
+          files: {},
+          expected: 'cannot tell how',
+        },
+        {
+          title: 'jest run in the background',
+          scripts: { test: 'jest --ci & jest' },
+          files: {},
+          expected: 'last command',
+        },
+        {
+          title: 'a separator after jest',
+          scripts: { test: 'jest --ci;' },
+          files: {},
+          expected: 'after jest',
+        },
+        {
+          title: 'a wrapper named jest.js',
+          scripts: { test: 'node scripts/jest.js' },
+          files: {},
+          expected: 'cannot tell how',
+        },
+        {
+          title: 'the jest binary held in a variable',
+          scripts: { test: 'JEST_BIN=jest; "$JEST_BIN"' },
+          files: {},
+          expected: 'cannot tell how',
+        },
+        {
+          title: 'another npm script running jest',
+          scripts: { test: 'npm run unit', unit: 'jest' },
+          files: {},
+          expected: 'npm run unit',
+        },
+      ]
+
+      test.each(cases)('should name the blocker: $title', ({ scripts, files, expected }) => {
+        const received = PackageTestScript.create({
+          scripts,
+          readFile: fileReader(files),
+        })
+          .inspect()
+
+        expect(received.runsJest)
+          .toBe(true)
+        expect(received.blocker)
+          .toContain(expected)
+      })
+    })
+  })
+})

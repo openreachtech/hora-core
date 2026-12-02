@@ -97,6 +97,8 @@ Every rule that says "from inside the repository" reads the worktree as the repo
 
 The number of features open at once is a limit a person sets, three by default. It bounds machine load and the main session's attention; correctness does not depend on it.
 
+**The heavy commands run one at a time across the machine, whatever the limit.** Every test run, dependency install, whole-row type-check and end-to-end stack start goes through a small script that ships with `/hora-fast`. A second command waits its turn, and jest gets a worker count worked out from the memory still available and the per-worker figure the stack handbook declares.
+
 ### When a feature depends on another
 
 **A dependent does not wait for its dependency to be accepted, and its backend does not wait for the dependency's backend.** Its spec gate and checkpoints 3 to 8 open once the foundation is fixed. Checkpoint 9 waits for the dependency's backend gate to merge, its frontend gate for the dependency's frontend gate, and its checkpoint 18 for the dependency to pass its own.
