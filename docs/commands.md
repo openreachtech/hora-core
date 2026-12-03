@@ -53,7 +53,7 @@ Every command runs **at the root of the hora repository** (`<myproject>-app`).
                                                    be equipped
 0. git fetch origin --prune, everywhere. Then: did a hotfix land on main?
 1. does the target version have a spec at all?  no → /hora-spec
-2. are all declared repositories present?     missing → /hora-setup
+2. all declared repositories present, tree records current?  no → /hora-setup
 3. always run /hora-plan
 4. any unresolved blocking question?          yes → stop, and say what to fix
 5. any unfinished feature in _plan.md?        yes → /hora-build on the first ready one
@@ -200,7 +200,7 @@ hora  Stage 1. You described "attendance management, approval, payroll".
 
 **Code setup.** Creates the repositories the spec declares, fills in this project's values, and reads the real tree that arrived.
 
-**This one command is not in Hora Kit.** What it does is one stack from beginning to end — which repositories exist, what fills them, what to read once they arrived — so the boilerplate that knows that stack writes it and equips it. `/hora` orders it like the other four, and stops before step 2 when it is not equipped.
+**Hora Kit ships this command and holds no stack in it.** Which template fills a row and what to read once it arrived come from the resolved stack (`.hora/stack/resolved.json`) and the origin page. `/hora` stops before step 2 when it is not equipped.
 
 | | |
 |---|---|
@@ -214,15 +214,15 @@ hora  Stage 1. You described "attendance management, approval, payroll".
 ```
 1. Create only what is missing, per the declaration      (idempotent)
 2. Fill in the values that carry this project's name
-3. Read what was cloned, in place, and record it in .hora/tree/
+3. Read what was fetched, in place, and record it in .hora/tree/
 4. Wire test caching over the rows it created            (only where a skill covers it)
 ```
 
 **It re-evaluates on every version.** Repositories arrive later — a project starts as an API for a phone app and gains an admin screen — so passing this once is not the end of it.
 
-**Equipping the skills is no longer a step here.** `npm install` places them, through this repository's `postinstall` ([`structure.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/structure.md)), so there is nothing for `/hora-setup` to do about it and nothing for a half-finished run to leave undone. `npm run hora:init` re-equips on demand.
+**Equipping the skills is not a step here.** `npm install` places them through this repository's `postinstall` ([`structure.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/structure.md)), so a half-finished run leaves nothing undone. `npm run hora:init` re-equips on demand.
 
-**Step 3 does not bake anything in.** The newest tag is always cloned, so any convention written into Hora Kit would eventually disagree with the real thing. What it reads is cached in `.hora/tree/<repository>.md` with the tag it was read at, and re-read when that tag changes. **On any disagreement, the tree wins.**
+**Step 3 does not bake anything in.** The newest tag in the template's range is always fetched as a tree, never cloned, so any convention written into Hora Kit would eventually disagree with the real thing. What it reads is cached in `.hora/tree/<repository>.md` with the tag and a digest of the stack files, and re-read when its format is old, the digest changes, or the tag changes. **On any disagreement, the tree wins.**
 
 **Step 4 runs only where something equipped covers test caching, and it hands over nothing but the list of verification units** — one per created row, with the test command already recorded. What a cache declaration looks like belongs to that skill, never to this command, and `.hora/tree/<repository>.md` says per row whether it was wired or skipped for want of a skill.
 
@@ -566,8 +566,8 @@ you   /hora
       →  specs/1.0.0/spec.md is empty. Runs /hora-spec: copies the blank spec
          and works through its seven stages with you, writing each section
          once you have read it.
-      →  no repositories yet. Runs /hora-setup: clones the boilerplates at their
-         newest tags, fills in the project's values, reads the trees.
+      →  no repositories yet. Runs /hora-setup: fetches each template at its
+         newest tag in range, fills in the project's values, reads the trees.
       →  Runs /hora-plan. It reads specs/1.0.0/spec.md and starts asking.
 
 hora  #attendance states three use cases but no acceptance criteria.
