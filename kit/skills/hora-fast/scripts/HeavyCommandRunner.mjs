@@ -244,6 +244,19 @@ export default class HeavyCommandRunner {
   }
 
   /**
+   * Remove the workspace selection npm config get refuses with ENOWORKSPACES.
+   *
+   * @param {Record<string, string | undefined>} environment - Environment.
+   * @returns {Record<string, string | undefined>} Environment without it.
+   */
+  static dropWorkspaceConfig (environment) {
+    return Object.fromEntries(
+      Object.entries(environment)
+        .filter(([key]) => !/^npm_config_workspaces?$/iu.test(key))
+    )
+  }
+
+  /**
    * Ask npm for the node-options its config files and environment set, and name what drops the heap cap.
    *
    * @param {string} prefix - Package npm reads its project config from.
@@ -257,7 +270,7 @@ export default class HeavyCommandRunner {
       command: 'npm',
       args: ['config', 'get', 'node-options', `--prefix=${prefix}`, ...configFileArgs],
       env: {
-        ...process.env,
+        ...this.constructor.dropWorkspaceConfig(process.env),
         NODE_OPTIONS: this.appendHeapOption(),
       },
     })

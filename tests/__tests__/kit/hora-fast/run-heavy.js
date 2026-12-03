@@ -104,7 +104,7 @@ describe('run-heavy.mjs', () => {
     )
     writeFileSync(
       join(sandbox.binPath, 'npm'),
-      '#!/bin/sh\nif [ "$1 $2" = "config get" ]; then\n  read_flag () { echo "$ARGS" | sed -n "s/.*--$1=\\([^ ]*\\).*/\\1/p"; }\n  ARGS="$*"\n  [ -n "$(read_flag userconfig)" ] && cat "$(read_flag userconfig)" && exit\n  if [ -n "$(read_flag prefix)" ]; then cd "$(read_flag prefix)"; elif [ -f ../../package.json ]; then exit 1; fi\n  cat configured-node-options 2>/dev/null | grep . || echo "$npm_config_node_options" | grep . || echo null; exit\nfi\necho "npm-argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\n',
+      '#!/bin/sh\nif [ "$1 $2" = "config get" ]; then\n  read_flag () { echo "$ARGS" | sed -n "s/.*--$1=\\([^ ]*\\).*/\\1/p"; }\n  ARGS="$*"\n  [ -n "$npm_config_workspace" ] || [ "$npm_config_workspaces" = true ] && exit 1\n  [ -n "$(read_flag userconfig)" ] && cat "$(read_flag userconfig)" && exit\n  if [ -n "$(read_flag prefix)" ]; then cd "$(read_flag prefix)"; elif [ -f ../../package.json ]; then exit 1; fi\n  cat configured-node-options 2>/dev/null | grep . || echo "$npm_config_node_options" | grep . || echo null; exit\nfi\necho "npm-argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\n',
       { mode: 0o755 }
     )
   })
@@ -385,6 +385,14 @@ describe('run-heavy.mjs', () => {
         environment: { npm_config_workspace: 'core' },
         status: 78,
         expected: /^lacked-environment: in the workspace packages\/core, the test script passes --maxWorkers/u,
+      },
+      {
+        command: ['npm', 'test', '--workspaces'],
+        directory: 'packages/docs',
+        coreTest: 'jest',
+        environment: { npm_config_workspace: 'core' },
+        status: 0,
+        expected: /^npm-argv: test --workspaces -- --maxWorkers=\d+ --workerIdleMemoryLimit=384MB$/mu,
       },
       {
         command: ['npm', '-w', 'core', 'test'],
