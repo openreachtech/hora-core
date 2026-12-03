@@ -46,9 +46,9 @@ A project with its own init script may end it with `hora-core resolve`, so that 
 
 The file is optional now. **Without it, every installed origin counts as selected, the layout is `multi-repo`, and the default protocol is the backend origin's.** Each origin has a default protocol of its own, which the origin package declares, and the stack takes the one of the backend.
 
-Two things need the file. A project that installs more than one backend origin must keep it, because `resolve` stops with `More than one backend origin is installed` and asks for the one to use. A project that selects fewer origins than it has installed must keep it too.
+Three things need the file. A project that installs more than one backend origin must keep it, because `resolve` stops with `More than one backend origin is installed` and asks for the one to use. A project that selects fewer origins than it has installed must keep it too. So must a project whose backend's default protocol is not one every frontend consumes, because without the file `resolve` stops with `<protocol> is not consumed by <origin>, a frontend`, and the file lets it name a `defaultProtocol` they all consume.
 
-A file you keep must hold all six keys: `schemaVersion`, `topology`, `backend`, `frontends`, `defaultProtocol` and `layout`. `resolve` stops on a missing key, on a name that is not an installed origin, and on a `defaultProtocol` the backend does not serve or a frontend does not consume. [`stack-formats.md`](./stack-formats.md) has every field.
+A file you keep must hold all six keys: `schemaVersion`, `topology`, `backend`, `frontends`, `defaultProtocol` and `layout`. `resolve` stops on a missing key, on a name that is not an installed origin, and on a `defaultProtocol` the backend does not serve or a frontend does not consume. It checks protocols only for origins a package declares, so an origin that only a row of `docs/stack/` names is never stopped on them. [`stack-formats.md`](./stack-formats.md) has every field.
 
 ### 5. Leave `docs/stack/` as the project's own overrides
 

@@ -46,9 +46,9 @@ hora リポジトリの `kit/skills/hora-setup/` を削除し、インストー�
 
 このファイルは任意になりました。**無ければ、インストールされたすべての origin が選ばれたものとして数えられ、layout は `multi-repo`、既定のプロトコルは backend origin のものになります。** 各 origin は、origin パッケージが宣言する自分の既定のプロトコルを持ち、スタックとしては backend のものを採ります。
 
-ファイルが要る場合が2つあります。backend の origin を2つ以上インストールしているプロジェクトは残さなければなりません。`resolve` が `More than one backend origin is installed` で止まり、使う1つを指定するよう求めるからです。インストールした origin より少ない数を選ぶプロジェクトも、残してください。
+ファイルが要る場合が3つあります。backend の origin を2つ以上インストールしているプロジェクトは残さなければなりません。`resolve` が `More than one backend origin is installed` で止まり、使う1つを指定するよう求めるからです。インストールした origin より少ない数を選ぶプロジェクトも、残してください。backend の既定のプロトコルを、すべての frontend が使うわけではないプロジェクトも同じです。ファイルが無いと `resolve` は `<protocol> is not consumed by <origin>, a frontend` で止まり、ファイルがあれば、全員が使う `defaultProtocol` を指定できます。
 
-残すファイルは、6つのキー（`schemaVersion`、`topology`、`backend`、`frontends`、`defaultProtocol`、`layout`）をすべて持たなければなりません。`resolve` は、キーが足りないとき、インストールされていない origin の名前があるとき、backend が提供しない、または frontend が使わない `defaultProtocol` があるときに止まります。各項目は [`stack-formats.ja.md`](./stack-formats.ja.md) にあります。
+残すファイルは、6つのキー（`schemaVersion`、`topology`、`backend`、`frontends`、`defaultProtocol`、`layout`）をすべて持たなければなりません。`resolve` は、キーが足りないとき、インストールされていない origin の名前があるとき、backend が提供しない、または frontend が使わない `defaultProtocol` があるときに止まります。プロトコルを確かめるのはパッケージが宣言した origin だけなので、`docs/stack/` の行でしか名前の挙がらない origin は、これで止まることがありません。各項目は [`stack-formats.ja.md`](./stack-formats.ja.md) にあります。
 
 ### 5. `docs/stack/` はプロジェクト自身の上書きとして残す
 
