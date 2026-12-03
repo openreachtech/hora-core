@@ -56,7 +56,7 @@ An origin package lists the language and protocol packs it needs in `peerDepende
 
 ## `hora.stack.json`
 
-A project keeps the file at the root of its hora repository. **It decides only what the project installs.** Which origin each row uses, and which protocol each server speaks, stay in the spec. Nothing compares them with the declarations' `serves` and `consumes` yet, and `resolve` checks only `defaultProtocol` (below). A person or a tool that generates the project writes the file. No hora skill rewrites it.
+A project keeps the file at the root of its hora repository. **It decides only what the project installs.** Which origin each row uses, and which protocol each server speaks, stay in the spec. `resolve` checks only `defaultProtocol` against the declarations (below). A person or a tool that generates the project writes the file. No hora skill rewrites it.
 
 | Field | Meaning |
 |---|---|
