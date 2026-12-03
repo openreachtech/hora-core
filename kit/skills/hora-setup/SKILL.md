@@ -70,7 +70,7 @@ Settle the project name first, from `specs/<version>/spec.md`. **If it is not wr
 | `{ repository, tags }` | `repository` is the template, `<owner>/<name>` on GitHub unless the origin page names another host. `tags` is a version range such as `>=1.0.0 <2.0.0` |
 | `null` | the row adopts an existing repository (below) |
 
-**`template: null` means the row adopts an existing repository.** Nothing is fetched, and the spec's repository layout then needs a `Directory` for the row, **else stop and ask.**
+**`template: null` means the row adopts an existing repository.** Nothing is fetched, and the row needs a `Directory`, **else stop and ask**, naming both fixes. Either raise the origin package to a release that declares a `template`, or declare a `Directory` for an existing repository.
 
 **Pick the newest tag of `repository` inside the `tags` range.** List the tags (`git ls-remote --tags --refs https://github.com/<repository>`), keep the ones that read as `x.y.z` with an optional leading `v` and no pre-release part, keep those the range includes, and take the highest by version order. A tag outside the range is never taken, however new. No tag inside the range means **stop and ask**, naming the repository and the range. **Record the tag taken** in the row's `.hora/tree/<repository>.md` (step 2).
 
