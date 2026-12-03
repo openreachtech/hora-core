@@ -10,6 +10,7 @@ const SHELL_PROGRAMS = [
 const ASSIGNMENT_PATTERN = /^[A-Za-z_]\w*=/u
 const WORD_PART = String.raw `[^\s'"\\;|&]|\\.|'[^']*'|"(?:[^"\\]|\\.)*"|(?<=[<>])&`
 const SHELL_TOKEN_PATTERN = new RegExp(String.raw `(?<separator>&&|\|\||[;|&\n])|(?<comment>#[^\n]*)|(?<word>(?!#)(?:${WORD_PART})+)|[ \t\r]+`, 'gu')
+const LITERAL_DOLLAR = '\\$'
 const QUOTED_PART_PATTERN = /'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)/gu
 const PASS_THROUGH_PREFIXES = [
   'exec',
@@ -19,6 +20,15 @@ const ENVIRONMENT_PREFIXES = [
   'env',
   'cross-env',
 ]
+
+/**
+ * @typedef {{
+ *   assignments: Array<string>
+ *   pending: Array<string>
+ *   exportedNames: Array<string>
+ *   exportsAll: boolean
+ * }} ExportState
+ */
 
 export default class ShellScript {
   /**
@@ -97,28 +107,152 @@ export default class ShellScript {
   }
 
   /**
-   * Remove the quotes and escapes of a shell word.
+   * Remove the quotes and escapes of a shell word, keeping a `$` the shell leaves unexpanded as `\$`.
    *
    * @param {string} word - Word as written.
-   * @returns {string} Word as the program receives it.
+   * @returns {string} Word as the program receives it, but for that `$`.
    */
   static unquote (word) {
-    return word.replace(QUOTED_PART_PATTERN, (match, single, double, escaped) => single
-      ?? double?.replace(/\\(.)/gu, '$1')
-      ?? escaped)
+    const markLiteralDollar = text => text.replaceAll('$', LITERAL_DOLLAR)
+
+    return word.replace(QUOTED_PART_PATTERN, (match, single, double, escaped) => {
+      const literal = single
+        ?? double?.replace(/\\(.)/gu, (backslashed, character) => markLiteralDollar(character))
+
+      return single === literal
+        ? markLiteralDollar(literal ?? escaped)
+        : literal
+    })
   }
 
   /**
-   * Collect the variable assignments that earlier commands left in the shell.
+   * Collect the variable assignments that earlier commands left in the environment of later programs.
    *
-   * @param {Array<{ words: Array<string> }>} commands - Commands before the one inspected.
-   * @returns {Array<string>} Assignments, oldest first.
+   * @param {{
+   *   commands: Array<{ words: Array<string> }>
+   *   exportedNames: Array<string>
+   * }} params - Commands before the one inspected, and the variables already exported.
+   * @returns {Array<string>} Assignments, oldest first, without those to a variable never exported.
    */
-  static collectAssignments (commands) {
-    return commands
-      .filter(it => it.words[0] === 'export' || it.words.every(word => ASSIGNMENT_PATTERN.test(word)))
-      .flatMap(it => it.words)
-      .filter(it => ASSIGNMENT_PATTERN.test(it))
+  static collectAssignments ({
+    commands,
+    exportedNames,
+  }) {
+    return commands.reduce((collected, { words }) => this.addAssignments({
+      collected,
+      words,
+    }), {
+      assignments: [],
+      pending: [],
+      exportedNames,
+      exportsAll: false,
+    })
+      .assignments
+  }
+
+  /**
+   * Add the assignments of one command that reach later programs, holding back those to a variable not yet exported.
+   *
+   * @param {{
+   *   collected: ExportState
+   *   words: Array<string>
+   * }} params - Parameters.
+   * @returns {ExportState} Collected so far.
+   */
+  static addAssignments ({
+    collected,
+    words,
+  }) {
+    const nameOf = word => word.split('=')[0]
+
+    if (words[0] === 'set') {
+      return {
+        ...collected,
+        exportsAll: this.readAllExport({
+          words,
+          exportsAll: collected.exportsAll,
+        }),
+      }
+    }
+
+    if (words[0] === 'export' && words[1] === '-n') {
+      const names = words.slice(2)
+        .map(it => nameOf(it))
+      const isNamed = word => names.includes(nameOf(word))
+
+      return {
+        ...collected,
+        assignments: [
+          ...collected.assignments.filter(it => !isNamed(it)),
+          ...names.filter(it => collected.exportedNames.includes(it))
+            .map(it => `${it}=`),
+        ],
+        pending: [
+          ...collected.pending,
+          ...collected.assignments.filter(it => isNamed(it)),
+          ...words.slice(2)
+            .filter(it => ASSIGNMENT_PATTERN.test(it)),
+        ],
+        exportedNames: collected.exportedNames.filter(it => !names.includes(it)),
+      }
+    }
+
+    if (words[0] === 'export') {
+      const names = words.slice(1)
+        .map(it => nameOf(it))
+
+      return {
+        ...collected,
+        assignments: [
+          ...collected.assignments,
+          ...collected.pending.filter(it => names.includes(nameOf(it))),
+          ...words.filter(it => ASSIGNMENT_PATTERN.test(it)),
+        ],
+        pending: collected.pending.filter(it => !names.includes(nameOf(it))),
+        exportedNames: [...collected.exportedNames, ...names],
+      }
+    }
+
+    const assigned = words.every(it => ASSIGNMENT_PATTERN.test(it))
+      ? words
+      : []
+    const isExported = word => collected.exportsAll || collected.exportedNames.includes(nameOf(word))
+
+    return {
+      ...collected,
+      assignments: [...collected.assignments, ...assigned.filter(it => isExported(it))],
+      pending: [...collected.pending, ...assigned.filter(it => !isExported(it))],
+      exportedNames: collected.exportsAll
+        ? [
+          ...collected.exportedNames,
+          ...assigned.map(it => nameOf(it)),
+        ]
+        : collected.exportedNames,
+    }
+  }
+
+  /**
+   * Read whether a `set` command turns the shell's allexport option on or off.
+   *
+   * @param {{
+   *   words: Array<string>
+   *   exportsAll: boolean
+   * }} params - Parameters, with the option before the command.
+   * @returns {boolean} The option after it.
+   */
+  static readAllExport ({
+    words,
+    exportsAll,
+  }) {
+    const flags = words.slice(1)
+      .map((it, index, all) => (all[index + 1] === 'allexport'
+        ? `${it[0]}a`
+        : it))
+    const lastFlag = flags.findLast(it => /^[-+]\w*a/u.test(it)) ?? null
+
+    return lastFlag === null
+      ? exportsAll
+      : lastFlag.startsWith('-')
   }
 
   /**

@@ -63,6 +63,11 @@ describe('PackageTestScript', () => {
           files: {},
         },
         {
+          title: 'a heap cap of its own before the inherited NODE_OPTIONS',
+          scripts: { test: 'NODE_OPTIONS="--max-old-space-size=4096 $NODE_OPTIONS" jest' },
+          files: {},
+        },
+        {
           title: 'a quoted pattern holding a pipe',
           scripts: { test: "jest -t 'create|update'" },
           files: {},
@@ -284,6 +289,36 @@ describe('PackageTestScript', () => {
           scripts: { test: 'NODE_OPTIONS="$NODE_OPTIONS --max-old-space-size=512" jest' },
           files: {},
           expected: '--max-old-space-size',
+        },
+        {
+          title: 'a heap cap before a single-quoted NODE_OPTIONS the shell leaves unexpanded',
+          scripts: { test: "NODE_OPTIONS='--max-old-space-size=8192 $NODE_OPTIONS' jest" },
+          files: {},
+          expected: '--max-old-space-size',
+        },
+        {
+          title: 'a single-quoted NODE_OPTIONS the shell leaves unexpanded',
+          scripts: { test: "NODE_OPTIONS='$NODE_OPTIONS --enable-source-maps' jest" },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'an escaped NODE_OPTIONS the shell leaves unexpanded',
+          scripts: { test: 'NODE_OPTIONS="\\$NODE_OPTIONS --enable-source-maps" jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'NODE_OPTIONS replaced by a parameter expansion that only tests the inherited value',
+          scripts: { test: ['NODE_OPTIONS="$', '{NODE_OPTIONS:+--enable-source-maps}" jest'].join('') },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'NODE_OPTIONS unexported before jest',
+          scripts: { test: 'export -n NODE_OPTIONS; jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
         },
         {
           title: 'a heap size node sets with underscores',

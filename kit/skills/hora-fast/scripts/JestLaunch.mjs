@@ -2,7 +2,8 @@ import {
   basename,
 } from 'node:path'
 
-const INHERITED_NODE_OPTIONS_PATTERN = /\$\{?NODE_OPTIONS\b/u
+const INHERITED_NODE_OPTIONS_PATTERN = /(?<!\\)\$(?:NODE_OPTIONS\b|\{NODE_OPTIONS(?:\}|:?-))/u
+const NPM_INHERITED_NODE_OPTIONS_PATTERN = /(?<!\\)\$\{NODE_OPTIONS\??\}/u
 const HEAP_FLAG_PATTERN = /--max[-_]old[-_]space[-_]size/u
 const JEST_BINARY_PATTERN = /^(?:jest|(?:.*\/)?node_modules\/(?:\.bin\/jest|jest\/bin\/jest\.js))$/u
 const OWN_LIMIT_FLAGS = [
@@ -106,8 +107,11 @@ export default class JestLaunch {
   }) {
     const ownFlag = this.jestArgs.map(it => it.split('=')[0])
       .find(it => OWN_LIMIT_FLAGS.includes(it))
-    const setsOwnHeap = [...this.nodeFlags, ...nodeOptionsAssignments]
-      .some(it => HEAP_FLAG_PATTERN.test(it))
+    const setsOwnHeap = this.nodeFlags.some(it => HEAP_FLAG_PATTERN.test(it))
+      || nodeOptionsAssignments.some(it => this.constructor.setsHeapAfterInherited({
+        value: it,
+        inheritedPattern: INHERITED_NODE_OPTIONS_PATTERN,
+      }))
     const replacesNodeOptions = nodeOptionsAssignments
       .some(it => !INHERITED_NODE_OPTIONS_PATTERN.test(it))
 
@@ -139,7 +143,7 @@ export default class JestLaunch {
   }
 
   /**
-   * Check whether an npm `node-options` value replaces NODE_OPTIONS, or sets a heap cap over the one it keeps.
+   * Check whether an npm `node-options` value replaces NODE_OPTIONS, or sets a heap cap after the one it keeps.
    *
    * @param {string | null} value - Value, null when unset.
    * @returns {boolean} true when it does.
@@ -147,6 +151,30 @@ export default class JestLaunch {
   static replacesNodeOptions (value) {
     return value !== null
       && value !== ''
-      && (!INHERITED_NODE_OPTIONS_PATTERN.test(value) || HEAP_FLAG_PATTERN.test(value))
+      && (!NPM_INHERITED_NODE_OPTIONS_PATTERN.test(value) || this.setsHeapAfterInherited({
+        value,
+        inheritedPattern: NPM_INHERITED_NODE_OPTIONS_PATTERN,
+      }))
+  }
+
+  /**
+   * Check whether a NODE_OPTIONS value sets a heap cap after the inherited NODE_OPTIONS, which holds the cap added.
+   *
+   * @param {{
+   *   value: string
+   *   inheritedPattern: RegExp
+   * }} params - Value, and how it names the inherited NODE_OPTIONS: shell `$NODE_OPTIONS`, or npm's `${NODE_OPTIONS}`.
+   * @returns {boolean} true when the last heap cap comes after the last inherited NODE_OPTIONS.
+   */
+  static setsHeapAfterInherited ({
+    value,
+    inheritedPattern,
+  }) {
+    const lastIndexOf = pattern => [...value.matchAll(new RegExp(pattern.source, 'gu'))]
+      .at(-1)
+      ?.index
+      ?? -1
+
+    return lastIndexOf(HEAP_FLAG_PATTERN) > lastIndexOf(inheritedPattern)
   }
 }
