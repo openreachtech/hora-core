@@ -48,7 +48,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 `resolved.json` は毎回作り直され、すぐ隣の一時ファイルを経由して書かれます。だから無視するのはディレクトリです。**hora-core が `.gitignore` を書き換えることはありません。**
 
-自前の初期化スクリプトを持つプロジェクトは、その末尾を `hora-core resolve` にしてもかまいません。確認の失敗が、最初の skill ではなくインストール時に出るようになります。どの skill も `resolve` を走らせるので、これは任意です。入れてよいのは、インストールされた hora-core にそのコマンドがある場合だけです。`hora-core help` が、そのバージョンのコマンドを並べます。
+自前の初期化スクリプトを持つプロジェクトは、その末尾を `hora-core resolve` にしてもかまいません。確認の失敗が、最初の skill ではなくインストール時に出るようになります。どの skill も `resolve` を走らせるので、これは任意です。入れてよいのは、インストールされた hora-core にそのコマンドがある場合だけです。`hora-core help` が、そのバージョンのコマンドを並べます。書き換えたあとは、`npm run hora:init` をもう一度走らせてください。
 
 ### 5. `hora.stack.json` を残すか、やめるか
 
@@ -66,9 +66,9 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 ### 7. 手で並べているなら、プロトコルパックをインストールする
 
-`hora:init` スクリプトにインストーラーを1つずつ並べているプロジェクトは、`@openreachtech/hora-skills-protocols` がインストールされた時点で、`hora-skills-protocols install` を足さなければなりません。origin パッケージはこのパックを peer として挙げているので、スクリプトが触れていなくても、npm は `node_modules` の最上位にこれを入れます。
+`hora:init` スクリプトにインストーラーを1つずつ並べているプロジェクトは、`@openreachtech/hora-skills-protocols` がインストールされた時点で、`hora-skills-protocols install` を足し、`npm run hora:init` をもう一度走らせてください。origin パッケージはこのパックを peer として挙げているので、スクリプトが触れていなくても、npm は `node_modules` の最上位にこれを入れます。
 
-その行を足すまで、`resolve` は `@openreachtech/hora-skills-protocols is installed but not equipped` で止まり、メッセージが足すべきインストーラーを示します。`node_modules/@openreachtech/hora-skills-*` を回すループなど、パッケージを名前で見つけるスクリプトは、変えなくて済みます。
+**この行が効くのは、パックが skill を持つようになってからです。** `resolve` がパッケージのインストーラーを確かめるのは、そのパッケージに置く skill があるときだけです。パックの `1.0.0` リリースは skill を持たないので、今は行が無くても `resolve` は止まりません。skill を持つリリースのパックでは、`resolve` は `@openreachtech/hora-skills-protocols is installed but not equipped` で止まり、メッセージが足すべきインストーラーを示します。`node_modules/@openreachtech/hora-skills-*` を回すループなど、パッケージを名前で見つけるスクリプトは、変えなくて済みます。
 
 ---
 

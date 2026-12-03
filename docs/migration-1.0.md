@@ -48,7 +48,7 @@ Add this line to `.gitignore`:
 
 `resolved.json` is rebuilt on every run, and it is written through a temporary file beside it, so the directory is what to ignore. **hora-core never edits `.gitignore`.**
 
-A project with its own init script may end it with `hora-core resolve`, so that a failed check shows at install time instead of at the first skill. This is optional, because every skill runs `resolve` anyway, and it belongs only where the installed hora-core has the command. `hora-core help` lists the commands it has.
+A project with its own init script may end it with `hora-core resolve`, so that a failed check shows at install time instead of at the first skill. This is optional, because every skill runs `resolve` anyway, and it belongs only where the installed hora-core has the command. `hora-core help` lists the commands it has. After the edit, run `npm run hora:init` again.
 
 ### 5. Keep or drop `hora.stack.json`
 
@@ -66,9 +66,9 @@ A row for an origin no package declares still makes an origin, so a project that
 
 ### 7. Install the protocol pack when you list installers by hand
 
-A project whose `hora:init` script lists the installers one by one must add `hora-skills-protocols install` once `@openreachtech/hora-skills-protocols` is installed. An origin package lists the pack as a peer, so npm installs it at the top of `node_modules` whether or not the script mentions it.
+A project whose `hora:init` script lists the installers one by one should add `hora-skills-protocols install` once `@openreachtech/hora-skills-protocols` is installed, and then run `npm run hora:init` again. An origin package lists the pack as a peer, so npm installs it at the top of `node_modules` whether or not the script mentions it.
 
-Until the line is added, `resolve` stops with `@openreachtech/hora-skills-protocols is installed but not equipped`, and the message names the installer to add. A script that finds the packages by name, with a loop over `node_modules/@openreachtech/hora-skills-*`, needs no change.
+**The line matters once the pack carries skills.** `resolve` checks a package's installer only when the package has skills to place, and the pack's `1.0.0` release carries none, so `resolve` does not stop on the missing line today. On a release of the pack that carries skills, `resolve` stops with `@openreachtech/hora-skills-protocols is installed but not equipped`, and the message names the installer to add. A script that finds the packages by name, with a loop over `node_modules/@openreachtech/hora-skills-*`, needs no change.
 
 ---
 
