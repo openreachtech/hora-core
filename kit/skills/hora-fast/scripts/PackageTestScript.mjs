@@ -533,6 +533,26 @@ export default class PackageTestScript {
   }
 
   /**
+   * Read a workspace of this root as the package npm runs in.
+   *
+   * @param {string} directory - Workspace directory, relative to the root.
+   * @returns {PackageTestScript} Workspace package.
+   */
+  createMember (directory) {
+    const manifest = this.constructor.parseManifest(this.readFile(join(directory, 'package.json')))
+
+    return this.constructor.create({
+      scripts: manifest.scripts ?? {},
+      workspaces: this.workspaces,
+      readFile: this.readFile,
+      listDirectory: this.listDirectory,
+      rootPath: this.rootPath,
+      directory,
+      root: this,
+    })
+  }
+
+  /**
    * Read the package `--prefix` names as a root of its own, as npm does.
    *
    * @param {string} prefix - Prefix as the command gives it.

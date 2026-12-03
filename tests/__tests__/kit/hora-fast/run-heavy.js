@@ -54,16 +54,18 @@ function readIfPresent (filePath) {
  *     outputPath: string
  *   }
  *   args: Array<string>
+ *   cwd?: string
  * }} params - Parameters.
  * @returns {{ status: number, output: string }} Result.
  */
 function runScript ({
   sandbox,
   args,
+  cwd = sandbox.rootPath,
 }) {
   const result = spawnSync(process.execPath, [scriptPath, ...args], {
     encoding: 'utf8',
-    cwd: sandbox.rootPath,
+    cwd,
     env: {
       ...process.env,
       PATH: `${sandbox.binPath}:${process.env.PATH}`,
@@ -322,26 +324,38 @@ describe('run-heavy.mjs', () => {
     const cases = [
       {
         command: ['npm', 'test', '-w', 'core'],
+        directory: 'packages/docs',
+        coreTest: 'jest --maxWorkers=2',
+        status: 78,
+        expected: /^lacked-environment: in the workspace packages\/core, the test script passes --maxWorkers/u,
+      },
+      {
+        command: ['npm', 'test', '-w', 'core'],
+        directory: '.',
         coreTest: 'jest --maxWorkers=2',
         status: 78,
         expected: /^lacked-environment: in the workspace packages\/core, the test script passes --maxWorkers/u,
       },
       {
         command: ['npm', '-w', 'core', 'test'],
+        directory: '.',
         coreTest: 'jest',
         status: 0,
         expected: /^npm-argv: -w core test -- --maxWorkers=\d+ --workerIdleMemoryLimit=384MB$/mu,
       },
     ]
 
-    test.each(cases)('should inspect the test script of the workspace: $command', ({ command, coreTest, status, expected }) => {
+    test.each(cases)('should inspect the test script of the workspace: $command from $directory', ({ command, directory, coreTest, status, expected }) => {
       mkdirSync(join(sandbox.rootPath, 'packages/core'), { recursive: true })
+      mkdirSync(join(sandbox.rootPath, 'packages/docs'), { recursive: true })
+      writeFileSync(join(sandbox.rootPath, 'packages/docs/package.json'), JSON.stringify({ name: 'docs', scripts: { test: 'true' } }))
       writeFileSync(join(sandbox.rootPath, 'package.json'), JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'vitest run' } }))
       writeFileSync(join(sandbox.rootPath, 'packages/core/package.json'), JSON.stringify({ name: 'core', scripts: { test: coreTest } }))
 
       const received = runScript({
         sandbox,
         args: ['--output', sandbox.outputPath, '--worker-memory', '768', '--', ...command],
+        cwd: join(sandbox.rootPath, directory),
       })
 
       expect(received.status)

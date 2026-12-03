@@ -249,4 +249,33 @@ describe('PackageTestScript', () => {
       })
     })
   })
+  describe('#createMember()', () => {
+    const cases = [
+      {
+        command: 'npm test',
+        expected: { runsJest: false, blocker: null },
+      },
+      {
+        command: 'npm -w core test',
+        expected: { runsJest: true, blocker: null },
+      },
+      {
+        command: 'npm test -w ../core -iwr',
+        expected: { runsJest: true, blocker: expect.stringContaining('-i') },
+      },
+    ]
+
+    test.each(cases)('should run as npm does inside the workspace: $command', ({ command, expected }) => {
+      const received = createRoot({
+        scripts: { test: 'jest -i' },
+        workspaces: ['packages/*'],
+        files: WORKSPACE_FILES,
+      })
+        .createMember('packages/docs')
+        .inspectInvocation(command.split(' '))
+
+      expect(received)
+        .toEqual(expected)
+    })
+  })
 })

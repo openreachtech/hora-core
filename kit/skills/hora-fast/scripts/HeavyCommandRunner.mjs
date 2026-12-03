@@ -5,14 +5,13 @@ import {
   appendFileSync,
   closeSync,
   openSync,
-  readFileSync,
-  readdirSync,
   writeFileSync,
 } from 'node:fs'
 import os from 'node:os'
 import {
   basename,
   join,
+  resolve as resolvePath,
 } from 'node:path'
 import {
   setTimeout as sleep,
@@ -20,6 +19,8 @@ import {
 
 import HeavyCommandQueue from './HeavyCommandQueue.mjs'
 import JestWorkerPlanner from './JestWorkerPlanner.mjs'
+import NpmRunArguments from './NpmRunArguments.mjs'
+import PackageLocator from './PackageLocator.mjs'
 import PackageTestScript from './PackageTestScript.mjs'
 import ProcessIdentity from './ProcessIdentity.mjs'
 import ResidentMemorySnapshot from './ResidentMemorySnapshot.mjs'
@@ -177,54 +178,28 @@ export default class HeavyCommandRunner {
       }
     }
 
-    const manifest = this.readPackageManifest()
-
-    return PackageTestScript.create({
+    const npmRun = NpmRunArguments.create({ words: this.command })
+      .parse()
+    const { rootPath, directory } = npmRun?.prefix
+      ? {
+        rootPath: process.cwd(),
+        directory: '.',
+      }
+      : PackageLocator.createOnFileSystem({ cwd: process.cwd() })
+        .locate()
+    const manifest = PackageTestScript.parseManifest(PackageLocator.readTextFile(join(rootPath, 'package.json')))
+    const root = PackageTestScript.create({
       scripts: manifest.scripts ?? {},
       workspaces: manifest.workspaces ?? [],
-      readFile: filePath => this.constructor.readTextFile(join(process.cwd(), filePath)),
-      listDirectory: directoryPath => this.constructor.listSubdirectories(join(process.cwd(), directoryPath)),
+      readFile: filePath => PackageLocator.readTextFile(resolvePath(rootPath, filePath)),
+      listDirectory: (directoryPath, options) => PackageLocator.listSubdirectories(resolvePath(rootPath, directoryPath), options),
+      rootPath,
     })
-      .inspectInvocation(this.command)
-  }
+    const inspector = directory === '.'
+      ? root
+      : root.createMember(directory)
 
-  /**
-   * Read the `package.json` of the package in the working directory.
-   *
-   * @returns {{ scripts?: Record<string, string>, workspaces?: Array<string> | { packages?: Array<string> } }} Manifest, or empty when there is none.
-   */
-  readPackageManifest () {
-    return JSON.parse(this.constructor.readTextFile(join(process.cwd(), 'package.json')) ?? '{}')
-  }
-
-  /**
-   * List the subdirectories of a directory that may not exist.
-   *
-   * @param {string} directoryPath - Directory to list.
-   * @returns {Array<string> | null} Their names, or null when unreadable.
-   */
-  static listSubdirectories (directoryPath) {
-    try {
-      return readdirSync(directoryPath, { withFileTypes: true })
-        .filter(it => it.isDirectory())
-        .map(it => it.name)
-    } catch {
-      return null
-    }
-  }
-
-  /**
-   * Read a text file that may not exist.
-   *
-   * @param {string} filePath - File to read.
-   * @returns {string | null} Its content, or null when unreadable.
-   */
-  static readTextFile (filePath) {
-    try {
-      return readFileSync(filePath, 'utf8')
-    } catch {
-      return null
-    }
+    return inspector.inspectInvocation(this.command)
   }
 
   /**
