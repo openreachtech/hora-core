@@ -222,6 +222,8 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 
 **A rewrite carries over what a person owns**: the public-repository line, and every section that has the line `<!-- kept by hand -->` right under its heading, copied as it stands. This skill writes that line only for the commands of an adopted row. Every other section is written again from the tree.
 
+**A format upgrade is not a rewrite.** Where the file has no format line or an older one, copy every existing section unchanged, marked or not, because a file written before the marker existed holds sections nobody marked. Add only the format line and the sections the current format has and the file lacks, filled from the tree, and say so to the person, naming the sections carried over.
+
 **Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A delegation that went unfilled records having gone unfilled, and a line left out is indistinguishable from a run in which nobody looked.
 
 **This is a copy, not a source.** It exists because `/hora-build` crosses many sessions. **On any disagreement, the tree wins**, and the record gets rewritten from it.

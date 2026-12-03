@@ -105,6 +105,14 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /every section that has the line `<!-- kept by hand -->` right under its heading/u,
       },
       {
+        name: 'keeps every section, marked or not, on a format upgrade',
+        pattern: /Where the file has no format line or an older one[^\n]*copy every existing section unchanged, marked or not/u,
+      },
+      {
+        name: 'adds only the format line and the missing sections on a format upgrade',
+        pattern: /Add only the format line and the sections[^\n]*lacks[^\n]*say so/u,
+      },
+      {
         name: 'asks a person for the commands of an adopted row, per asking.md',
         pattern: /adopted row[^\n]*ask[^\n]*`\.\.\/hora\/references\/asking\.md`/u,
       },
