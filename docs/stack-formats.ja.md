@@ -23,7 +23,7 @@
 | `role` | `origin` | `backend`・`frontend`・`fullstack` のどれか。`fullstack` の origin は、それ用のトポロジーを足すまで `hora.stack.json` に書けない |
 | `language` | `origin`・`language` | その origin が書かれている言語。例：`js-ts`・`python` |
 | `serves`・`consumes` | `origin` | その origin が受けるプロトコルと、呼ぶプロトコルの ID |
-| `defaultProtocol` | `origin` | `hora.stack.json` が無いプロジェクトに使うプロトコル。バックエンドなら `serves` の、フロントエンドなら `consumes` の中から選ぶ。書かなければ、その一覧の最初のもの |
+| `defaultProtocol` | `origin` | `hora.stack.json` が無いプロジェクトに使うプロトコル。バックエンドなら `serves` の、フロントエンドなら `consumes` の、fullstack ならどちらかの一覧の中から選ぶ。書かなければ、その一覧の最初のもの |
 | `template` | `origin` | 実装のテンプレートの `{ repository, tags }`。既存のリポジトリを採り入れるだけの origin は `null` |
 | `requires` | `origin` | その origin が要るデータストア（`datastores`）と、ジョブの動かし方（`jobs`） |
 | `protocols` | `protocol` | このパックが知っているすべてのプロトコル。スキルがまだ無いものも含む |
@@ -32,13 +32,25 @@
 
 **`skillProtocols`・`skillLanguages` に無いスキルを、build は断ります。** 印が抜けると、JavaScript のスキルが Python の行に黙って入るためです。
 
+スキーマが確かめるのは、`horaKit` と `template.tags` が空でない文字列であることだけです。`hora-core resolve` がこれを版の範囲として読み、読めなければ止まります。
+
+### ハンドブックのページ
+
+origin のパッケージは、hora のスキルがその行のために読むページを `kit/stack/` に持ち、build が `dist/stack/` に写します。パスはプロジェクトの `docs/stack/` と同じなので、同じパスのファイルをプロジェクトが置けば、パッケージのページの代わりになります。
+
+| パス | 中身 |
+|---|---|
+| `origins/<origin>.md` | テンプレートをどこから取るか、何を埋め、何を置くか、取ったあと何を読むか、環境に何が要るか（jest の `--worker-memory` の値を含む） |
+| `middleware.md` | その origin の既定のミドルウェアと版、外してはいけないもの |
+| `artifacts.md` | API の操作の種類ごとに、実装の層ごとに何ができるか |
+
 ### peer
 
 origin のパッケージは、要る言語とプロトコルのパックを `peerDependencies` に書きます。npm は peer を `node_modules` の一番上に入れるので、装備のスクリプトが拾えます。
 
 - **peer が指すパッケージは、それを書くパッケージより先に公開します。** 公開されていない peer があると、`npm install` が止まります。
 - **peer の版の範囲は広く書きます。** `>=0.2.0 <1.0.0` のように、1.0.0 から出すパックなら `>=1.0.0 <2.0.0` のようにします。0.x のパックを `^` で書くと、パックの minor を上げるたびにすべての origin も出し直すことになります。範囲が重ならない組では、`npm install` が `ERESOLVE` で止まります。
-- **peer を省略可にしないでください。`dependencies` にも書かないでください。** 省略可の peer は npm が入れません。`dependencies` に書くと入れ子になり、装備のスクリプトが見つけません。build はどちらも断ります。
+- **peer を省略可にしないでください。`dependencies` にも書かないでください。** 省略可の peer は npm が入れません。`dependencies` に書くと入れ子になり、装備のスクリプトが見つけません。build はどちらも断ります。同じ理由で、`dependencies` にある `@openreachtech/hora-skills-*` のパッケージも断ります。
 
 ---
 
@@ -65,6 +77,25 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 | `monorepo` | 実装を hora リポジトリに置く | まだ |
 
 後の2つも今から書式に入れておきます。今書いたファイルが、hora-core が対応したあとも通るようにするためです。
+
+---
+
+## `.hora/stack/resolved.json`
+
+このファイルは `hora-core resolve` だけが書きます。Git では管理しません。hora のスキルはスタックをここから読み、`docs/stack/README.md` と宣言を読むのは `resolve` だけです。書式は [`hora-stack-resolved.schema.json`](./schemas/hora-stack-resolved.schema.json) にあります。
+
+| 項目 | 意味 |
+|---|---|
+| `horaCore` | このファイルを書いた hora-core の版 |
+| `stack` | 読んだ `hora.stack.json`。ファイルが無いときは `source` が `installed-origins` で、入っている origin をすべて使い、`multi-repo` とし、バックエンドの origin の `defaultProtocol` を使う |
+| `packages` | 入っている `@openreachtech` のパッケージと、その版と、宣言の `kind`（宣言が無ければ `null`）。関所の記録の `scope:` は、ここから版を写す |
+| `origins` | すべての origin。宣言の項目、その origin を書いた `docs/stack/README.md` の行、ハンドブックの各ページの場所 |
+| `skills.anyRow` | どの行でも照合してよいスキル：言語に依らない principles のスキル、宣言の無いパッケージ、プロジェクトが自分で書いたスキル |
+| `skills.byOrigin` | origin ごとに、そのパッケージのスキル、印のプロトコルがその origin の `serves`・`consumes` に入るプロトコルのスキル、その origin の言語の印が付いた principles のスキル |
+
+**同じ origin では、`docs/stack/README.md` の行が宣言に勝ちます**（セルごと）。宣言の無い行も origin になるので、`docs/stack/` しか持たないプロジェクトも開始の確認を通ります。**`docs/stack/` のページは、同じパスのパッケージのページに勝ちます**（ファイルごと）。今あるプロジェクトは `docs/stack/` をそのまま上書きとして使い、新しいプロジェクトはパッケージのページだけで動きます。
+
+`resolve` は、人が呼ぶすべての hora のスキルの最初に走ります。一時ファイルに書いてから名前を替えるので、同時に動くセッションが書きかけを読むことはありません。中身が変わらなければファイルに触りません。確かめに通らなければ、理由を出して止まり、前のファイルをそのまま残します。
 
 ---
 
