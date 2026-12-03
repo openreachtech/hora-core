@@ -24,11 +24,13 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 `hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。**`.claude/skills/hora-setup/` の中で加えた変更は、その回より前に、`kit/skills/` の下の別の名前の skill に移してください。その回がこのディレクトリを削除するからです。** `kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
 
-### 2. add-on の範囲を上げる
+### 2. add-on と origin パッケージを上げる
 
 `horaKit` の範囲が 1.0.0 未満で終わる add-on（`>=0.10.0 <1.0.0` など）は、1.0.0 を受け入れるリリースに上げなければなりません。インストールの手順より前に、`@openreachtech/hora` を上げるのと同じ編集で、`package.json` のその範囲を上げてください。**add-on のインストーラーはプロジェクトの `postinstall` の中で走り、その範囲をインストール済みの hora-core と照らし、範囲の外なら何もインストールしません。**
 
 `kit/hora-package.json` を持つ skills パッケージは、代わりに `resolve` が確認し、`requires hora-core <range>, and this is 1.0.0` で止まります。その範囲は `>=1.0.0 <2.0.0` のような比較子として読まれ、キャレット範囲は読めない範囲になります。
+
+同じ編集で、各 origin パッケージを、`kit/hora-package.json` で自分の origin を宣言するリリースに上げます。`@openreachtech/hora-skills-ort-renchan` は `0.7.0` 以降、`@openreachtech/hora-skills-ort-furo` は `0.10.0` 以降です。**それより古いリリースは origin を宣言しないので、origin は `docs/stack/README.md` の行からしか作られず、template も既定のプロトコルも持ちません。** すると `/hora-setup` はその行を既存のリポジトリを採り入れる行として扱い、`/hora-spec-backend` はプロトコルが無いところで止まります。
 
 ### 3. パッケージを上げて、インストーラーをもう一度走らせる
 
@@ -60,7 +62,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 `docs/stack/` はプロジェクト自身の文書のままです。これまでそこに書いていたハンドブックは、origin パッケージが運ぶようになりました。それでも、その中の2つはパッケージより優先されます。**`docs/stack/` 配下のページは、同じパスにあるパッケージのページをファイル単位で置き換え**、その `README.md` の行の `Role` と `Boilerplate` のセルは、宣言された role と template リポジトリを置き換えます。
 
-どのパッケージも宣言していない origin の行も、origin として成立します。そのため `docs/stack/` だけを残すプロジェクトも、開始時の確認を通ります。パッケージの文面を使いたいなら、パッケージと同じ内容のページは削除し、プロジェクトが異なる点を述べたページだけを残してください。
+どのパッケージも宣言していない origin の行も、origin として成立します。そのため `docs/stack/` だけを残すプロジェクトも、開始時の確認を通ります。**ただし、そのような行は template も既定のプロトコルも持ちません。** `/hora-setup` はその行に既存のリポジトリを採り入れるので、spec のリポジトリ構成はその行に `Directory` を与えなければなりません。また `hora.stack.json` が無いと、スタックに既定のプロトコルが無く、`/hora-spec-backend` はそこで止まります。その行に `Directory` を与えるか、手順2のとおり origin パッケージを上げてください。パッケージの文面を使いたいなら、パッケージと同じ内容のページは削除し、プロジェクトが異なる点を述べたページだけを残してください。
 
 ### 7. 手で並べているなら、プロトコルパックをインストールする
 

@@ -24,11 +24,13 @@ Delete `kit/skills/hora-setup/` from the hora repository before the install step
 
 `hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. **Move any change made under `.claude/skills/hora-setup/` into a skill of another name under `kit/skills/` before that run, because the run deletes the directory.** A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
 
-### 2. Raise the add-ons' ranges
+### 2. Raise the add-ons and the origin packages
 
 An add-on whose `horaKit` range ends below 1.0.0, such as `>=0.10.0 <1.0.0`, must be raised to a release of that add-on that accepts 1.0.0. Raise it in `package.json` before the install step, in the same edit that raises `@openreachtech/hora`. **The add-on's installer runs in the project's `postinstall`, checks the range against the installed hora-core, and installs nothing when it is outside.**
 
 A skills package that carries a `kit/hora-package.json` is checked by `resolve` instead, and `resolve` stops with `requires hora-core <range>, and this is 1.0.0`. Its range is read as comparators, such as `>=1.0.0 <2.0.0`, and a caret range is a range it cannot read.
+
+In the same edit, raise each origin package to a release that declares its origin in `kit/hora-package.json`, `@openreachtech/hora-skills-ort-renchan` to `0.7.0` or later and `@openreachtech/hora-skills-ort-furo` to `0.10.0` or later. **An older release declares no origin, so the origin comes only from its row of `docs/stack/README.md`, with no template and no default protocol.** `/hora-setup` then treats the row as one that adopts an existing repository, and `/hora-spec-backend` stops on the missing protocol.
 
 ### 3. Raise the package and run the installers again
 
@@ -60,7 +62,7 @@ A file you keep must hold all six keys: `schemaVersion`, `topology`, `backend`, 
 
 `docs/stack/` stays the project's own document, and the origin packages now carry the handbook it used to hold. Two things in it still win over a package. **A page under `docs/stack/` replaces the package's page at the same path, file by file**, and the `Role` and `Boilerplate` cells of a row in its `README.md` replace the declared role and template repository.
 
-A row for an origin no package declares still makes an origin, so a project that keeps only `docs/stack/` still passes the start check. Delete the pages that repeat what the package says, if you want the package's wording to apply, and keep the ones where the project differs.
+A row for an origin no package declares still makes an origin, so a project that keeps only `docs/stack/` still passes the start check. **Such a row gets no template and no default protocol.** `/hora-setup` adopts an existing repository for it, so the spec's repository layout must give the row a `Directory`, and without `hora.stack.json` the stack has no default protocol, which `/hora-spec-backend` stops on. Give the row a `Directory`, or raise the origin package as step 2 says. Delete the pages that repeat what the package says, if you want the package's wording to apply, and keep the ones where the project differs.
 
 ### 7. Install the protocol pack when you list installers by hand
 
