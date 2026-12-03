@@ -42,9 +42,47 @@ describe('release tag command', () => {
         .toMatch(/git tag <version> origin\/main/u)
     })
 
-    test('should ask which commit to tag when no merge commit exists', () => {
+    test('should ask which commit to tag when a fast-forward left no merge commit', () => {
       expect(commits)
-        .toMatch(/fast-forward or squash/u)
+        .toMatch(/fast-forwarded[\s\S]*ask which commit to tag/u)
+    })
+
+    test('should leave a squash-merged release to be tagged by hand', () => {
+      expect(commits)
+        .toMatch(/squash-merged release never passes condition 1/u)
+    })
+
+    test('should skip a merge whose first parent already holds the tip', () => {
+      expect(commits)
+        .toContain('! git merge-base --is-ancestor "$tip" "$merge^1"')
+    })
+
+    test('should read the remote release branch and never the local one', () => {
+      expect(commits)
+        .toContain('tip=$(git rev-parse origin/release/<version>)')
+      expect(commits)
+        .not
+        .toMatch(/git rev-parse release\/<version>/u)
+      expect(commits)
+        .not
+        .toMatch(/is-ancestor release\/<version>/u)
+    })
+
+    test('should check the tag on the remote, not a local tag', () => {
+      expect(commits)
+        .toContain('git ls-remote --tags origin refs/tags/<version>')
+    })
+
+    test('should check every version that has a release branch and no tag', () => {
+      expect(commits)
+        .toMatch(/every version that has an `origin\/release\/<version>`/u)
+    })
+
+    test('should pass a row only when its remote branch is merged or gone', () => {
+      expect(commits)
+        .toMatch(/remote branch is gone after the fetch/u)
+      expect(commits)
+        .toMatch(/missing local branch alone passes nothing/u)
     })
 
     test('should state that hora-core never merges or tags by itself', () => {
