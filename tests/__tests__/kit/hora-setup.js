@@ -85,6 +85,14 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /unreadable[^\n]*stop[^\n]*no digest/iu,
       },
       {
+        name: 'names the stale condition in one section other skills can point to',
+        pattern: /\n### When a tree record is stale\n[\s\S]*no format line, or another[\s\S]*by content, never by time[\s\S]*differs from the tag the row's initial commit names[\s\S]*\n\*\*A rewrite carries over/u,
+      },
+      {
+        name: 'states the stale condition once',
+        pattern: /^(?!.*no format line, or another[\s\S]*no format line, or another)/su,
+      },
+      {
         name: 'is rewritten when the format line is absent or another',
         pattern: /no format line, or another/u,
       },

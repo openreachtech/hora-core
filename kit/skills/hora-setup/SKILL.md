@@ -212,7 +212,9 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 
 **A nonzero exit means a file was unreadable. Stop and report the file, and write no digest**, because a digest over the files that could be read would hide a change in the one that could not.
 
-**Re-read and rewrite the file when any of these holds**, and otherwise trust what is recorded:
+### When a tree record is stale
+
+**A tree record is stale when any of these holds.** A skill that reads `.hora/tree/<repository>.md` points here for the condition, and trusts what is recorded otherwise. A stale record is re-read, then rewritten, or only upgraded where the format line is the reason.
 
 ```
 - it has no format line, or another than `<!-- tree-format: 2 -->`
