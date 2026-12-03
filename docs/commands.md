@@ -256,7 +256,7 @@ vendoring the boilerplate, keeping an upstream remote, making it a submodule, `n
 
 ### Which version, and whether it may be a new one
 
-**Step 1 is where a new version number is judged, and the line is not the size of the change — it is whether the version has been released.** The tag in the hora repository decides it. `release.yml` creates it at the merge into main, and a project without that file runs the two commands in [`commits.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/commits.md), "Tagging a merged version".
+**Step 1 is where a new version number is judged, and the line is not the size of the change but whether the version has been released.** The tag in the hora repository decides it. `release.yml` creates it at the merge into main, and a project without that file runs the two commands in [`commits.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/commits.md), "Tagging a merged version".
 
 ```bash
 git ls-remote --tags origin refs/tags/1.0.0   # empty = not released
@@ -275,7 +275,7 @@ git ls-remote --tags origin refs/tags/1.0.0   # empty = not released
 | fields or types **only added** | minor |
 | removed, renamed, retyped, or a **required field added** | **major** |
 
-Changes that appear in no contract (wording, an internal refactor) are patch; something visible to users but absent from every contract — a new screen — is minor. **A version number becomes three directory names and a tag, so anything unclear about it is `blocking: yes`.** Skipped numbers are reported; backwards or repeated ones are blocking.
+Changes that appear in no contract (wording, an internal refactor) are patch; something visible to users but absent from every contract (a new screen) is minor. **A version number becomes three directory names and a tag, so anything unclear about it is `blocking: yes`.** Skipped numbers are reported; backwards or repeated ones are blocking.
 
 **Then it resolves the versions as diffs**: sorted ascending, each one overwriting the last, keyed on `id`, **each a diff against the version immediately before it**. Everything after that step, including every digest and every "this section disappeared" judgment, runs against the resolved document.
 
@@ -294,7 +294,7 @@ This is the command that asks questions. It works through the resolved spec and 
 
 For each finding it **states it, proposes the exact edit, waits for you to approve that edit, and writes it.** Approval is per edit. Anything you cannot answer on the spot is written to `.hora/questions/<version>/open.md` instead, and answered later by editing `specs/`.
 
-**Use cases and acceptance criteria are not the same thing.** A feature with criteria but no use cases produces a set of operations that are each correct and together unreachable — every API returns what it should, and no screen strings them into anything a person can do.
+**Use cases and acceptance criteria are not the same thing.** A feature with criteria but no use cases produces a set of operations that are each correct and together unreachable, since every API returns what it should and no screen strings them into anything a person can do.
 
 **Acceptance criteria come in two tiers, and the split is what keeps a feature's gate meetable.** A feature's own criteria are checked at its checkpoint 18, against a product in which that feature and its `depends` are built and nothing later is — so they may lean on a predecessor and may never name a feature built afterwards. **A behavior that spans several features goes to the spec's `Version acceptance criteria` section instead**, which no gate reads and the whole-version sweep checks. A criterion in the wrong tier is a `forward-reference` stop, fixed at `/hora-spec` stage 2 by reordering the features or by moving the behavior up a tier — never by the planner quietly reordering the plan.
 
