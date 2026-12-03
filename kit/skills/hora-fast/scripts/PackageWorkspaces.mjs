@@ -8,7 +8,7 @@ import {
 const NEGATION_PATTERN = /^!+/u
 const WILDCARD_PATTERN = /[*?[]/u
 const BRACE_LIST_PATTERN = /\{(?<alternatives>[^{}]*,[^{}]*)\}/u
-const UNREADABLE_PATTERN = /\\|[?*+@!]\(|\{[^{}]*\.\.[^{}]*\}|\[[^\]]*\[:/u
+const UNREADABLE_PATTERN = /\\|[?*+@!]\(|\{[^{}]*\.\.[^{}]*\}|\[[!^]?\]?[^\]/]*\[:/u
 const SEGMENT_PART_PATTERN = /\[[^\]]+\]|\*+|\?|[^[*?]+|\[/gu
 
 export default class PackageWorkspaces {
@@ -66,13 +66,15 @@ export default class PackageWorkspaces {
    *   workspaceNames: Array<string>
    *   allWorkspaces: boolean
    *   relativeFrom?: string
-   * }} params - Parameters.
+   *   currentDirectory?: string
+   * }} params - Parameters, with where npm matches paths from and where it was started, both relative to the root.
    * @returns {Array<{ directory: string, name: string, scripts: Record<string, string> }>} Workspaces.
    */
   select ({
     workspaceNames,
     allWorkspaces,
     relativeFrom = '.',
+    currentDirectory = relativeFrom,
   }) {
     const workspaces = this.collect()
 
@@ -86,6 +88,7 @@ export default class PackageWorkspaces {
       workspace,
       filter,
       relativeFrom,
+      currentDirectory,
       rootPath: this.rootPath,
     })))
   }
@@ -97,6 +100,7 @@ export default class PackageWorkspaces {
    *   workspace: { directory: string, name: string }
    *   filter: string
    *   relativeFrom: string
+   *   currentDirectory?: string
    *   rootPath: string
    * }} params - Parameters.
    * @returns {boolean} true when it does.
@@ -105,9 +109,11 @@ export default class PackageWorkspaces {
     workspace,
     filter,
     relativeFrom,
+    currentDirectory = relativeFrom,
     rootPath,
   }) {
     const fromPath = posix.join(rootPath, relativeFrom)
+    const currentPath = posix.join(rootPath, currentDirectory)
     const workspacePath = posix.join(rootPath, workspace.directory)
     const filterPath = posix.resolve(fromPath, filter)
     const pathPrefix = filter.startsWith('./')
@@ -119,7 +125,7 @@ export default class PackageWorkspaces {
       || filterPath === workspacePath
       || this.matchesPath({
         path: relativePath,
-        pattern: `${posix.relative(rootPath, filterPath)}/*`,
+        pattern: `${posix.relative(rootPath, posix.resolve(currentPath, filter))}/*`,
       })
       || this.matchesPath({
         path: relativePath,

@@ -49,7 +49,7 @@ describe('PackageLocator', () => {
         title: 'a package with no workspace root above it',
         cwd: '/work/app',
         files: { '/work/app/package.json': MANIFEST },
-        expected: { rootPath: '/work/app', directory: '.', workingDirectory: '.' },
+        expected: { rootPath: '/work/app', directory: '.', workingDirectory: '.', unreadablePattern: null },
       },
       {
         title: 'a workspace of the package above it',
@@ -58,7 +58,7 @@ describe('PackageLocator', () => {
           '/work/app/package.json': ROOT_MANIFEST,
           '/work/app/packages/core/package.json': MANIFEST,
         },
-        expected: { rootPath: '/work/app', directory: 'packages/core', workingDirectory: 'packages/core' },
+        expected: { rootPath: '/work/app', directory: 'packages/core', workingDirectory: 'packages/core', unreadablePattern: null },
       },
       {
         title: 'a folder inside a workspace, holding no package.json',
@@ -68,7 +68,7 @@ describe('PackageLocator', () => {
           '/work/app/packages/core/package.json': MANIFEST,
           '/work/app/packages/core/src/index.js': '',
         },
-        expected: { rootPath: '/work/app', directory: 'packages/core', workingDirectory: 'packages/core/src' },
+        expected: { rootPath: '/work/app', directory: 'packages/core', workingDirectory: 'packages/core/src', unreadablePattern: null },
       },
       {
         title: 'a package the workspaces above it leave out',
@@ -77,13 +77,22 @@ describe('PackageLocator', () => {
           '/work/app/package.json': ROOT_MANIFEST,
           '/work/app/tools/lint/package.json': MANIFEST,
         },
-        expected: { rootPath: '/work/app/tools/lint', directory: '.', workingDirectory: '.' },
+        expected: { rootPath: '/work/app/tools/lint', directory: '.', workingDirectory: '.', unreadablePattern: null },
+      },
+      {
+        title: 'a workspace of a root whose pattern cannot be expanded',
+        cwd: '/work/app/packages/a',
+        files: {
+          '/work/app/package.json': JSON.stringify({ workspaces: ['packages/@(a|b)'] }),
+          '/work/app/packages/a/package.json': MANIFEST,
+        },
+        expected: { rootPath: '/work/app/packages/a', directory: '.', workingDirectory: '.', unreadablePattern: 'packages/@(a|b)' },
       },
       {
         title: 'a folder with no package anywhere above it',
         cwd: '/work/notes',
         files: { '/work/notes/a.txt': '' },
-        expected: { rootPath: '/work/notes', directory: '.', workingDirectory: '.' },
+        expected: { rootPath: '/work/notes', directory: '.', workingDirectory: '.', unreadablePattern: null },
       },
     ]
 

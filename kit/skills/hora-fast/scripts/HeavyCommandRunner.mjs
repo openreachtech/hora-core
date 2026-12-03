@@ -1,4 +1,5 @@
 import {
+  execFileSync,
   spawn,
 } from 'node:child_process'
 import {
@@ -21,7 +22,10 @@ import HeavyCommandQueue from './HeavyCommandQueue.mjs'
 import JestWorkerPlanner from './JestWorkerPlanner.mjs'
 import NpmRunArguments from './NpmRunArguments.mjs'
 import PackageLocator from './PackageLocator.mjs'
-import PackageTestScript from './PackageTestScript.mjs'
+import PackageManifest from './PackageManifest.mjs'
+import PackageTestScript, {
+  NODE_OPTIONS_CONFIG_BLOCKER,
+} from './PackageTestScript.mjs'
 import ProcessIdentity from './ProcessIdentity.mjs'
 import ResidentMemorySnapshot from './ResidentMemorySnapshot.mjs'
 
@@ -166,11 +170,24 @@ export default class HeavyCommandRunner {
   }
 
   /**
-   * Inspect the test script of the package in the working directory, when the command is `npm test`.
+   * Inspect the test script of the package in the working directory once, when the command is `npm test`.
    *
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectPackageTestScript () {
+    if (!this.packageInspection) {
+      this.packageInspection = this.readPackageInspection()
+    }
+
+    return this.packageInspection
+  }
+
+  /**
+   * Read the test script of the package npm runs in, and the npm config that reaches it.
+   *
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
+   */
+  readPackageInspection () {
     if (basename(this.command[0]) !== 'npm') {
       return {
         runsJest: false,
@@ -180,18 +197,27 @@ export default class HeavyCommandRunner {
 
     const npmRun = NpmRunArguments.create({ words: this.command })
       .parse()
-    const { rootPath, directory, workingDirectory } = npmRun?.prefix
+    const { rootPath, directory, workingDirectory, unreadablePattern } = npmRun?.prefix
       ? {
         rootPath: process.cwd(),
         directory: '.',
         workingDirectory: '.',
+        unreadablePattern: null,
       }
       : PackageLocator.createOnFileSystem({ cwd: process.cwd() })
         .locate()
-    const manifest = PackageTestScript.parseManifest(PackageLocator.readTextFile(join(rootPath, 'package.json')))
+
+    if (unreadablePattern !== null && npmRun?.scriptName === 'test') {
+      return {
+        runsJest: true,
+        blocker: PackageTestScript.describeUnreadablePattern(unreadablePattern),
+      }
+    }
+
+    const manifest = PackageManifest.parse(PackageLocator.readTextFile(join(rootPath, 'package.json')))
     const root = PackageTestScript.create({
-      scripts: manifest.scripts ?? {},
-      workspaces: manifest.workspaces ?? [],
+      scripts: manifest.scripts,
+      workspaces: manifest.workspaces,
       readFile: filePath => PackageLocator.readTextFile(resolvePath(rootPath, filePath)),
       listDirectory: (directoryPath, options) => PackageLocator.listSubdirectories(resolvePath(rootPath, directoryPath), options),
       rootPath,
@@ -204,7 +230,69 @@ export default class HeavyCommandRunner {
         workingDirectory,
       })
 
-    return inspector.inspectInvocation(this.command)
+    const inspection = inspector.inspectInvocation(this.command, { environment: process.env })
+    const keepsHeapCap = !inspection.runsJest
+      || inspection.blocker !== null
+      || npmRun.nodeOptions !== null
+      || this.keepsConfiguredNodeOptions(npmRun.prefix)
+
+    return keepsHeapCap
+      ? inspection
+      : {
+        runsJest: true,
+        blocker: NODE_OPTIONS_CONFIG_BLOCKER,
+      }
+  }
+
+  /**
+   * Ask npm for the node-options its npmrc files and environment set, and check that the heap cap survives it.
+   *
+   * @param {string | null} prefix - Prefix the command passes, or null.
+   * @returns {boolean} true when npm keeps NODE_OPTIONS with the heap cap.
+   */
+  keepsConfiguredNodeOptions (prefix) {
+    const nodeOptions = this.appendHeapOption()
+    const prefixArgs = prefix === null
+      ? []
+      : ['--prefix', prefix]
+    const configured = this.constructor.readCommandOutput({
+      command: 'npm',
+      args: ['config', 'get', 'node-options', ...prefixArgs],
+      env: {
+        ...process.env,
+        NODE_OPTIONS: nodeOptions,
+      },
+    })
+
+    return ['', 'null', 'undefined'].includes(configured)
+      || configured.includes(`--max-old-space-size=${this.workerMemoryMegabytes}`)
+  }
+
+  /**
+   * Run a short command and read its output, empty when it fails.
+   *
+   * @param {{
+   *   command: string
+   *   args: Array<string>
+   *   env: Record<string, string | undefined>
+   * }} params - Parameters.
+   * @returns {string} Trimmed output.
+   */
+  static readCommandOutput ({
+    command,
+    args,
+    env,
+  }) {
+    try {
+      return execFileSync(command, args, {
+        encoding: 'utf8',
+        env,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+        .trim()
+    } catch {
+      return ''
+    }
   }
 
   /**

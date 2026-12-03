@@ -266,13 +266,18 @@ describe('PackageWorkspaces', () => {
         expected: 'packages/v{1..3}',
       },
       {
+        title: 'a POSIX character class after a leading ]',
+        workspaces: ['packages/[][:digit:]]'],
+        expected: 'packages/[][:digit:]]',
+      },
+      {
         title: 'a POSIX character class',
         workspaces: ['packages/app[[:digit:]]'],
         expected: 'packages/app[[:digit:]]',
       },
       {
         title: 'plain patterns only',
-        workspaces: ['packages/*', 'apps/{web,api}', 'tools/**', 'packages/@scope/*', 'libs/[!x]*', 'packages/v[:ab]'],
+        workspaces: ['packages/*', 'apps/{web,api}', 'tools/**', 'packages/@scope/*', 'libs/[!x]*', 'packages/v[:ab]', 'x[/v[:ab]'],
         expected: null,
       },
     ]

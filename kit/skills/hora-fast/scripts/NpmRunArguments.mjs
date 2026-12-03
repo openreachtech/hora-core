@@ -2,6 +2,12 @@ import {
   basename,
 } from 'node:path'
 
+import {
+  CONFIG_KEYS,
+  STRING_KEYS,
+  VALUE_KEYS,
+} from './NpmConfigKeys.mjs'
+
 const RUN_SUBCOMMANDS = [
   'run',
   'run-script',
@@ -41,148 +47,8 @@ const FALSE_WORDS = [
   'null',
   '',
 ]
-
-/**
- * Config keys whose type leaves out Boolean in npm 11.19.1, so the next word is their value.
- */
-const VALUE_KEYS = [
-  '_auth',
-  'access',
-  'allow-directory',
-  'allow-file',
-  'allow-git',
-  'allow-remote',
-  'allow-scripts',
-  'also',
-  'audit-level',
-  'auth-type',
-  'before',
-  'ca',
-  'cache',
-  'cache-max',
-  'cache-min',
-  'cafile',
-  'call',
-  'cert',
-  'cidr',
-  'cpu',
-  'depth',
-  'diff',
-  'diff-dst-prefix',
-  'diff-src-prefix',
-  'diff-unified',
-  'editor',
-  'expect-result-count',
-  'expires',
-  'fetch-retries',
-  'fetch-retry-factor',
-  'fetch-retry-maxtimeout',
-  'fetch-retry-mintimeout',
-  'fetch-timeout',
-  'git',
-  'globalconfig',
-  'heading',
-  'https-proxy',
-  'include',
-  'init-author-email',
-  'init-author-name',
-  'init-author-url',
-  'init-license',
-  'init-module',
-  'init-type',
-  'init-version',
-  'init.author.email',
-  'init.author.name',
-  'init.author.url',
-  'init.license',
-  'init.module',
-  'init.version',
-  'install-strategy',
-  'key',
-  'libc',
-  'local-address',
-  'location',
-  'lockfile-version',
-  'loglevel',
-  'logs-dir',
-  'logs-max',
-  'name',
-  'maxsockets',
-  'message',
-  'min-release-age',
-  'min-release-age-exclude',
-  'node-gyp',
-  'node-options',
-  'noproxy',
-  'omit',
-  'only',
-  'orgs',
-  'os',
-  'otp',
-  'package',
-  'pack-destination',
-  'packages',
-  'prefix',
-  'preid',
-  'provenance-file',
-  'proxy',
-  'registry',
-  'replace-registry-host',
-  'save-prefix',
-  'sbom-format',
-  'sbom-type',
-  'scope',
-  'scopes',
-  'packages-and-scopes-permission',
-  'orgs-permission',
-  'password',
-  'token-description',
-  'script-shell',
-  'searchexclude',
-  'searchlimit',
-  'searchopts',
-  'searchstaleness',
-  'shell',
-  'tag',
-  'tag-version-prefix',
-  'umask',
-  'user-agent',
-  'userconfig',
-  'viewer',
-  'which',
-  'workspace',
-]
-
-/**
- * Config keys typed String alone in npm 11.19.1, which nopt leaves an option-like next word to.
- */
-const STRING_KEYS = [
-  'call',
-  'diff-dst-prefix',
-  'diff-src-prefix',
-  'editor',
-  'git',
-  'heading',
-  'init-author-email',
-  'init-author-name',
-  'init-license',
-  'init-type',
-  'init.author.email',
-  'init.author.name',
-  'init.license',
-  'message',
-  'pack-destination',
-  'preid',
-  'save-prefix',
-  'scope',
-  'searchexclude',
-  'searchopts',
-  'shell',
-  'tag',
-  'tag-version-prefix',
-  'user-agent',
-  'viewer',
-]
+const ENVIRONMENT_KEY_PATTERN = /^npm_config_/iu
+const ENVIRONMENT_LIST_SEPARATOR = '\n\n'
 
 export default class NpmRunArguments {
   /**
@@ -218,8 +84,8 @@ export default class NpmRunArguments {
    * Read the script an `npm run` or `npm test` runs, and the workspaces it selects.
    *
    * @param {{
-   *   inheritedIgnoreScripts?: boolean
-   * }} [params] - Parameters, with whether an outer npm passed down `--ignore-scripts`.
+   *   environment?: Record<string, string | undefined>
+   * }} [params] - Parameters, with the environment whose `npm_config_*` variables npm reads below the command.
    * @returns {{
    *   scriptName: string
    *   workspaceNames: Array<string>
@@ -231,7 +97,7 @@ export default class NpmRunArguments {
    * } | null} The run, or null when the command runs no script.
    */
   parse ({
-    inheritedIgnoreScripts = false,
+    environment = {},
   } = {}) {
     if (basename(this.words[0]) !== 'npm') {
       return null
@@ -251,33 +117,65 @@ export default class NpmRunArguments {
 
     const options = tokens.filter(it => 'option' in it)
       .map(it => it.option)
+    const configured = this.constructor.readEnvironment(environment)
+    const commandWorkspaceNames = options.filter(it => it.key === 'workspace' && it.value !== '')
+      .map(it => it.value)
+    const workspaceNames = commandWorkspaceNames.length > 0
+      ? commandWorkspaceNames
+      : (configured.get('workspace') ?? '').split(ENVIRONMENT_LIST_SEPARATOR)
+        .filter(it => it !== '')
+    const flagOf = key => this.constructor.readLastFlag({
+      options,
+      key,
+      fallback: configured.has(key) && !FALSE_WORDS.includes(configured.get(key)),
+    })
 
     return {
       scriptName,
-      workspaceNames: options.filter(it => it.key === 'workspace' && it.value !== '')
-        .map(it => it.value),
-      allWorkspaces: this.constructor.readLastFlag({
-        options,
-        key: 'workspaces',
-      }),
-      includesRoot: this.constructor.readLastFlag({
-        options,
-        key: 'include-workspace-root',
-      }),
-      ignoresScripts: this.constructor.readLastFlag({
-        options,
-        key: 'ignore-scripts',
-        fallback: inheritedIgnoreScripts,
-      }),
+      workspaceNames,
+      allWorkspaces: flagOf('workspaces'),
+      includesRoot: flagOf('include-workspace-root'),
+      ignoresScripts: flagOf('ignore-scripts'),
       prefix: this.constructor.readLastValue({
         options,
         key: 'prefix',
       }),
-      nodeOptions: this.constructor.readLastValue({
-        options,
-        key: 'node-options',
-      }),
+      nodeOptions: options.findLast(it => it.key === 'node-options')
+        ?.value
+        ?? configured.get('node-options')
+        ?? null,
     }
+  }
+
+  /**
+   * Read the `npm_config_*` variables npm takes as its environment config layer.
+   *
+   * @param {Record<string, string | undefined>} environment - Environment.
+   * @returns {Map<string, string>} Config values by key.
+   */
+  static readEnvironment (environment) {
+    return new Map(Object.entries(environment)
+      .filter(([name, value]) => ENVIRONMENT_KEY_PATTERN.test(name) && typeof value === 'string' && value !== '')
+      .map(([name, value]) => [
+        name.slice('npm_config_'.length)
+          .replace(/(?!^)_/gu, '-')
+          .toLowerCase(),
+        value,
+      ]))
+  }
+
+  /**
+   * Expand an unambiguous abbreviation of a config key, as nopt does.
+   *
+   * @param {string} key - Key as the command gives it.
+   * @returns {string} Full key, or the key itself.
+   */
+  static expandAbbreviation (key) {
+    const matches = CONFIG_KEYS.filter(it => it.startsWith(key))
+
+    return !CONFIG_KEYS.includes(key) && matches.length === 1
+      ? matches[0]
+      : key
   }
 
   /**
@@ -372,7 +270,7 @@ export default class NpmRunArguments {
       : name
 
     return {
-      key: SHORTHAND_KEYS.get(key) ?? key,
+      key: SHORTHAND_KEYS.get(key) ?? this.expandAbbreviation(key),
       value: inlineValue,
       isNegated,
     }

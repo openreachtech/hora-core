@@ -104,16 +104,16 @@ export default class ShellScript {
   }
 
   /**
-   * Collect the NODE_OPTIONS assignments that earlier commands left in the shell.
+   * Collect the variable assignments that earlier commands left in the shell.
    *
    * @param {Array<{ words: Array<string> }>} commands - Commands before the one inspected.
    * @returns {Array<string>} Assignments, oldest first.
    */
-  static collectNodeOptionsAssignments (commands) {
+  static collectAssignments (commands) {
     return commands
       .filter(it => it.words[0] === 'export' || it.words.every(word => ASSIGNMENT_PATTERN.test(word)))
       .flatMap(it => it.words)
-      .filter(it => it.startsWith('NODE_OPTIONS='))
+      .filter(it => ASSIGNMENT_PATTERN.test(it))
   }
 
   /**

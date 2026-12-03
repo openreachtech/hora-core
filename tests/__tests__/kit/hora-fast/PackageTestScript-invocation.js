@@ -250,6 +250,49 @@ describe('PackageTestScript', () => {
           },
           expected: { runsJest: true, blocker: null },
         },
+        {
+          title: '--node-opt, which nopt expands to --node-options',
+          command: 'npm --node-opt=--enable-source-maps test',
+          scripts: { test: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('--node-options') },
+        },
+        {
+          title: 'an empty --node-options given last',
+          command: 'npm --node-options=--enable-source-maps --node-options= test',
+          scripts: { test: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: null },
+        },
+        {
+          title: 'a nested npm whose assignment turns --ignore-scripts back off',
+          command: 'npm test --ignore-scripts',
+          scripts: { test: 'npm_config_ignore_scripts=false npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
+        },
+        {
+          title: 'a nested npm under -C, which finds the workspace root above the prefix',
+          command: 'npm -C packages/docs test',
+          scripts: { test: 'true' },
+          files: {
+            'package.json': JSON.stringify({ workspaces: ['packages/*'] }),
+            'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'npm -w core run unit' } }),
+            'packages/core/package.json': JSON.stringify({ name: 'core', scripts: { unit: 'jest' } }),
+          },
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run unit in the workspace packages/core') },
+        },
+        {
+          title: '--prefix from the parent folder, with a filter relative to that folder',
+          command: 'npm --prefix app -w app/packages test',
+          rootPath: '/work',
+          scripts: { test: 'true' },
+          files: {
+            'app/package.json': JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'true' } }),
+            'app/packages/core/package.json': JSON.stringify({ name: 'core', scripts: { test: 'jest' } }),
+          },
+          expected: { runsJest: true, blocker: null },
+        },
       ]
 
       test.each(cases)('should read it as npm runs it: $title', ({ command, rootPath, scripts, files, expected }) => {
@@ -262,6 +305,17 @@ describe('PackageTestScript', () => {
 
         expect(received)
           .toEqual(expected)
+      })
+
+      test('should leave --node-options that keeps NODE_OPTIONS', () => {
+        const received = createRoot({
+          scripts: { test: 'jest' },
+          files: {},
+        })
+          .inspectInvocation(['npm', ['--node-options=$', '{NODE_OPTIONS} --enable-source-maps'].join(''), 'test'])
+
+        expect(received)
+          .toEqual({ runsJest: true, blocker: null })
       })
     })
   })
@@ -289,9 +343,14 @@ describe('PackageTestScript', () => {
         workingDirectory: 'packages/docs/src',
         expected: { runsJest: true, blocker: null },
       },
+      {
+        command: 'npm test --workspaces',
+        environment: { npm_config_workspace: 'core' },
+        expected: { runsJest: true, blocker: null },
+      },
     ]
 
-    test.each(cases)('should run as npm does inside the workspace: $command', ({ command, workingDirectory, expected }) => {
+    test.each(cases)('should run as npm does inside the workspace: $command', ({ command, workingDirectory, environment, expected }) => {
       const received = createRoot({
         scripts: { test: 'jest -i' },
         workspaces: ['packages/*'],
@@ -301,7 +360,7 @@ describe('PackageTestScript', () => {
           directory: 'packages/docs',
           workingDirectory,
         })
-        .inspectInvocation(command.split(' '))
+        .inspectInvocation(command.split(' '), { environment })
 
       expect(received)
         .toEqual(expected)
@@ -325,15 +384,6 @@ describe('PackageTestScript', () => {
 
       expect(received)
         .toEqual({ runsJest: true, blocker: expect.stringContaining('npm run unit in the workspace packages/core') })
-    })
-  })
-
-  describe('.parseManifest()', () => {
-    test('should read a manifest saved with a byte order mark, as npm does', () => {
-      const received = PackageTestScript.parseManifest('\uFEFF{"scripts":{"test":"jest"}}')
-
-      expect(received)
-        .toEqual({ scripts: { test: 'jest' } })
     })
   })
 })

@@ -82,7 +82,12 @@ export default class PackageLocator {
   /**
    * Find the package npm runs in from the working directory, and the workspace root above it, as npm 11 does.
    *
-   * @returns {{ rootPath: string, directory: string, workingDirectory: string }} Root, and the package and working directories relative to it.
+   * @returns {{
+   *   rootPath: string
+   *   directory: string
+   *   workingDirectory: string
+   *   unreadablePattern: string | null
+   * }} Root, the package and working directories relative to it, and a root pattern that left the answer unknown.
    */
   locate () {
     const ancestors = this.listAncestors()
@@ -94,19 +99,26 @@ export default class PackageLocator {
         rootPath: this.cwd,
         directory: '.',
         workingDirectory: '.',
+        unreadablePattern: null,
       }
     }
 
     const localPath = ancestors[localIndex]
-    const rootPath = ancestors.slice(localIndex + 1)
-      .find(it => this.holdsWorkspace({
-        rootPath: it,
-        packagePath: localPath,
-      }))
-
-    const packageRootPath = rootPath ?? localPath
+    const holdingOf = it => this.readHolding({
+      rootPath: it,
+      packagePath: localPath,
+    })
+    const holderPath = ancestors.slice(localIndex + 1)
+      .find(it => holdingOf(it) !== null)
+    const unreadablePattern = holderPath
+      ? holdingOf(holderPath).unreadablePattern
+      : null
+    const packageRootPath = holderPath && unreadablePattern === null
+      ? holderPath
+      : localPath
 
     return {
+      unreadablePattern,
       rootPath: packageRootPath,
       directory: this.constructor.toRelativeDirectory({
         from: packageRootPath,
@@ -163,15 +175,15 @@ export default class PackageLocator {
   }
 
   /**
-   * Check whether the `workspaces` field of a directory maps a package.
+   * Check whether the `workspaces` field of a directory maps a package, or holds a pattern that leaves it unknown.
    *
    * @param {{
    *   rootPath: string
    *   packagePath: string
    * }} params - Parameters.
-   * @returns {boolean} true when it does.
+   * @returns {{ unreadablePattern: string | null } | null} The holding, or null when the directory holds no such package.
    */
-  holdsWorkspace ({
+  readHolding ({
     rootPath,
     packagePath,
   }) {
@@ -184,17 +196,25 @@ export default class PackageLocator {
     const manifest = reader.readManifest('package.json')
 
     if (!manifest?.workspaces) {
-      return false
+      return null
     }
 
-    return PackageWorkspaces.create({
+    const workspaces = PackageWorkspaces.create({
       workspaces: manifest.workspaces,
       rootPath,
       readFile: reader.readFile,
       listDirectory: reader.listDirectory,
     })
-      .collect()
+    const unreadablePattern = workspaces.findUnreadablePattern()
+
+    if (unreadablePattern !== null) {
+      return { unreadablePattern }
+    }
+
+    return workspaces.collect()
       .some(it => join(rootPath, it.directory) === packagePath)
+      ? { unreadablePattern: null }
+      : null
   }
 
   /**

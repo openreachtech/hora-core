@@ -137,4 +137,16 @@ export default class JestLaunch {
 
     return null
   }
+
+  /**
+   * Check whether an npm `node-options` value replaces NODE_OPTIONS rather than keeping it.
+   *
+   * @param {string | null} value - Value, null when unset.
+   * @returns {boolean} true when it replaces it.
+   */
+  static replacesNodeOptions (value) {
+    return value !== null
+      && value !== ''
+      && !INHERITED_NODE_OPTIONS_PATTERN.test(value)
+  }
 }

@@ -1,5 +1,15 @@
 import NpmRunArguments from '../../../../kit/skills/hora-fast/scripts/NpmRunArguments.mjs'
 
+const TEST_RUN = {
+  scriptName: 'test',
+  workspaceNames: [],
+  allWorkspaces: false,
+  includesRoot: false,
+  ignoresScripts: false,
+  prefix: null,
+  nodeOptions: null,
+}
+
 describe('NpmRunArguments', () => {
   describe('#parse()', () => {
     describe('when the command runs a script', () => {
@@ -86,19 +96,46 @@ describe('NpmRunArguments', () => {
         },
         {
           command: 'npm run unit',
-          inheritedIgnoreScripts: true,
+          environment: { npm_config_ignore_scripts: 'true' },
           expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: true, prefix: null, nodeOptions: null },
         },
         {
           command: 'npm run unit --no-ignore-scripts',
-          inheritedIgnoreScripts: true,
+          environment: { NPM_CONFIG_IGNORE_SCRIPTS: 'true' },
           expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false, prefix: null, nodeOptions: null },
+        },
+        {
+          command: 'npm --node-opt=--enable-source-maps --ignore-s test',
+          expected: { ...TEST_RUN, ignoresScripts: true, nodeOptions: '--enable-source-maps' },
+        },
+        {
+          command: 'npm --works --no-ignore-scr test',
+          expected: TEST_RUN,
+        },
+        {
+          command: 'npm --node-options=--trace-warnings --node-options= test',
+          expected: { ...TEST_RUN, nodeOptions: '' },
+        },
+        {
+          command: 'npm test',
+          environment: { npm_config_workspace: 'core\n\ndocs', npm_config_workspaces: 'true', npm_config_include_workspace_root: 'true' },
+          expected: { ...TEST_RUN, workspaceNames: ['core', 'docs'], allWorkspaces: true, includesRoot: true },
+        },
+        {
+          command: 'npm test -w web --no-workspaces',
+          environment: { npm_config_workspace: 'core', npm_config_workspaces: 'true', npm_config_prefix: '/opt/npm' },
+          expected: { ...TEST_RUN, workspaceNames: ['web'] },
+        },
+        {
+          command: 'npm test',
+          environment: { npm_config_node_options: '--trace-warnings', npm_config_ignore_scripts: '' },
+          expected: { ...TEST_RUN, nodeOptions: '--trace-warnings' },
         },
       ]
 
-      test.each(cases)('should read it as npm does: $command', ({ command, inheritedIgnoreScripts = false, expected }) => {
+      test.each(cases)('should read it as npm does: $command', ({ command, environment = {}, expected }) => {
         const received = NpmRunArguments.create({ words: command.split(' ') })
-          .parse({ inheritedIgnoreScripts })
+          .parse({ environment })
 
         expect(received)
           .toEqual(expected)

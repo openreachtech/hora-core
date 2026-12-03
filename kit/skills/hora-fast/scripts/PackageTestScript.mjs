@@ -7,6 +7,8 @@ import {
 
 import JestLaunch from './JestLaunch.mjs'
 import NpmRunArguments from './NpmRunArguments.mjs'
+import PackageLocator from './PackageLocator.mjs'
+import PackageManifest from './PackageManifest.mjs'
 import PackageWorkspaces from './PackageWorkspaces.mjs'
 import ShellScript from './ShellScript.mjs'
 
@@ -17,9 +19,6 @@ const SHELL_PROGRAMS = [
   'zsh',
 ]
 const MAX_DEPTH = 3
-const BUILT_IN_SCRIPTS = {
-  env: 'env',
-}
 const NO_JEST = {
   runsJest: false,
   blocker: null,
@@ -28,6 +27,8 @@ const UNREADABLE_JEST = {
   runsJest: true,
   blocker: 'the test script names jest, but run-heavy.mjs cannot tell how it starts jest',
 }
+
+export const NODE_OPTIONS_CONFIG_BLOCKER = 'npm config sets node-options (through --node-options, an npmrc file or npm_config_node_options), which replaces NODE_OPTIONS and drops the heap cap run-heavy.mjs adds'
 
 export default class PackageTestScript {
   /**
@@ -42,6 +43,7 @@ export default class PackageTestScript {
    *   directory?: string
    *   workingDirectory?: string
    *   root?: PackageTestScript | null
+   *   isPrefixed?: boolean
    * }} params - Parameters.
    */
   constructor ({
@@ -53,6 +55,7 @@ export default class PackageTestScript {
     directory = '.',
     workingDirectory = directory,
     root = null,
+    isPrefixed = false,
   }) {
     this.scripts = scripts
     this.workspaces = workspaces
@@ -62,6 +65,7 @@ export default class PackageTestScript {
     this.directory = directory
     this.workingDirectory = workingDirectory
     this.root = root ?? this
+    this.isPrefixed = isPrefixed
   }
 
   /**
@@ -76,6 +80,7 @@ export default class PackageTestScript {
    *   directory?: string
    *   workingDirectory?: string
    *   root?: PackageTestScript | null
+   *   isPrefixed?: boolean
    * }} params - Parameters.
    * @returns {PackageTestScript} Instance of this class.
    */
@@ -88,6 +93,7 @@ export default class PackageTestScript {
     directory,
     workingDirectory,
     root,
+    isPrefixed,
   }) {
     return new this({
       scripts,
@@ -98,6 +104,7 @@ export default class PackageTestScript {
       directory,
       workingDirectory,
       root,
+      isPrefixed,
     })
   }
 
@@ -113,14 +120,14 @@ export default class PackageTestScript {
   inspect ({
     ignoresScripts = false,
   } = {}) {
-    const hooks = this.constructor.listRunScriptNames({
-      scripts: this.scripts,
-      scriptName: 'test',
-      ignoresScripts,
-    })
-      .filter(it => it !== 'test')
+    const hooks = PackageManifest.create({ scripts: this.scripts })
+      .listRunScripts({
+        scriptName: 'test',
+        ignoresScripts,
+      })
+      .filter(it => it.name !== 'test')
     const reachedHook = hooks.find(it => this.constructor.reachesJest({
-      text: this.scripts[it],
+      text: it.text,
       owner: this,
       depth: 0,
       ignoresScripts,
@@ -129,7 +136,7 @@ export default class PackageTestScript {
     if (reachedHook) {
       return {
         runsJest: true,
-        blocker: `npm test reaches jest through the ${reachedHook} script, where the flags run-heavy.mjs adds cannot follow`,
+        blocker: `npm test reaches jest through the ${reachedHook.name} script, where the flags run-heavy.mjs adds cannot follow`,
       }
     }
 
@@ -174,7 +181,7 @@ export default class PackageTestScript {
     const findings = commands.map((command, index) => this.inspectCommand({
       command,
       isLast: index === commands.length - 1,
-      earlierNodeOptions: ShellScript.collectNodeOptionsAssignments(commands.slice(0, index)),
+      earlierAssignments: ShellScript.collectAssignments(commands.slice(0, index)),
       depth,
       ignoresScripts,
     }))
@@ -190,7 +197,7 @@ export default class PackageTestScript {
    * @param {{
    *   command: { words: Array<string>, endsInComment: boolean }
    *   isLast: boolean
-   *   earlierNodeOptions: Array<string>
+   *   earlierAssignments: Array<string>
    *   depth: number
    *   ignoresScripts: boolean
    * }} params - Parameters.
@@ -199,11 +206,13 @@ export default class PackageTestScript {
   inspectCommand ({
     command,
     isLast,
-    earlierNodeOptions,
+    earlierAssignments,
     depth,
     ignoresScripts,
   }) {
-    const { assignments, words } = ShellScript.separateProgram(command.words)
+    const separated = ShellScript.separateProgram(command.words)
+    const { words } = separated
+    const assignments = [...earlierAssignments, ...separated.assignments]
     const launch = words.length === 0
       ? null
       : JestLaunch.fromWords(words)
@@ -212,10 +221,7 @@ export default class PackageTestScript {
       return {
         runsJest: true,
         blocker: launch.findBlocker({
-          nodeOptionsAssignments: [
-            ...earlierNodeOptions,
-            ...assignments.filter(it => it.startsWith('NODE_OPTIONS=')),
-          ],
+          nodeOptionsAssignments: assignments.filter(it => it.startsWith('NODE_OPTIONS=')),
           endsInComment: command.endsInComment,
           isLast,
         }),
@@ -225,6 +231,7 @@ export default class PackageTestScript {
     const indirection = words.length > 0 && depth < MAX_DEPTH
       ? this.inspectIndirection({
         words,
+        assignments,
         depth,
         ignoresScripts,
       })
@@ -243,6 +250,7 @@ export default class PackageTestScript {
    *
    * @param {{
    *   words: Array<string>
+   *   assignments: Array<string>
    *   depth: number
    *   ignoresScripts: boolean
    * }} params - Parameters.
@@ -250,11 +258,13 @@ export default class PackageTestScript {
    */
   inspectIndirection ({
     words,
+    assignments,
     depth,
     ignoresScripts,
   }) {
     const reached = this.listIndirectTargets({
       words,
+      assignments,
       ignoresScripts,
     })
       .find(target => target.blocker || this.constructor.reachesJest({
@@ -307,8 +317,9 @@ export default class PackageTestScript {
    *
    * @param {{
    *   words: Array<string>
+   *   assignments?: Array<string>
    *   ignoresScripts: boolean
-   * }} params - Parameters, with whether an outer npm passed down `--ignore-scripts`.
+   * }} params - Parameters, with the shell assignments before the command and whether an outer npm passed down `--ignore-scripts`.
    * @returns {Array<{
    *   through?: string
    *   text?: string | null
@@ -319,6 +330,7 @@ export default class PackageTestScript {
    */
   listIndirectTargets ({
     words,
+    assignments = [],
     ignoresScripts,
   }) {
     const shellFile = this.constructor.findShellFile(words)
@@ -334,8 +346,15 @@ export default class PackageTestScript {
       ]
     }
 
+    const inherited = ignoresScripts
+      ? [['npm_config_ignore_scripts', 'true']]
+      : []
+    const environment = Object.fromEntries([
+      ...inherited,
+      ...assignments.map(it => [it.slice(0, it.indexOf('=')), it.slice(it.indexOf('=') + 1)]),
+    ])
     const npmRun = NpmRunArguments.create({ words })
-      .parse({ inheritedIgnoreScripts: ignoresScripts })
+      .parse({ environment })
 
     if (npmRun === null) {
       return []
@@ -343,26 +362,19 @@ export default class PackageTestScript {
 
     const { scriptName } = npmRun
     const { packages, unreadablePattern } = this.selectPackages(npmRun)
-    const targets = packages.flatMap(({ owner, directory }) => {
-      const scripts = {
-        ...BUILT_IN_SCRIPTS,
-        ...owner.scripts,
-      }
-
-      return this.constructor.listRunScriptNames({
-        scripts,
+    const targets = packages.flatMap(({ owner, directory }) => PackageManifest.create({ scripts: owner.scripts })
+      .listRunScripts({
         scriptName,
         ignoresScripts: npmRun.ignoresScripts,
       })
-        .map(name => ({
-          through: directory === null
-            ? `npm run ${name}`
-            : `npm run ${name} in the workspace ${directory}`,
-          text: scripts[name],
-          owner,
-          ignoresScripts: npmRun.ignoresScripts,
-        }))
-    })
+      .map(({ name, text }) => ({
+        through: directory === null
+          ? `npm run ${name}`
+          : `npm run ${name} in the workspace ${directory}`,
+        text,
+        owner,
+        ignoresScripts: npmRun.ignoresScripts,
+      })))
 
     return unreadablePattern === null
       ? targets
@@ -373,11 +385,16 @@ export default class PackageTestScript {
    * Inspect the test script that a command `run-heavy.mjs` starts runs, in each package it selects.
    *
    * @param {Array<string>} words - Command words, program first.
+   * @param {{
+   *   environment?: Record<string, string | undefined>
+   * }} [options] - Environment npm starts in.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
-  inspectInvocation (words) {
+  inspectInvocation (words, {
+    environment = {},
+  } = {}) {
     const npmRun = NpmRunArguments.create({ words })
-      .parse()
+      .parse({ environment })
 
     if (npmRun?.scriptName !== 'test') {
       return NO_JEST
@@ -385,10 +402,10 @@ export default class PackageTestScript {
 
     const result = this.inspectSelection(npmRun)
 
-    return result.runsJest && result.blocker === null && npmRun.nodeOptions !== null
+    return result.runsJest && result.blocker === null && JestLaunch.replacesNodeOptions(npmRun.nodeOptions)
       ? {
         runsJest: true,
-        blocker: 'the command passes --node-options, which replaces NODE_OPTIONS and drops the heap cap run-heavy.mjs adds',
+        blocker: NODE_OPTIONS_CONFIG_BLOCKER,
       }
       : result
   }
@@ -445,30 +462,6 @@ export default class PackageTestScript {
   }
 
   /**
-   * List the scripts npm runs for one script name: the script with its pre and post scripts.
-   *
-   * @param {{
-   *   scripts: Record<string, string>
-   *   scriptName: string
-   *   ignoresScripts: boolean
-   * }} params - Parameters.
-   * @returns {Array<string>} Script names, none when the script is missing.
-   */
-  static listRunScriptNames ({
-    scripts,
-    scriptName,
-    ignoresScripts,
-  }) {
-    if (!Object.hasOwn(scripts, scriptName)) {
-      return []
-    }
-
-    return ignoresScripts
-      ? [scriptName]
-      : [`pre${scriptName}`, scriptName, `post${scriptName}`]
-  }
-
-  /**
    * Select the packages an npm run reaches: this one, the root, or workspaces of the root.
    *
    * @param {{
@@ -511,7 +504,8 @@ export default class PackageTestScript {
     const workspacePackages = selectsWorkspaces
       ? reader.select({
         ...npmRun,
-        relativeFrom: this.workingDirectory,
+        relativeFrom: this.constructor.resolveWorkingDirectory(this.workingDirectory),
+        currentDirectory: this.workingDirectory,
       })
       : []
 
@@ -546,6 +540,10 @@ export default class PackageTestScript {
    * @returns {PackageTestScript} This package, or a copy started in its own directory.
    */
   atOwnDirectory () {
+    if (this.isPrefixed) {
+      return this.relocate()
+    }
+
     if (this.workingDirectory === this.directory) {
       return this
     }
@@ -576,10 +574,10 @@ export default class PackageTestScript {
     directory,
     workingDirectory = directory,
   }) {
-    const manifest = this.constructor.parseManifest(this.readFile(join(directory, 'package.json')))
+    const manifest = PackageManifest.parse(this.readFile(join(directory, 'package.json')))
 
     return this.constructor.create({
-      scripts: manifest.scripts ?? {},
+      scripts: manifest.scripts,
       workspaces: this.workspaces,
       readFile: this.readFile,
       listDirectory: this.listDirectory,
@@ -601,18 +599,54 @@ export default class PackageTestScript {
       ? prefix
       : join(this.directory, prefix)
     const readFile = filePath => this.readFile(join(directory, filePath))
-    const manifest = this.constructor.parseManifest(readFile('package.json'))
+    const manifest = PackageManifest.parse(readFile('package.json'))
     const rootPath = posix.resolve(this.root.rootPath, directory)
     const workingPath = posix.relative(rootPath, posix.join(this.root.rootPath, this.workingDirectory))
 
     return this.constructor.create({
-      scripts: manifest.scripts ?? {},
-      workspaces: manifest.workspaces ?? [],
+      scripts: manifest.scripts,
+      workspaces: manifest.workspaces,
       readFile,
       listDirectory: (directoryPath, options) => this.listDirectory(join(directory, directoryPath), options),
       rootPath,
-      workingDirectory: this.constructor.resolveWorkingDirectory(workingPath),
+      workingDirectory: workingPath === ''
+        ? '.'
+        : workingPath,
+      isPrefixed: true,
     })
+  }
+
+  /**
+   * Read a package `--prefix` named as its scripts see it, where a nested npm finds the workspace root above it.
+   *
+   * @returns {PackageTestScript} The package, as a workspace of that root when one holds it.
+   */
+  relocate () {
+    const toRelative = absolutePath => posix.relative(this.rootPath, absolutePath)
+    const located = PackageLocator.create({
+      cwd: this.rootPath,
+      readFile: filePath => this.readFile(toRelative(filePath)),
+      exists: filePath => this.readFile(toRelative(filePath)) !== null
+        || this.listDirectory(toRelative(filePath), { includesLinks: false }) !== null,
+      listDirectory: (directoryPath, options) => this.listDirectory(toRelative(directoryPath), options),
+    })
+      .locate()
+    const fromRoot = filePath => toRelative(posix.join(located.rootPath, filePath))
+    const manifest = PackageManifest.parse(this.readFile(fromRoot('package.json')))
+
+    const root = this.constructor.create({
+      scripts: manifest.scripts,
+      workspaces: manifest.workspaces,
+      readFile: filePath => this.readFile(fromRoot(filePath)),
+      listDirectory: (directoryPath, options) => this.listDirectory(fromRoot(directoryPath), options),
+      rootPath: located.rootPath,
+    })
+
+    return located.directory === '.'
+      ? root
+      : root.createMember({
+        directory: located.directory,
+      })
   }
 
   /**
@@ -625,20 +659,6 @@ export default class PackageTestScript {
     return workingPath === '' || workingPath.startsWith('..')
       ? '.'
       : workingPath
-  }
-
-  /**
-   * Parse a `package.json` that may be missing or malformed.
-   *
-   * @param {string | null} text - File content.
-   * @returns {{ scripts?: Record<string, string>, workspaces?: Array<string> | { packages?: Array<string> } }} Manifest, empty when unreadable.
-   */
-  static parseManifest (text) {
-    try {
-      return JSON.parse((text ?? '{}').replace(/^\uFEFF/u, '')) ?? {}
-    } catch {
-      return {}
-    }
   }
 
   /**
