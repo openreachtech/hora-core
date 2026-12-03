@@ -117,6 +117,26 @@ describe('PackageWorkspaces', () => {
         selection: { workspaceNames: ['../b'], allWorkspaces: false, relativeFrom: 'packages/a' },
         expected: ['packages/b'],
       },
+      {
+        title: 'the root declared as a workspace',
+        workspaces: ['.', 'packages/docs'],
+        files: {
+          'package.json': MANIFEST,
+          'packages/docs/package.json': MANIFEST,
+        },
+        selection: { workspaceNames: [], allWorkspaces: true },
+        expected: ['.', 'packages/docs'],
+      },
+      {
+        title: 'a negation written with a trailing slash',
+        workspaces: ['packages/{core,docs}', '!packages/core/'],
+        files: {
+          'packages/core/package.json': MANIFEST,
+          'packages/docs/package.json': MANIFEST,
+        },
+        selection: { workspaceNames: [], allWorkspaces: true },
+        expected: ['packages/docs'],
+      },
     ]
 
     test.each(cases)('should select as npm does: $title', ({ workspaces, files, selection, expected }) => {

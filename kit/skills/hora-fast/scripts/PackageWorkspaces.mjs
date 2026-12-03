@@ -136,7 +136,7 @@ export default class PackageWorkspaces {
   collect () {
     const { patterns, negations } = this.readPatterns()
     const directories = patterns.flatMap(it => this.expandPattern(it))
-      .filter(it => it !== '.' && !it.split('/')
+      .filter(it => !it.split('/')
         .includes('node_modules'))
       .filter(directory => !negations.some(pattern => this.constructor.matchesPath({
         path: directory,
@@ -182,6 +182,7 @@ export default class PackageWorkspaces {
         const bangCount = declared.match(NEGATION_PATTERN)?.[0].length ?? 0
         const pattern = declared.slice(bangCount)
           .replace(/^\.?\/+/u, '')
+          .replace(/\/+$/u, '')
 
         return bangCount % 2 === 1
           ? {

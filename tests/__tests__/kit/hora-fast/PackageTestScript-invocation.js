@@ -58,7 +58,7 @@ describe('PackageTestScript', () => {
           scripts: { test: 'vitest run' },
         },
         {
-          command: 'npm run test -ws',
+          command: 'npm run test -w core',
           scripts: { test: 'jest -i' },
         },
       ]
@@ -93,15 +93,25 @@ describe('PackageTestScript', () => {
           title: 'a workspace with no test script',
           command: 'npm test -w tools',
         },
+        {
+          title: 'a pretest npm skips with --ignore-scripts',
+          command: 'npm test -w hooks --ignore-scripts',
+        },
+        {
+          title: 'a pre script beside a missing script',
+          command: 'npm test -w unfinished --if-present',
+        },
       ]
 
       test.each(cases)('should report neither jest nor a blocker: $title', ({ command }) => {
         const received = createRoot({
           scripts: { test: 'jest', lint: 'jest --listTests' },
-          workspaces: ['packages/*', 'tools'],
+          workspaces: ['packages/*', 'tools', 'hooks', 'unfinished'],
           files: {
             ...WORKSPACE_FILES,
             'tools/package.json': JSON.stringify({ scripts: {} }),
+            'hooks/package.json': JSON.stringify({ scripts: { test: 'true', pretest: 'jest' } }),
+            'unfinished/package.json': JSON.stringify({ scripts: { pretest: 'jest' } }),
           },
         })
           .inspectInvocation(command.split(' '))
@@ -136,6 +146,13 @@ describe('PackageTestScript', () => {
           coreScripts: { test: 'jest' },
           rootTest: 'jest -i',
           expected: 'the test script passes -i',
+        },
+        {
+          title: 'jest in one selected workspace and another runner in the next',
+          command: 'npm test -ws',
+          coreScripts: { test: 'jest' },
+          rootTest: 'jest',
+          expected: 'in the workspace packages/docs',
         },
       ]
 

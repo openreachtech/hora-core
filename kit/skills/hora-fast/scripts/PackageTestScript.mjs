@@ -38,10 +38,6 @@ const SHELL_PROGRAMS = [
   'zsh',
 ]
 const MAX_DEPTH = 3
-const TEST_HOOKS = [
-  'pretest',
-  'posttest',
-]
 const NO_JEST = {
   runsJest: false,
   blocker: null,
@@ -115,10 +111,21 @@ export default class PackageTestScript {
    * Tell whether the test script runs jest, and what keeps the added limits from reaching it.
    * A command that names jest in a way this class cannot follow counts as blocked.
    *
+   * @param {{
+   *   ignoresScripts?: boolean
+   * }} [params] - Parameters.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
-  inspect () {
-    const reachedHook = TEST_HOOKS.find(it => this.constructor.reachesJest({
+  inspect ({
+    ignoresScripts = false,
+  } = {}) {
+    const hooks = this.constructor.listRunScriptNames({
+      scripts: this.scripts,
+      scriptName: 'test',
+      ignoresScripts,
+    })
+      .filter(it => it !== 'test')
+    const reachedHook = hooks.find(it => this.constructor.reachesJest({
       text: this.scripts[it],
       owner: this,
       depth: 0,
@@ -501,14 +508,18 @@ export default class PackageTestScript {
 
     const { scriptName } = npmRun
     const { packages, unreadablePattern } = this.selectPackages(npmRun)
-    const scriptNames = [`pre${scriptName}`, scriptName, `post${scriptName}`]
-    const targets = packages.flatMap(({ owner, directory }) => scriptNames.map(name => ({
-      through: directory === null
-        ? `npm run ${name}`
-        : `npm run ${name} in the workspace ${directory}`,
-      text: owner.scripts[name],
-      owner,
-    })))
+    const targets = packages.flatMap(({ owner, directory }) => this.constructor.listRunScriptNames({
+      scripts: owner.scripts,
+      scriptName,
+      ignoresScripts: npmRun.ignoresScripts,
+    })
+      .map(name => ({
+        through: directory === null
+          ? `npm run ${name}`
+          : `npm run ${name} in the workspace ${directory}`,
+        text: owner.scripts[name],
+        owner,
+      })))
 
     return unreadablePattern === null
       ? targets
@@ -538,21 +549,57 @@ export default class PackageTestScript {
       }
     }
 
-    const findings = packages.map(({ owner, directory }) => {
-      const result = owner.inspect()
-      const place = directory === null
+    const findings = packages.map(({ owner, directory }) => ({
+      ...owner.inspect({ ignoresScripts: npmRun.ignoresScripts }),
+      place: directory === null
         ? ''
-        : `in the workspace ${directory}, `
+        : `in the workspace ${directory}, `,
+      hasTest: Object.hasOwn(owner.scripts, 'test'),
+    }))
+    const blocked = findings.find(it => it.blocker !== null)
+    const otherRunner = findings.find(it => it.hasTest && !it.runsJest)
 
+    if (blocked) {
       return {
-        runsJest: result.runsJest,
-        blocker: result.blocker && `${place}${result.blocker}`,
+        runsJest: true,
+        blocker: `${blocked.place}${blocked.blocker}`,
       }
-    })
+    }
 
-    return findings.find(it => it.blocker !== null)
-      ?? findings.find(it => it.runsJest)
-      ?? NO_JEST
+    if (!findings.some(it => it.runsJest)) {
+      return NO_JEST
+    }
+
+    return {
+      runsJest: true,
+      blocker: otherRunner
+        ? `${otherRunner.place}the test script runs no jest, yet the jest flags npm passes to every selected package would reach it`
+        : null,
+    }
+  }
+
+  /**
+   * List the scripts npm runs for one script name: the script with its pre and post scripts.
+   *
+   * @param {{
+   *   scripts: Record<string, string>
+   *   scriptName: string
+   *   ignoresScripts: boolean
+   * }} params - Parameters.
+   * @returns {Array<string>} Script names, none when the script is missing.
+   */
+  static listRunScriptNames ({
+    scripts,
+    scriptName,
+    ignoresScripts,
+  }) {
+    if (!Object.hasOwn(scripts, scriptName)) {
+      return []
+    }
+
+    return ignoresScripts
+      ? [scriptName]
+      : [`pre${scriptName}`, scriptName, `post${scriptName}`]
   }
 
   /**

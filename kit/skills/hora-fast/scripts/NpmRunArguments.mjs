@@ -28,6 +28,10 @@ const BOOLEAN_WORDS = [
   'true',
   'false',
 ]
+const MIXED_VALUES = new Map([
+  ['color', ['always']],
+])
+const OPTION_WORD_PATTERN = /^-{1,2}[^-]/u
 const FALSE_WORDS = [
   'false',
   'null',
@@ -183,6 +187,7 @@ export default class NpmRunArguments {
    *   workspaceNames: Array<string>
    *   allWorkspaces: boolean
    *   includesRoot: boolean
+   *   ignoresScripts: boolean
    * } | null} The run, or null when the command runs no script.
    */
   parse () {
@@ -217,6 +222,10 @@ export default class NpmRunArguments {
         options,
         key: 'include-workspace-root',
       }),
+      ignoresScripts: this.constructor.readLastFlag({
+        options,
+        key: 'ignore-scripts',
+      }),
     }
   }
 
@@ -247,8 +256,10 @@ export default class NpmRunArguments {
     const option = this.readOption(word)
     const takesNext = option.value === null
       && rest.length > 0
-      && rest[0] !== '--'
-      && (VALUE_KEYS.includes(option.key) || BOOLEAN_WORDS.includes(rest[0]))
+      && this.takesWord({
+        key: option.key,
+        next: rest[0],
+      })
     const value = takesNext
       ? rest[0]
       : option.value ?? this.defaultValue(option.key)
@@ -264,6 +275,27 @@ export default class NpmRunArguments {
         ? rest.slice(1)
         : rest),
     ]
+  }
+
+  /**
+   * Check whether an option with no inline value takes the next word as its value, as nopt does.
+   *
+   * @param {{
+   *   key: string
+   *   next: string
+   * }} params - Parameters.
+   * @returns {boolean} true when it does.
+   */
+  static takesWord ({
+    key,
+    next,
+  }) {
+    if (VALUE_KEYS.includes(key)) {
+      return !OPTION_WORD_PATTERN.test(next) && next !== '--'
+    }
+
+    return BOOLEAN_WORDS.includes(next)
+      || (MIXED_VALUES.get(key) ?? []).includes(next)
   }
 
   /**
@@ -294,7 +326,7 @@ export default class NpmRunArguments {
     }
 
     return {
-      key: name,
+      key: SHORTHAND_KEYS.get(name) ?? name,
       value: inlineValue,
     }
   }

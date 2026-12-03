@@ -6,51 +6,67 @@ describe('NpmRunArguments', () => {
       const cases = [
         {
           command: 'npm test',
-          expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm -w core t',
-          expected: { scriptName: 'test', workspaceNames: ['core'], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'test', workspaceNames: ['core'], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm --loglevel warn -w core run unit',
-          expected: { scriptName: 'unit', workspaceNames: ['core'], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: ['core'], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm -C packages/app rum unit',
-          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm run -w core -- unit',
-          expected: { scriptName: 'unit', workspaceNames: ['core'], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: ['core'], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm run unit -- -w 2',
-          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm --workspace=core --workspace docs -w=web run-script unit',
-          expected: { scriptName: 'unit', workspaceNames: ['core', 'docs', 'web'], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: ['core', 'docs', 'web'], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm run unit -ws --include-workspace-root=true --include-workspace-root=false',
-          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: true, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: true, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm run unit -ws -iwr',
-          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: true, includesRoot: true },
+          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: true, includesRoot: true, ignoresScripts: false },
         },
         {
           command: 'npm run unit --workspaces --no-workspaces',
-          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm --workspaces false run unit',
-          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm --silent run unit',
-          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false },
+          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
+        },
+        {
+          command: 'npm run unit --ws',
+          expected: { scriptName: 'unit', workspaceNames: [], allWorkspaces: true, includesRoot: false, ignoresScripts: false },
+        },
+        {
+          command: 'npm --color always test',
+          expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
+        },
+        {
+          command: 'npm --loglevel -w core run unit',
+          expected: { scriptName: 'unit', workspaceNames: ['core'], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
+        },
+        {
+          command: 'npm test --ignore-scripts',
+          expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: true },
         },
       ]
 
