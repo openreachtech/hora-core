@@ -197,6 +197,7 @@ export default class HeavyCommandRunner {
 
     const npmRun = NpmRunArguments.create({ words: this.command })
       .parse()
+    const disablesWorkspaces = NpmRunArguments.disablesWorkspaces(this.command)
     const { rootPath, directory, workingDirectory, unreadablePattern } = npmRun?.prefix
       ? {
         rootPath: process.cwd(),
@@ -205,7 +206,7 @@ export default class HeavyCommandRunner {
         unreadablePattern: null,
       }
       : PackageLocator.createOnFileSystem({ cwd: process.cwd() })
-        .locate({ crossesWorkspaces: !NpmRunArguments.disablesWorkspaces(this.command) })
+        .locate({ crossesWorkspaces: !disablesWorkspaces })
 
     if (unreadablePattern !== null && npmRun?.scriptName === 'test') {
       return {
@@ -222,6 +223,7 @@ export default class HeavyCommandRunner {
       listDirectory: (directoryPath, options) => PackageLocator.listSubdirectories(resolvePath(rootPath, directoryPath), options),
       rootPath,
       workingDirectory,
+      isPrefixed: disablesWorkspaces,
     })
     const inspector = directory === '.'
       ? root

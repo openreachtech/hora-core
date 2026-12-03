@@ -317,6 +317,13 @@ describe('PackageTestScript', () => {
           expected: { runsJest: false, blocker: null },
         },
         {
+          title: 'a shell assignment exported by a later export',
+          command: 'npm test',
+          scripts: { test: 'npm_config_ignore_scripts=true; export npm_config_ignore_scripts; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: false, blocker: null },
+        },
+        {
           title: 'a shell assignment without export to a variable npm exports',
           command: 'npm test --ignore-scripts',
           scripts: { test: 'npm_config_ignore_scripts=false; npm run unit', unit: 'true', preunit: 'jest' },

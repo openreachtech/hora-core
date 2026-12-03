@@ -435,6 +435,25 @@ describe('run-heavy.mjs', () => {
     })
   })
 
+  describe('when npm test turns workspaces off inside a workspace', () => {
+    test('should refuse a nested npm that walks up to a root pattern it cannot expand', () => {
+      mkdirSync(join(sandbox.rootPath, 'packages/docs'), { recursive: true })
+      writeFileSync(join(sandbox.rootPath, 'package.json'), JSON.stringify({ workspaces: ['packages/@(core|docs)'] }))
+      writeFileSync(join(sandbox.rootPath, 'packages/docs/package.json'), JSON.stringify({ name: 'docs', scripts: { test: 'npm run lint && jest', lint: 'true' } }))
+
+      const received = runScript({
+        sandbox,
+        args: ['--output', sandbox.outputPath, '--worker-memory', '768', '--', 'npm', 'test', '--no-workspaces'],
+        cwd: join(sandbox.rootPath, 'packages/docs'),
+      })
+
+      expect(received.status)
+        .toBe(78)
+      expect(received.output)
+        .toMatch(/^lacked-environment: the workspaces field holds packages\/@\(core\|docs\)/u)
+    })
+  })
+
   describe('when the package test script runs another runner', () => {
     test('should leave npm test alone', () => {
       writeFileSync(

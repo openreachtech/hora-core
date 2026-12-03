@@ -126,19 +126,20 @@ export default class ShellScript {
       words,
     }), {
       assignments: [],
+      pending: [],
       exportedNames,
     })
       .assignments
   }
 
   /**
-   * Add the assignments of one command that reach later programs, and the names it exports.
+   * Add the assignments of one command that reach later programs, holding back those to a variable not yet exported.
    *
    * @param {{
-   *   collected: { assignments: Array<string>, exportedNames: Array<string> }
+   *   collected: { assignments: Array<string>, pending: Array<string>, exportedNames: Array<string> }
    *   words: Array<string>
    * }} params - Parameters.
-   * @returns {{ assignments: Array<string>, exportedNames: Array<string> }} Collected so far.
+   * @returns {{ assignments: Array<string>, pending: Array<string>, exportedNames: Array<string> }} Collected so far.
    */
   static addAssignments ({
     collected,
@@ -147,22 +148,28 @@ export default class ShellScript {
     const nameOf = word => word.split('=')[0]
 
     if (words[0] === 'export') {
+      const names = words.slice(1)
+        .map(it => nameOf(it))
+
       return {
-        assignments: [...collected.assignments, ...words.filter(it => ASSIGNMENT_PATTERN.test(it))],
-        exportedNames: [
-          ...collected.exportedNames,
-          ...words.slice(1)
-            .map(it => nameOf(it)),
+        assignments: [
+          ...collected.assignments,
+          ...collected.pending.filter(it => names.includes(nameOf(it))),
+          ...words.filter(it => ASSIGNMENT_PATTERN.test(it)),
         ],
+        pending: collected.pending.filter(it => !names.includes(nameOf(it))),
+        exportedNames: [...collected.exportedNames, ...names],
       }
     }
 
-    const reachesPrograms = words.every(it => ASSIGNMENT_PATTERN.test(it))
-      ? words.filter(it => collected.exportedNames.includes(nameOf(it)))
+    const assigned = words.every(it => ASSIGNMENT_PATTERN.test(it))
+      ? words
       : []
+    const isExported = word => collected.exportedNames.includes(nameOf(word))
 
     return {
-      assignments: [...collected.assignments, ...reachesPrograms],
+      assignments: [...collected.assignments, ...assigned.filter(it => isExported(it))],
+      pending: [...collected.pending, ...assigned.filter(it => !isExported(it))],
       exportedNames: collected.exportedNames,
     }
   }
