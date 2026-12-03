@@ -76,7 +76,7 @@ export default class JestWorkerPlanner {
   /**
    * Plan the workers that fit the available memory and the CPUs, with the limits jest takes.
    * A worker recycles above the idle limit after a file, so the heap cap leaves the figure free above it.
-   * The parent counts as one idle limit, since it runs no test file.
+   * The jest parent counts as one idle limit, since it runs no test file.
    *
    * @returns {{
    *   workerCount: number
@@ -87,10 +87,10 @@ export default class JestWorkerPlanner {
   plan () {
     const idleLimitMebibytes = Math.floor(this.workerMemoryMegabytes / IDLE_LIMIT_DIVISOR)
     const heapCapMebibytes = this.workerMemoryMegabytes + idleLimitMebibytes
-    const perWorkerMebibytes = this.capsHeap
-      ? heapCapMebibytes
-      : this.workerMemoryMegabytes
-    const memoryBound = Math.floor((this.availableBytes - (idleLimitMebibytes * MEBIBYTE)) / (perWorkerMebibytes * MEBIBYTE))
+    const { perWorkerMebibytes, parentMebibytes } = this.capsHeap
+      ? { perWorkerMebibytes: heapCapMebibytes, parentMebibytes: idleLimitMebibytes }
+      : { perWorkerMebibytes: this.workerMemoryMegabytes, parentMebibytes: 0 }
+    const memoryBound = Math.floor((this.availableBytes - (parentMebibytes * MEBIBYTE)) / (perWorkerMebibytes * MEBIBYTE))
     const cpuBound = this.cpuCount - 1
 
     return {

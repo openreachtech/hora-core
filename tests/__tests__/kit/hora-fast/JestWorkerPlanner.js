@@ -20,7 +20,7 @@ describe('JestWorkerPlanner', () => {
         },
         {
           input: { cpuCount: 12, availableBytes: 4096 * MEBIBYTE, workerMemoryMegabytes: 1024, capsHeap: false },
-          expected: { workerCount: 3, idleLimitMebibytes: null, heapCapMebibytes: null },
+          expected: { workerCount: 4, idleLimitMebibytes: null, heapCapMebibytes: null },
         },
         {
           input: { cpuCount: 12, availableBytes: 512 * MEBIBYTE, workerMemoryMegabytes: 1024, capsHeap: true },
