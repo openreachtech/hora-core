@@ -38,7 +38,7 @@ describe('release tag command', () => {
 
     test('should judge a deleted remote branch by ls-remote, never by a missing ref', () => {
       expect(commits)
-        .toContain('git ls-remote --exit-code --heads origin release/<version>')
+        .toContain('git ls-remote --exit-code origin refs/heads/release/<version>')
     })
 
     test('should look for the merge commit on the first parents of origin/main', () => {
