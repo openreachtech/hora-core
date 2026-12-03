@@ -20,6 +20,15 @@ const ENVIRONMENT_PREFIXES = [
   'cross-env',
 ]
 
+/**
+ * @typedef {{
+ *   assignments: Array<string>
+ *   pending: Array<string>
+ *   exportedNames: Array<string>
+ *   exportsAll: boolean
+ * }} ExportState
+ */
+
 export default class ShellScript {
   /**
    * Constructor.
@@ -128,6 +137,7 @@ export default class ShellScript {
       assignments: [],
       pending: [],
       exportedNames,
+      exportsAll: false,
     })
       .assignments
   }
@@ -136,10 +146,10 @@ export default class ShellScript {
    * Add the assignments of one command that reach later programs, holding back those to a variable not yet exported.
    *
    * @param {{
-   *   collected: { assignments: Array<string>, pending: Array<string>, exportedNames: Array<string> }
+   *   collected: ExportState
    *   words: Array<string>
    * }} params - Parameters.
-   * @returns {{ assignments: Array<string>, pending: Array<string>, exportedNames: Array<string> }} Collected so far.
+   * @returns {ExportState} Collected so far.
    */
   static addAssignments ({
     collected,
@@ -147,11 +157,29 @@ export default class ShellScript {
   }) {
     const nameOf = word => word.split('=')[0]
 
+    if (words[0] === 'set') {
+      return {
+        ...collected,
+        exportsAll: this.readAllExport({
+          words,
+          exportsAll: collected.exportsAll,
+        }),
+      }
+    }
+
+    if (words[0] === 'export' && words[1] === '-n') {
+      return {
+        ...collected,
+        exportedNames: collected.exportedNames.filter(it => !words.includes(it)),
+      }
+    }
+
     if (words[0] === 'export') {
       const names = words.slice(1)
         .map(it => nameOf(it))
 
       return {
+        ...collected,
         assignments: [
           ...collected.assignments,
           ...collected.pending.filter(it => names.includes(nameOf(it))),
@@ -165,13 +193,37 @@ export default class ShellScript {
     const assigned = words.every(it => ASSIGNMENT_PATTERN.test(it))
       ? words
       : []
-    const isExported = word => collected.exportedNames.includes(nameOf(word))
+    const isExported = word => collected.exportsAll || collected.exportedNames.includes(nameOf(word))
 
     return {
+      ...collected,
       assignments: [...collected.assignments, ...assigned.filter(it => isExported(it))],
       pending: [...collected.pending, ...assigned.filter(it => !isExported(it))],
-      exportedNames: collected.exportedNames,
     }
+  }
+
+  /**
+   * Read whether a `set` command turns the shell's allexport option on or off.
+   *
+   * @param {{
+   *   words: Array<string>
+   *   exportsAll: boolean
+   * }} params - Parameters, with the option before the command.
+   * @returns {boolean} The option after it.
+   */
+  static readAllExport ({
+    words,
+    exportsAll,
+  }) {
+    const flags = words.slice(1)
+      .map((it, index, all) => (all[index + 1] === 'allexport'
+        ? `${it[0]}a`
+        : it))
+    const lastFlag = flags.findLast(it => /^[-+]\w*a/u.test(it)) ?? null
+
+    return lastFlag === null
+      ? exportsAll
+      : lastFlag.startsWith('-')
   }
 
   /**
