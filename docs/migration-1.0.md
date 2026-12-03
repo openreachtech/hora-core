@@ -26,7 +26,7 @@ Delete `kit/skills/hora-setup/` from the hora repository before the install step
 
 ### 2. Raise the add-ons and the origin packages
 
-An add-on whose `horaKit` range ends below 1.0.0, such as `>=0.10.0 <1.0.0`, must be raised to a release of that add-on that accepts 1.0.0. Raise it in `package.json` before the install step, in the same edit that raises `@openreachtech/hora`. **The add-on's installer runs in the project's `postinstall`, checks the range against the installed hora-core, and installs nothing when it is outside.**
+An add-on whose `horaKit` range ends below 1.0.0, such as `>=0.10.0 <1.0.0`, must be raised to a release of that add-on that accepts 1.0.0. Raise its version in `package.json` before the install step, in the same edit that raises `@openreachtech/hora`. **The add-on's installer runs in the project's `postinstall`, checks the range against the installed hora-core, and installs nothing when it is outside.**
 
 A skills package that carries a `kit/hora-package.json` is checked by `resolve` instead, and `resolve` stops with `requires hora-core <range>, and this is 1.0.0`. Its range is read as comparators, such as `>=1.0.0 <2.0.0`, and a caret range is a range it cannot read.
 
@@ -34,7 +34,7 @@ In the same edit, raise each origin package to a release that declares its origi
 
 ### 3. Raise the package and run the installers again
 
-Set `@openreachtech/hora` to `1.0.0` in `package.json`, beside the ranges step 2 raised, and run `npm install` with no arguments, which re-runs the project's `postinstall`. Each installer records the version it last ran for, and `resolve` stops on a package whose version differs, with a message that names the installer to run again.
+Set `@openreachtech/hora` to `1.0.0` in `package.json`, beside the versions step 2 raised, and run `npm install` with no arguments, which re-runs the project's `postinstall`. Each installer records the version it last ran for, and `resolve` stops on a package whose version differs, with a message that names the installer to run again.
 
 Naming the package on the command line, as in `npm install @openreachtech/hora@1.0.0`, does not re-run `postinstall`. Follow it with `npx --no hora-core install`.
 

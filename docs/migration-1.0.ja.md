@@ -26,7 +26,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 ### 2. add-on と origin パッケージを上げる
 
-`horaKit` の範囲が 1.0.0 未満で終わる add-on（`>=0.10.0 <1.0.0` など）は、1.0.0 を受け入れるリリースに上げなければなりません。インストールの手順より前に、`@openreachtech/hora` を上げるのと同じ編集で、`package.json` のその範囲を上げてください。**add-on のインストーラーはプロジェクトの `postinstall` の中で走り、その範囲をインストール済みの hora-core と照らし、範囲の外なら何もインストールしません。**
+`horaKit` の範囲が 1.0.0 未満で終わる add-on（`>=0.10.0 <1.0.0` など）は、1.0.0 を受け入れるリリースに上げなければなりません。インストールの手順より前に、`@openreachtech/hora` を上げるのと同じ編集で、`package.json` のその版を上げてください。**add-on のインストーラーはプロジェクトの `postinstall` の中で走り、その範囲をインストール済みの hora-core と照らし、範囲の外なら何もインストールしません。**
 
 `kit/hora-package.json` を持つ skills パッケージは、代わりに `resolve` が確認し、`requires hora-core <range>, and this is 1.0.0` で止まります。その範囲は `>=1.0.0 <2.0.0` のような比較子として読まれ、キャレット範囲は読めない範囲になります。
 
@@ -34,7 +34,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 ### 3. パッケージを上げて、インストーラーをもう一度走らせる
 
-手順2で上げた範囲と並べて、`package.json` の `@openreachtech/hora` を `1.0.0` にし、引数なしで `npm install` を走らせます。これでプロジェクトの `postinstall` が再実行されます。各インストーラーは最後に走ったときの版を記録していて、版が違うパッケージがあると `resolve` は止まり、走らせ直すインストーラーの名前をメッセージに示します。
+手順2で上げた版と並べて、`package.json` の `@openreachtech/hora` を `1.0.0` にし、引数なしで `npm install` を走らせます。これでプロジェクトの `postinstall` が再実行されます。各インストーラーは最後に走ったときの版を記録していて、版が違うパッケージがあると `resolve` は止まり、走らせ直すインストーラーの名前をメッセージに示します。
 
 `npm install @openreachtech/hora@1.0.0` のようにコマンドラインでパッケージを名指しすると、`postinstall` は再実行されません。そのあとで `npx --no hora-core install` を走らせてください。
 
