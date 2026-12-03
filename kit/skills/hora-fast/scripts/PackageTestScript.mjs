@@ -3,27 +3,15 @@ import {
   join,
 } from 'node:path'
 
+import JestLaunch from './JestLaunch.mjs'
 import NpmRunArguments from './NpmRunArguments.mjs'
 import PackageWorkspaces from './PackageWorkspaces.mjs'
 
 const ASSIGNMENT_PATTERN = /^[A-Za-z_]\w*=/u
-const INHERITED_NODE_OPTIONS_PATTERN = /\$\{?NODE_OPTIONS\b/u
-const HEAP_FLAG_PATTERN = /--max[-_]old[-_]space[-_]size/u
 const JEST_MENTION_PATTERN = /\bjest\b/u
-const JEST_BINARY_PATTERN = /^(?:jest|(?:.*\/)?node_modules\/(?:\.bin\/jest|jest\/bin\/jest\.js))$/u
 const WORD_PART = String.raw `[^\s'"\\;|&]|\\.|'[^']*'|"(?:[^"\\]|\\.)*"|(?<=[<>])&`
 const SHELL_TOKEN_PATTERN = new RegExp(String.raw `(?<separator>&&|\|\||[;|&\n])|(?<comment>#[^\n]*)|(?<word>(?!#)(?:${WORD_PART})+)|[ \t\r]+`, 'gu')
 const QUOTED_PART_PATTERN = /'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)/gu
-const OWN_LIMIT_FLAGS = [
-  '--maxWorkers',
-  '--max-workers',
-  '-w',
-  '--workerIdleMemoryLimit',
-  '--worker-idle-memory-limit',
-  '--runInBand',
-  '--run-in-band',
-  '-i',
-]
 const PASS_THROUGH_PREFIXES = [
   'exec',
   'command',
@@ -278,43 +266,6 @@ export default class PackageTestScript {
   }
 
   /**
-   * Find the jest arguments a command passes, when it starts jest in a form this class reads.
-   *
-   * @param {Array<string>} words - Command words, program first.
-   * @returns {{ jestArgs: Array<string>, nodeFlags: Array<string> } | null} Arguments, or null.
-   */
-  static findJestLaunch (words) {
-    if (JEST_BINARY_PATTERN.test(words[0])) {
-      return {
-        jestArgs: words.slice(1),
-        nodeFlags: [],
-      }
-    }
-
-    if (basename(words[0]) === 'npx' && words[1] === 'jest') {
-      return {
-        jestArgs: words.slice(2),
-        nodeFlags: [],
-      }
-    }
-
-    if (basename(words[0]) !== 'node') {
-      return null
-    }
-
-    const scriptIndex = words.findIndex((it, index) => index > 0 && !it.startsWith('-'))
-
-    if (scriptIndex === -1 || !JEST_BINARY_PATTERN.test(words[scriptIndex])) {
-      return null
-    }
-
-    return {
-      jestArgs: words.slice(scriptIndex + 1),
-      nodeFlags: words.slice(1, scriptIndex),
-    }
-  }
-
-  /**
    * Inspect one command: jest itself, a shell file, or another npm script.
    *
    * @param {{
@@ -334,13 +285,12 @@ export default class PackageTestScript {
     const { assignments, words } = this.constructor.separateProgram(command.words)
     const launch = words.length === 0
       ? null
-      : this.constructor.findJestLaunch(words)
+      : JestLaunch.fromWords(words)
 
     if (launch !== null) {
       return {
         runsJest: true,
-        blocker: this.constructor.findJestBlocker({
-          ...launch,
+        blocker: launch.findBlocker({
           nodeOptionsAssignments: [
             ...earlierNodeOptions,
             ...assignments.filter(it => it.startsWith('NODE_OPTIONS=')),
@@ -364,59 +314,6 @@ export default class PackageTestScript {
     }
 
     return indirection
-  }
-
-  /**
-   * Name the first thing that keeps the added flags or heap cap from a jest command.
-   *
-   * @param {{
-   *   jestArgs: Array<string>
-   *   nodeFlags: Array<string>
-   *   nodeOptionsAssignments: Array<string>
-   *   endsInComment: boolean
-   *   isLast: boolean
-   * }} params - Parameters.
-   * @returns {string | null} The blocker, or null.
-   */
-  static findJestBlocker ({
-    jestArgs,
-    nodeFlags,
-    nodeOptionsAssignments,
-    endsInComment,
-    isLast,
-  }) {
-    const ownFlag = jestArgs.map(it => it.split('=')[0])
-      .find(it => OWN_LIMIT_FLAGS.includes(it))
-    const setsOwnHeap = [...nodeFlags, ...nodeOptionsAssignments]
-      .some(it => HEAP_FLAG_PATTERN.test(it))
-    const replacesNodeOptions = nodeOptionsAssignments
-      .some(it => !INHERITED_NODE_OPTIONS_PATTERN.test(it))
-
-    if (ownFlag) {
-      return `the test script passes ${ownFlag} to jest itself, which overrides the flags run-heavy.mjs adds`
-    }
-
-    if (setsOwnHeap) {
-      return 'the test script sets --max-old-space-size itself, which overrides the heap cap run-heavy.mjs adds'
-    }
-
-    if (replacesNodeOptions) {
-      return 'the test script replaces NODE_OPTIONS for jest, which drops the heap cap run-heavy.mjs adds'
-    }
-
-    if (!isLast) {
-      return 'jest is not the test script\'s last command, so the flags npm appends would reach another command'
-    }
-
-    if (jestArgs.includes('--')) {
-      return 'the test script passes -- to jest, so jest would read the flags npm appends as test paths'
-    }
-
-    if (endsInComment) {
-      return 'the test script ends in a comment, which swallows the flags npm appends'
-    }
-
-    return null
   }
 
   /**
