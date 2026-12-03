@@ -55,7 +55,7 @@ If there is no declaration, **stop here and ask.** Adding a repository is an arc
 | An origin whose `pages.origin` in `.hora/stack/resolved.json` is `null` | **stop and ask**, naming the origin. Nothing says what to fill in |
 | No table of servers | **stop and ask.** Contracts cannot be derived |
 
-**The repository layout must be written in the entry point (`specs/<version>/spec.md`).** Written in a feature file, it does not count as the declaration.
+**The repository layout is read from the entry point `specs/<version>/spec.md`, resolved with the sections it inherits** (`../hora/references/spec-format.md`). Written only in a feature file, it does not count as the declaration.
 
 Settle the project name first, from `specs/<version>/spec.md`. **If it is not written, stop here and ask.** It must not be derived from the directory name, and, unlike most required roles, **it must not be taken from a declared Source either.** The project name and the repository layout are decisions, not facts to locate.
 

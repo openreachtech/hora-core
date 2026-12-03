@@ -54,6 +54,24 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
     })
   })
 
+  describe('repository layout declaration', () => {
+    test('should read the layout from the entry point resolved with what it inherits', () => {
+      expect(text)
+        .toMatch(/repository layout is read from the entry point `specs\/<version>\/spec\.md`, resolved with the sections it inherits/u)
+    })
+
+    test('should not demand the layout be written in this version\'s entry point', () => {
+      expect(text)
+        .not
+        .toMatch(/must be written in the entry point/u)
+    })
+
+    test('should still refuse a layout written only in a feature file', () => {
+      expect(text)
+        .toMatch(/Written only in a feature file, it does not count as the declaration/u)
+    })
+  })
+
   describe('record in .hora/tree/<repository>.md', () => {
     const cases = [
       {
