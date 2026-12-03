@@ -53,7 +53,7 @@ Every command runs **at the root of the hora repository** (`<myproject>-app`).
                                                    be equipped
 0. git fetch origin --prune, everywhere. Then: did a hotfix land on main?
 1. does the target version have a spec at all?  no → /hora-spec
-2. are all declared repositories present?     missing → /hora-setup
+2. all declared repositories present, tree records current?  no → /hora-setup
 3. always run /hora-plan
 4. any unresolved blocking question?          yes → stop, and say what to fix
 5. any unfinished feature in _plan.md?        yes → /hora-build on the first ready one
@@ -200,7 +200,7 @@ hora  Stage 1. You described "attendance management, approval, payroll".
 
 **Code setup.** Creates the repositories the spec declares, fills in this project's values, and reads the real tree that arrived.
 
-**This one command is not in Hora Kit.** What it does is one stack from beginning to end — which repositories exist, what fills them, what to read once they arrived — so the boilerplate that knows that stack writes it and equips it. `/hora` orders it like the other four, and stops before step 2 when it is not equipped.
+**Hora Kit ships this command and holds no stack in it.** Which template fills a row and what to read once it arrived come from the resolved stack (`.hora/stack/resolved.json`) and the origin page. `/hora` stops before step 2 when it is not equipped.
 
 | | |
 |---|---|
@@ -214,15 +214,15 @@ hora  Stage 1. You described "attendance management, approval, payroll".
 ```
 1. Create only what is missing, per the declaration      (idempotent)
 2. Fill in the values that carry this project's name
-3. Read what was cloned, in place, and record it in .hora/tree/
+3. Read what was fetched, in place, and record it in .hora/tree/
 4. Wire test caching over the rows it created            (only where a skill covers it)
 ```
 
 **It re-evaluates on every version.** Repositories arrive later — a project starts as an API for a phone app and gains an admin screen — so passing this once is not the end of it.
 
-**Equipping the skills is no longer a step here.** `npm install` places them, through this repository's `postinstall` ([`structure.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/structure.md)), so there is nothing for `/hora-setup` to do about it and nothing for a half-finished run to leave undone. `npm run hora:init` re-equips on demand.
+**Equipping the skills is not a step here.** `npm install` places them through this repository's `postinstall` ([`structure.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/structure.md)), so a half-finished run leaves nothing undone. `npm run hora:init` re-equips on demand.
 
-**Step 3 does not bake anything in.** The newest tag is always cloned, so any convention written into Hora Kit would eventually disagree with the real thing. What it reads is cached in `.hora/tree/<repository>.md` with the tag it was read at, and re-read when that tag changes. **On any disagreement, the tree wins.**
+**Step 3 does not bake anything in.** The newest tag in the template's range is always fetched as a tree, never cloned, so any convention written into Hora Kit would eventually disagree with the real thing. What it reads is cached in `.hora/tree/<repository>.md` with the tag and a digest of the stack files, and re-read when its format is old, the digest changes, or the tag changes. **On any disagreement, the tree wins.**
 
 **Step 4 runs only where something equipped covers test caching, and it hands over nothing but the list of verification units** — one per created row, with the test command already recorded. What a cache declaration looks like belongs to that skill, never to this command, and `.hora/tree/<repository>.md` says per row whether it was wired or skipped for want of a skill.
 
@@ -256,15 +256,15 @@ vendoring the boilerplate, keeping an upstream remote, making it a submodule, `n
 
 ### Which version, and whether it may be a new one
 
-**Step 1 is where a new version number is judged, and the line is not the size of the change — it is whether the version has been released.** The tag in the hora repository decides it, and `release.yml` creates that tag when a merge into main happens.
+**Step 1 is where a new version number is judged, and the line is not the size of the change but whether the version has been released.** The tag in the hora repository decides it. `release.yml` creates it at the merge into main, and a project without that file runs the two commands in [`commits.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/commits.md), "Tagging a merged version".
 
 ```bash
-git fetch --tags && git tag -l '1.0.0'    # empty = not released
+git ls-remote --tags origin refs/tags/1.0.0   # empty = not released
 ```
 
 | | Treatment |
 |---|---|
-| **not released** | additions, changes and removals are all accepted, and **the version number does not change.** No users, so a changed contract breaks nobody — what happens is rework, not broken compatibility. A spec change right before release is entirely normal |
+| **not released** | additions, changes and removals are accepted, and **the version number does not change.** No users, so a changed contract breaks nobody. A spec change right before release is normal |
 | **released** | leave it alone. Do it in the next version, whose number comes from the table below |
 
 **From the second version on, the number is judged against the contract diff** in `.hora/contracts/`, not against how the change feels:
@@ -275,9 +275,9 @@ git fetch --tags && git tag -l '1.0.0'    # empty = not released
 | fields or types **only added** | minor |
 | removed, renamed, retyped, or a **required field added** | **major** |
 
-Changes that appear in no contract (wording, an internal refactor) are patch; something visible to users but absent from every contract — a new screen — is minor. **A version number becomes three directory names and a tag, so anything unclear about it is `blocking: yes`.** Skipped numbers are reported; numbers that go backwards or repeat are blocking.
+Changes that appear in no contract (wording, an internal refactor) are patch; something visible to users but absent from every contract (a new screen) is minor. **A version number becomes three directory names and a tag, so anything unclear about it is `blocking: yes`.** Skipped numbers are reported; backwards or repeated ones are blocking.
 
-**Then it resolves the versions as diffs**: sorted ascending, each one overwriting the last, keyed on `id`, **each a diff against the version immediately before it** — not against the lowest. Everything after that step, including every digest and every "this section disappeared" judgment, runs against the resolved document.
+**Then it resolves the versions as diffs**: sorted ascending, each one overwriting the last, keyed on `id`, **each a diff against the version immediately before it**. Everything after that step, including every digest and every "this section disappeared" judgment, runs against the resolved document.
 
 ### The part that talks to you
 
@@ -294,7 +294,7 @@ This is the command that asks questions. It works through the resolved spec and 
 
 For each finding it **states it, proposes the exact edit, waits for you to approve that edit, and writes it.** Approval is per edit. Anything you cannot answer on the spot is written to `.hora/questions/<version>/open.md` instead, and answered later by editing `specs/`.
 
-**Use cases and acceptance criteria are not the same thing.** A feature with criteria but no use cases produces a set of operations that are each correct and together unreachable — every API returns what it should, and no screen strings them into anything a person can do. That failure otherwise surfaces at acceptance, at the far end of eighteen checkpoints.
+**Use cases and acceptance criteria are not the same thing.** A feature with criteria but no use cases produces a set of operations that are each correct and together unreachable, since every API returns what it should and no screen strings them into anything a person can do.
 
 **Acceptance criteria come in two tiers, and the split is what keeps a feature's gate meetable.** A feature's own criteria are checked at its checkpoint 18, against a product in which that feature and its `depends` are built and nothing later is — so they may lean on a predecessor and may never name a feature built afterwards. **A behavior that spans several features goes to the spec's `Version acceptance criteria` section instead**, which no gate reads and the whole-version sweep checks. A criterion in the wrong tier is a `forward-reference` stop, fixed at `/hora-spec` stage 2 by reordering the features or by moving the behavior up a tier — never by the planner quietly reordering the plan.
 
@@ -566,8 +566,8 @@ you   /hora
       →  specs/1.0.0/spec.md is empty. Runs /hora-spec: copies the blank spec
          and works through its seven stages with you, writing each section
          once you have read it.
-      →  no repositories yet. Runs /hora-setup: clones the boilerplates at their
-         newest tags, fills in the project's values, reads the trees.
+      →  no repositories yet. Runs /hora-setup: fetches each template at its
+         newest tag in range, fills in the project's values, reads the trees.
       →  Runs /hora-plan. It reads specs/1.0.0/spec.md and starts asking.
 
 hora  #attendance states three use cases but no acceptance criteria.

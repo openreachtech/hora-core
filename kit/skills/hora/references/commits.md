@@ -183,13 +183,43 @@ Never hand-resolve a conflict textually. Redo means reproducing the same intent 
 
 **app (the hora repository) may be merged into main only after every declared repository has been merged into main.**
 
-app's merge causes `release.yml` to create a tag, and that tag means the version has been released. Because of this order, judging a release comes down to **checking a single tag on app.**
+app's merge is what releases the version: `release.yml` creates the tag, or a person does (below), and that tag means the version has been released. Because of this order, judging a release comes down to **checking a single tag on app.**
 
-Check per declared row, against the row's own `release/<version>` branch — **not `HEAD`**, which may already sit on a later version's branch.
+Check per declared row, against the row's own `origin/release/<version>` branch, **never the local branch** (a stale or missing one picks the wrong answer) and **not `HEAD`**, which may already sit on a later version's branch.
 
 ```bash
-git -C <myproject>-<row> fetch origin main
-git -C <myproject>-<row> merge-base --is-ancestor release/<version> origin/main   # 0 = merged / 1 = not yet
+git -C <myproject>-<row> fetch origin --prune
+git -C <myproject>-<row> merge-base --is-ancestor origin/release/<version> origin/main   # 0 = merged / 1 = not yet
 ```
 
-If even one returns `1`, **app must not be merged.** State that explicitly in the closing report. A repository with no remote configured has not been pushed yet — report it as such. If `release/<version>` no longer exists locally, a human deleted it after the PR merged — treat that as merged.
+If even one returns `1`, **app must not be merged.** State that explicitly in the closing report. A repository with no remote configured has not been pushed yet, so report it as such. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2 (a human deleted the branch after the PR merged). A missing ref alone passes nothing: a single-branch clone lacks it, so fetch it first.
+
+### Tagging a merged version
+
+**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks. For each version where all three hold, it prints two commands for a person to run:
+
+1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`
+2. every declared row passes the check above
+3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
+
+**A squash-merged release never passes condition 1**, because squashing leaves the tip outside the history of `main`. A person tags it by hand, and nothing is printed.
+
+The tag goes on **the first-parent merge of `origin/main` that brought the tip in**: its second parent contains the tip and its first parent does not. A later merge, a hotfix cut from `main`, has the tip in both parents.
+
+```bash
+tip=$(git rev-parse origin/release/<version>)
+git rev-list --first-parent --merges --reverse origin/main | while read -r merge; do
+  git merge-base --is-ancestor "$tip" "$merge^2" &&
+    ! git merge-base --is-ancestor "$tip" "$merge^1" && { echo "$merge"; break; }
+done
+```
+
+```bash
+git tag <version> <merge commit> && git push origin refs/tags/<version>   # <version> as x.y.z, as release.yml writes it
+```
+
+**The `&&` keeps a local tag of that name, made earlier on another commit, from being pushed.** When `git tag` refuses, show where the local tag points and ask before `git tag -d <version>`.
+
+**Never tag the tip of `origin/main`**: a hotfix may sit on it, and the tag would claim a fix the release never held. **When the loop prints nothing** although condition 1 holds, the release was fast-forwarded: the tip sits on the first-parent line and no merge brought it in. Print no command and ask which commit to tag.
+
+**Then stop.** Until the tag exists `/hora-plan` reads the version as unreleased and accepts additions to it. Where `release.yml` should have made the tag, a missing one is a failed run to look at first.

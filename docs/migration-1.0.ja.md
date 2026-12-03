@@ -1,0 +1,91 @@
+<!-- English: [migration-1.0.md](./migration-1.0.md)。片方を直したら、同じコミットでもう片方も直してください -->
+
+# 1.0.0 への移行
+
+*[English](./migration-1.0.md)*
+
+すでに hora-core 0.x で動いているプロジェクトは、7つの手順で 1.0.0 に移れます。**`specs/` は何も変わらず、`.hora/` が過去の実行について持つ記録も変わりません。** 各手順は、何をするかと、飛ばしたときに何が止まるかを述べます。最後の節で、1つのコマンドで結果を確かめます。
+
+---
+
+## 1.0.0 で変わること
+
+Hora Kit は、プロジェクトにインストールされたパッケージからスタックを読むようになりました。**`hora-core resolve` は、人が呼ぶすべての hora skill の冒頭で走り、`.hora/stack/resolved.json` を書きます。** どの skill も、スタックはこのファイルから読みます。確認に失敗すると `resolve` は理由を示して止まり、前のファイルをそのまま残します。そのため、設定の不備は作業が始まる前に表に出ます。
+
+hora-core は `/hora-setup` も自分で配布するようになりました。
+
+---
+
+## 手順
+
+### 1. パッケージを上げて、インストーラーをもう一度走らせる
+
+`package.json` の `@openreachtech/hora` を `1.0.0` にし、引数なしで `npm install` を走らせます。これでプロジェクトの `postinstall` が再実行されます。各インストーラーは最後に走ったときの版を記録していて、版が違うパッケージがあると `resolve` は止まり、走らせ直すインストーラーの名前をメッセージに示します。
+
+`npm install @openreachtech/hora@1.0.0` のようにコマンドラインでパッケージを名指しすると、`postinstall` は再実行されません。そのあとで `npx --no hora-core install` を走らせてください。
+
+### 2. プロジェクト自前の `/hora-setup` を削除する
+
+hora リポジトリの `kit/skills/hora-setup/` を削除し、インストールの手順をもう一度走らせます。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
+
+`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` はこの回で配布された skill に置き換わります。そのディレクトリが無いプロジェクトは、ここでは何もしません。
+
+### 3. `.hora/stack/` を無視する
+
+`.gitignore` に次の行を足します。
+
+```gitignore
+.hora/stack/
+```
+
+`resolved.json` は毎回作り直され、すぐ隣の一時ファイルを経由して書かれます。だから無視するのはディレクトリです。**hora-core が `.gitignore` を書き換えることはありません。**
+
+自前の初期化スクリプトを持つプロジェクトは、その末尾を `hora-core resolve` にしてもかまいません。確認の失敗が、最初の skill ではなくインストール時に出るようになります。どの skill も `resolve` を走らせるので、これは任意です。入れてよいのは、インストールされた hora-core にそのコマンドがある場合だけです。`hora-core help` が、そのバージョンのコマンドを並べます。
+
+### 4. `hora.stack.json` を残すか、やめるか
+
+このファイルは任意になりました。**無ければ、インストールされたすべての origin が選ばれたものとして数えられ、layout は `multi-repo`、既定のプロトコルは backend origin のものになります。** 各 origin は、origin パッケージが宣言する自分の既定のプロトコルを持ち、スタックとしては backend のものを採ります。
+
+ファイルが要る場合が3つあります。backend の origin を2つ以上インストールしているプロジェクトは残さなければなりません。`resolve` が `More than one backend origin is installed` で止まり、使う1つを指定するよう求めるからです。インストールした origin より少ない数を選ぶプロジェクトも、残してください。backend の既定のプロトコルを、すべての frontend が使うわけではないプロジェクトも同じです。ファイルが無いと `resolve` は `<protocol> is not consumed by <origin>, a frontend` で止まり、ファイルがあれば、全員が使う `defaultProtocol` を指定できます。
+
+残すファイルは、6つのキー（`schemaVersion`、`topology`、`backend`、`frontends`、`defaultProtocol`、`layout`）をすべて持たなければなりません。`resolve` は、キーが足りないとき、インストールされていない origin の名前があるとき、backend が提供しない、または frontend が使わない `defaultProtocol` があるときに止まります。プロトコルを確かめるのはパッケージが宣言した origin だけなので、`docs/stack/` の行でしか名前の挙がらない origin は、これで止まることがありません。各項目は [`stack-formats.ja.md`](./stack-formats.ja.md) にあります。
+
+### 5. `docs/stack/` はプロジェクト自身の上書きとして残す
+
+`docs/stack/` はプロジェクト自身の文書のままです。これまでそこに書いていたハンドブックは、origin パッケージが運ぶようになりました。それでも、その中の2つはパッケージより優先されます。**`docs/stack/` 配下のページは、同じパスにあるパッケージのページをファイル単位で置き換え**、その `README.md` の行の `Role` と `Boilerplate` のセルは、宣言された role と template リポジトリを置き換えます。
+
+どのパッケージも宣言していない origin の行も、origin として成立します。そのため `docs/stack/` だけを残すプロジェクトも、開始時の確認を通ります。パッケージの文面を使いたいなら、パッケージと同じ内容のページは削除し、プロジェクトが異なる点を述べたページだけを残してください。
+
+### 6. 手で並べているなら、プロトコルパックをインストールする
+
+`hora:init` スクリプトにインストーラーを1つずつ並べているプロジェクトは、`@openreachtech/hora-skills-protocols` がインストールされた時点で、`hora-skills-protocols install` を足さなければなりません。origin パッケージはこのパックを peer として挙げているので、スクリプトが触れていなくても、npm は `node_modules` の最上位にこれを入れます。
+
+その行を足すまで、`resolve` は `@openreachtech/hora-skills-protocols is installed but not equipped` で止まり、メッセージが足すべきインストーラーを示します。`node_modules/@openreachtech/hora-skills-*` を回すループなど、パッケージを名前で見つけるスクリプトは、変えなくて済みます。
+
+### 7. add-on の範囲を上げる
+
+`horaKit` の範囲が 1.0.0 未満で終わる add-on（`>=0.10.0 <1.0.0` など）は、1.0.0 を受け入れるリリースに上げなければなりません。**add-on のインストーラーは、その範囲をインストール済みの hora-core と照らし、範囲の外なら何もインストールしません。**
+
+`kit/hora-package.json` を持つ skills パッケージは、代わりに `resolve` が確認し、`requires hora-core <range>, and this is 1.0.0` で止まります。その範囲は `>=1.0.0 <2.0.0` のような比較子として読まれ、キャレット範囲は読めない範囲になります。
+
+---
+
+## 結果を確かめる
+
+hora リポジトリのルートで、次を走らせます。
+
+```sh
+npx --no hora-core resolve
+```
+
+終了コードは 0 で、`Wrote .hora/stack/resolved.json` と表示されます。2回目は `.hora/stack/resolved.json is up to date` です。それ以外の終了では理由が表示され、前のファイルはそのまま残ります。
+
+---
+
+## 次に読むもの
+
+| 知りたいこと | 行き先 |
+|---|---|
+| `hora.stack.json` と `kit/hora-package.json` の中身 | [`stack-formats.ja.md`](./stack-formats.ja.md) |
+| add-on が、自分の対象とする Hora Kit をどう宣言するか | [`addons.ja.md`](./addons.ja.md) |
+| `/hora-setup` が何をするか | [`commands.ja.md`](./commands.ja.md) |

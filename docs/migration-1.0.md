@@ -1,0 +1,91 @@
+<!-- 日本語版: [migration-1.0.ja.md](./migration-1.0.ja.md)。片方を直したら、同じコミットでもう片方も直してください -->
+
+# Migrating to 1.0.0
+
+*[日本語](./migration-1.0.ja.md)*
+
+A project that already runs on hora-core 0.x moves to 1.0.0 in seven steps. **Nothing in `specs/` changes, and neither do the records `.hora/` keeps of past runs.** Each step says what to do and what stops when it is skipped, and the last section checks the result with one command.
+
+---
+
+## What 1.0.0 changes
+
+Hora Kit now reads the stack from the packages the project has installed. **`hora-core resolve` runs at the start of every hora skill a person calls, and it writes `.hora/stack/resolved.json`.** Every skill reads the stack from that file. When a check fails, `resolve` stops with the reason and leaves the previous file in place, so a broken setup shows before any work begins.
+
+hora-core also ships `/hora-setup` itself now.
+
+---
+
+## The steps
+
+### 1. Raise the package and run the installers again
+
+Set `@openreachtech/hora` to `1.0.0` in `package.json` and run `npm install` with no arguments, which re-runs the project's `postinstall`. Each installer records the version it last ran for, and `resolve` stops on a package whose version differs, with a message that names the installer to run again.
+
+Naming the package on the command line, as in `npm install @openreachtech/hora@1.0.0`, does not re-run `postinstall`. Follow it with `npx --no hora-core install`.
+
+### 2. Delete the project's own `/hora-setup`
+
+Delete `kit/skills/hora-setup/` from the hora repository, then run the install step again. **A project copy takes the place of the shipped skill, so the shipped `/hora-setup` never runs while the copy exists.** `resolve` does not stop on it. It prints a warning that names the path.
+
+`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on that run. A project with no such directory has nothing to do here.
+
+### 3. Ignore `.hora/stack/`
+
+Add this line to `.gitignore`:
+
+```gitignore
+.hora/stack/
+```
+
+`resolved.json` is rebuilt on every run, and it is written through a temporary file beside it, so the directory is what to ignore. **hora-core never edits `.gitignore`.**
+
+A project with its own init script may end it with `hora-core resolve`, so that a failed check shows at install time instead of at the first skill. This is optional, because every skill runs `resolve` anyway, and it belongs only where the installed hora-core has the command. `hora-core help` lists the commands it has.
+
+### 4. Keep or drop `hora.stack.json`
+
+The file is optional now. **Without it, every installed origin counts as selected, the layout is `multi-repo`, and the default protocol is the backend origin's.** Each origin has a default protocol of its own, which the origin package declares, and the stack takes the one of the backend.
+
+Three things need the file. A project that installs more than one backend origin must keep it, because `resolve` stops with `More than one backend origin is installed` and asks for the one to use. A project that selects fewer origins than it has installed must keep it too. So must a project whose backend's default protocol is not one every frontend consumes, because without the file `resolve` stops with `<protocol> is not consumed by <origin>, a frontend`, and the file lets it name a `defaultProtocol` they all consume.
+
+A file you keep must hold all six keys: `schemaVersion`, `topology`, `backend`, `frontends`, `defaultProtocol` and `layout`. `resolve` stops on a missing key, on a name that is not an installed origin, and on a `defaultProtocol` the backend does not serve or a frontend does not consume. It checks protocols only for origins a package declares, so an origin that only a row of `docs/stack/` names is never stopped on them. [`stack-formats.md`](./stack-formats.md) has every field.
+
+### 5. Leave `docs/stack/` as the project's own overrides
+
+`docs/stack/` stays the project's own document, and the origin packages now carry the handbook it used to hold. Two things in it still win over a package. **A page under `docs/stack/` replaces the package's page at the same path, file by file**, and the `Role` and `Boilerplate` cells of a row in its `README.md` replace the declared role and template repository.
+
+A row for an origin no package declares still makes an origin, so a project that keeps only `docs/stack/` still passes the start check. Delete the pages that repeat what the package says, if you want the package's wording to apply, and keep the ones where the project differs.
+
+### 6. Install the protocol pack when you list installers by hand
+
+A project whose `hora:init` script lists the installers one by one must add `hora-skills-protocols install` once `@openreachtech/hora-skills-protocols` is installed. An origin package lists the pack as a peer, so npm installs it at the top of `node_modules` whether or not the script mentions it.
+
+Until the line is added, `resolve` stops with `@openreachtech/hora-skills-protocols is installed but not equipped`, and the message names the installer to add. A script that finds the packages by name, with a loop over `node_modules/@openreachtech/hora-skills-*`, needs no change.
+
+### 7. Raise the add-ons' ranges
+
+An add-on whose `horaKit` range ends below 1.0.0, such as `>=0.10.0 <1.0.0`, must be raised to a release of that add-on that accepts 1.0.0. **The add-on's installer checks the range against the installed hora-core and installs nothing when it is outside.**
+
+A skills package that carries a `kit/hora-package.json` is checked by `resolve` instead, and `resolve` stops with `requires hora-core <range>, and this is 1.0.0`. Its range is read as comparators, such as `>=1.0.0 <2.0.0`, and a caret range is a range it cannot read.
+
+---
+
+## Check the result
+
+Run this at the root of the hora repository:
+
+```sh
+npx --no hora-core resolve
+```
+
+It exits with zero and prints `Wrote .hora/stack/resolved.json`, or `.hora/stack/resolved.json is up to date` on a second run. Any other exit prints the reasons, and the previous file stays in place.
+
+---
+
+## Where to go next
+
+| Question | Destination |
+|---|---|
+| what `hora.stack.json` and `kit/hora-package.json` hold | [`stack-formats.md`](./stack-formats.md) |
+| how an add-on declares the Hora Kit it is built for | [`addons.md`](./addons.md) |
+| what `/hora-setup` does | [`commands.md`](./commands.md) |

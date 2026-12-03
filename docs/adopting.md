@@ -140,7 +140,7 @@ npm install
 
 **Move them, or clone them fresh — do not symlink.** A symlinked repository breaks the working-directory rule that every per-repository command depends on, and the failures are indirect: a command runs, reads the wrong config, and reports something plausible.
 
-**Nothing is done to their `.git`.** The `rm -rf .git && git init` you may read about in `/hora-setup`'s skill, as the project's boilerplate ships it, belongs to a *fresh clone of a boilerplate*, so that hundreds of somebody else's commits never land on a product repository's `main`. **A repository that already existed skips that entirely** — the kit is adopted onto it, never over it.
+**Nothing is done to their `.git`.** `/hora-setup` fetches a template as a tagged tree and runs `git init` on it, so that hundreds of somebody else's commits never land on a product repository's `main`. **A repository that already existed skips that entirely.** The kit is adopted onto it, never over it.
 
 ---
 
@@ -286,7 +286,7 @@ Two stages earn their keep more here than anywhere else:
 
 | | |
 |---|---|
-| **`Directory` written** | `/hora-setup` looks there, **and never clones.** A stated directory declares the repository already exists — if it is not there, it stops and asks rather than creating something over the name |
+| **`Directory` written** | `/hora-setup` looks there, **and never fetches.** A stated directory declares the repository already exists, and if it is not there, it stops and asks rather than creating something over the name |
 | **`Repository` still matters** | `target`'s value comes from **this column**, not from `Directory`. It is a permanent classification recorded in `.hora/tasks/`; a directory is a place on one person's disk. Rename the folder later and nothing in `.hora/` moves |
 | **Omit the column** for a row that follows the default name | a project mixing both is perfectly normal |
 
@@ -358,7 +358,7 @@ It works out that repositories are declared but not all set up, and runs `/hora-
 
 | Step | What happens to an adopted row |
 |---|---|
-| finding the newest tag, cloning, discarding `.git` | **skipped entirely** |
+| finding the newest tag, fetching the tree, `git init` | **skipped entirely** |
 | **registering the directory in the exclusion lists** | **`.gitignore` and `eslint.config.js` both get an entry** (below) |
 | `package.json` name/description | filled in **only if still a placeholder** |
 | the environment values the origin document lists | filled in **only where one is still empty** |
@@ -476,7 +476,7 @@ The workflows under `.github/workflows/` follow the repository's visibility: a p
        evidence shown
      - existing assets: keep it, plus the Authority line
 5. /hora
-     - setup skips cloning, registers the directories in both exclusion lists,
+     - setup skips fetching, registers the directories in both exclusion lists,
        fills in only what is still a placeholder
      - plan asks about whatever is undecided. An all-as-built version plans
        as one adoption sweep
