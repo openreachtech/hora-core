@@ -10,6 +10,29 @@ function fileReader (files) {
   return filePath => files[filePath] ?? null
 }
 
+/**
+ * List the directories under a path, as the working directory would.
+ *
+ * @param {Record<string, string>} files - Content by relative path.
+ * @returns {(directoryPath: string) => Array<string> | null} Lister.
+ */
+function directoryLister (files) {
+  return directoryPath => {
+    const prefix = directoryPath === '.'
+      ? ''
+      : `${directoryPath}/`
+    const names = Object.keys(files)
+      .filter(it => it.startsWith(prefix) && it.slice(prefix.length)
+        .includes('/'))
+      .map(it => it.slice(prefix.length)
+        .split('/')[0])
+
+    return names.length === 0
+      ? null
+      : [...new Set(names)]
+  }
+}
+
 describe('PackageTestScript', () => {
   describe('#inspect()', () => {
     describe('when the limits reach jest', () => {
@@ -88,12 +111,53 @@ describe('PackageTestScript', () => {
           scripts: {},
           files: {},
         },
+        {
+          title: 'a workspace script that runs vitest',
+          scripts: { test: 'npm run -w core unit' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }) },
+        },
+        {
+          title: 'a named workspace beside -ws',
+          scripts: { test: 'npm run -ws -w docs unit' },
+          workspaces: ['packages/*'],
+          files: {
+            'packages/core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }),
+            'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { unit: 'vitest run' } }),
+          },
+        },
+        {
+          title: 'a workspace a negated pattern leaves out',
+          scripts: { test: 'npm run unit -ws' },
+          workspaces: ['packages/*', '!packages/legacy'],
+          files: {
+            'packages/app/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }),
+            'packages/legacy/package.json': JSON.stringify({ scripts: { unit: 'jest' } }),
+          },
+        },
+        {
+          title: 'a parent directory, whose grandchild runs jest',
+          scripts: { test: 'npm run -w packages unit' },
+          workspaces: ['packages/*', 'packages/team/*'],
+          files: {
+            'packages/docs/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }),
+            'packages/team/core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }),
+          },
+        },
+        {
+          title: 'the root left out by the last --include-workspace-root',
+          scripts: { test: 'npm run unit -ws --include-workspace-root=true --include-workspace-root=false', unit: 'jest' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }) },
+        },
       ]
 
-      test.each(cases)('should report neither jest nor a blocker: $title', ({ scripts, files }) => {
+      test.each(cases)('should report neither jest nor a blocker: $title', ({ scripts, workspaces = [], files }) => {
         const received = PackageTestScript.create({
           scripts,
+          workspaces,
           readFile: fileReader(files),
+          listDirectory: directoryLister(files),
         })
           .inspect()
 
@@ -269,12 +333,166 @@ describe('PackageTestScript', () => {
           files: {},
           expected: 'npm run unit',
         },
+        {
+          title: 'a workspace script named with -w',
+          scripts: { test: 'npm run -w core unit' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace core',
+        },
+        {
+          title: 'a workspace named by its path with --workspace=',
+          scripts: { test: 'npm run --workspace=packages/core unit' },
+          workspaces: ['packages/*'],
+          files: { 'packages/core/package.json': JSON.stringify({ name: '@acme/core', scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace packages/core',
+        },
+        {
+          title: 'a workspace named by its package name with --workspace',
+          scripts: { test: 'npm run unit --workspace @acme/core' },
+          workspaces: ['packages/*'],
+          files: { 'packages/core/package.json': JSON.stringify({ name: '@acme/core', scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace packages/core',
+        },
+        {
+          title: 'workspaces selected by their parent directory',
+          scripts: { test: 'npm run -w packages unit' },
+          workspaces: ['packages/*'],
+          files: { 'packages/core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace packages/core',
+        },
+        {
+          title: 'every workspace with --workspaces',
+          scripts: { test: 'npm run --workspaces unit' },
+          workspaces: ['packages/*'],
+          files: {
+            'packages/app/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }),
+            'packages/core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }),
+          },
+          expected: 'npm run unit in the workspace packages/core',
+        },
+        {
+          title: 'every workspace with -ws',
+          scripts: { test: 'npm run unit -ws' },
+          workspaces: { packages: ['core'] },
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace core',
+        },
+        {
+          title: 'a workspace flag before run',
+          scripts: { test: 'npm -w core run unit' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace core',
+        },
+        {
+          title: 'npm test of a workspace',
+          scripts: { test: 'npm test -w core' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { test: 'jest' } }) },
+          expected: 'npm run test in the workspace core',
+        },
+        {
+          title: 'a workspace script reaching jest through its own shell file',
+          scripts: { test: 'npm run -w core unit' },
+          workspaces: ['core'],
+          files: {
+            'core/package.json': JSON.stringify({ scripts: { unit: './test.sh' } }),
+            'core/test.sh': '#!/bin/sh\nexec jest "$@"\n',
+          },
+          expected: 'npm run unit in the workspace core',
+        },
+        {
+          title: 'a root script passed -w after --',
+          scripts: { test: 'npm run unit -- -w 2', unit: 'jest' },
+          files: {},
+          expected: 'npm run unit',
+        },
+        {
+          title: 'a workspace named by its directory when it has no name',
+          scripts: { test: 'npm test -w core' },
+          workspaces: ['packages/*'],
+          files: { 'packages/core/package.json': JSON.stringify({ scripts: { test: 'jest' } }) },
+          expected: 'npm run test in the workspace packages/core',
+        },
+        {
+          title: 'the workspace root included with =true',
+          scripts: { test: 'npm -ws --include-workspace-root=true run unit', unit: 'jest' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }) },
+          expected: 'npm run unit',
+        },
+        {
+          title: 'jest in pretest',
+          scripts: { test: 'true', pretest: 'jest' },
+          files: {},
+          expected: 'the pretest script',
+        },
+        {
+          title: 'jest in posttest',
+          scripts: { test: 'vitest run', posttest: 'jest' },
+          files: {},
+          expected: 'the posttest script',
+        },
+        {
+          title: 'jest in the pre script of another npm script',
+          scripts: { test: 'npm run unit', unit: 'vitest run', preunit: 'jest' },
+          files: {},
+          expected: 'npm run preunit',
+        },
+        {
+          title: 'jest in the post script of a workspace run',
+          scripts: { test: 'npm test -w core' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { test: 'true', posttest: 'jest' } }) },
+          expected: 'npm run posttest in the workspace core',
+        },
+        {
+          title: 'a sibling workspace run from a workspace script',
+          scripts: { test: 'npm run -w a unit' },
+          workspaces: ['packages/*'],
+          files: {
+            'packages/a/package.json': JSON.stringify({ scripts: { unit: 'npm test -w ../b' } }),
+            'packages/b/package.json': JSON.stringify({ scripts: { test: 'jest' } }),
+          },
+          expected: 'npm run unit in the workspace packages/a',
+        },
+        {
+          title: 'a flag taking a value before the subcommand',
+          scripts: { test: 'npm --loglevel warn -w core run unit' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace core',
+        },
+        {
+          title: 'the script name after --',
+          scripts: { test: 'npm run -w core -- unit' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace core',
+        },
+        {
+          title: 'a nested workspace matched by **',
+          scripts: { test: 'npm run unit -ws' },
+          workspaces: ['packages/**'],
+          files: { 'packages/team/core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }) },
+          expected: 'npm run unit in the workspace packages/team/core',
+        },
+        {
+          title: 'a workspace pattern it cannot read',
+          scripts: { test: 'npm run unit -ws' },
+          workspaces: ['packages/@(a|b)'],
+          files: {},
+          expected: 'packages/@(a|b)',
+        },
       ]
 
-      test.each(cases)('should name the blocker: $title', ({ scripts, files, expected }) => {
+      test.each(cases)('should name the blocker: $title', ({ scripts, workspaces = [], files, expected }) => {
         const received = PackageTestScript.create({
           scripts,
+          workspaces,
           readFile: fileReader(files),
+          listDirectory: directoryLister(files),
         })
           .inspect()
 

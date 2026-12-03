@@ -16,6 +16,7 @@ import {
   tmpdir,
 } from 'node:os'
 import {
+  dirname,
   join,
 } from 'node:path'
 import {
@@ -53,21 +54,26 @@ function readIfPresent (filePath) {
  *     outputPath: string
  *   }
  *   args: Array<string>
+ *   cwd?: string
+ *   environment?: Record<string, string>
  * }} params - Parameters.
  * @returns {{ status: number, output: string }} Result.
  */
 function runScript ({
   sandbox,
   args,
+  cwd = sandbox.rootPath,
+  environment = {},
 }) {
   const result = spawnSync(process.execPath, [scriptPath, ...args], {
     encoding: 'utf8',
-    cwd: sandbox.rootPath,
+    cwd,
     env: {
       ...process.env,
       PATH: `${sandbox.binPath}:${process.env.PATH}`,
       TMPDIR: sandbox.rootPath,
       NODE_OPTIONS: '--experimental-vm-modules',
+      ...environment,
     },
   })
 
@@ -98,7 +104,7 @@ describe('run-heavy.mjs', () => {
     )
     writeFileSync(
       join(sandbox.binPath, 'npm'),
-      '#!/bin/sh\necho "npm-argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\n',
+      '#!/bin/sh\nif [ "$1 $2" = "config get" ]; then\n  read_flag () { echo "$ARGS" | sed -n "s/.*--$1=\\([^ ]*\\).*/\\1/p"; }\n  ARGS="$*"\n  [ -n "$npm_config_workspace" ] || [ "$npm_config_workspaces" = true ] && exit 1\n  [ -n "$(read_flag userconfig)" ] && cat "$(read_flag userconfig)" && exit\n  if [ -n "$(read_flag prefix)" ]; then cd "$(read_flag prefix)"; elif [ -f ../../package.json ]; then exit 1; fi\n  cat configured-node-options 2>/dev/null | grep . || echo "$npm_config_node_options" | grep . || echo null; exit\nfi\necho "npm-argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\n',
       { mode: 0o755 }
     )
   })
@@ -251,11 +257,20 @@ describe('run-heavy.mjs', () => {
         },
         expected: './test.sh',
       },
+      {
+        title: 'jest reached through a workspace script',
+        files: {
+          'package.json': JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'npm run -w packages/core unit' } }),
+          'packages/core/package.json': JSON.stringify({ name: '@acme/core', scripts: { unit: 'jest' } }),
+        },
+        expected: 'npm run unit in the workspace packages/core',
+      },
     ]
 
     test.each(cases)('should refuse $title as lacked-environment and start nothing', ({ files, expected }) => {
       Object.entries(files)
         .forEach(([name, content]) => {
+          mkdirSync(dirname(join(sandbox.rootPath, name)), { recursive: true })
           writeFileSync(join(sandbox.rootPath, name), content)
         })
 
@@ -305,6 +320,110 @@ describe('run-heavy.mjs', () => {
         .toBe(0)
       expect(output)
         .toMatch(/^npm-argv: test$/mu)
+    })
+  })
+
+  describe('when npm test names a workspace', () => {
+    const cases = [
+      {
+        command: ['npm', 'test', '-w', 'core'],
+        directory: 'packages/docs',
+        coreTest: 'jest --maxWorkers=2',
+        status: 78,
+        expected: /^lacked-environment: in the workspace packages\/core, the test script passes --maxWorkers/u,
+      },
+      {
+        command: ['npm', 'test', '-w', 'core'],
+        directory: '.',
+        coreTest: 'jest --maxWorkers=2',
+        status: 78,
+        expected: /^lacked-environment: in the workspace packages\/core, the test script passes --maxWorkers/u,
+      },
+      {
+        command: ['npm', '-w', 'core', 'test'],
+        directory: '.',
+        coreTest: 'jest',
+        status: 0,
+        expected: /^npm-argv: -w core test -- --maxWorkers=\d+ --workerIdleMemoryLimit=384MB$/mu,
+      },
+      {
+        command: ['npm', '-w', 'core', 'test'],
+        directory: '.',
+        coreTest: 'jest',
+        environment: { npm_config_node_options: '--trace-warnings' },
+        status: 78,
+        expected: /^lacked-environment: npm config sets node-options/u,
+      },
+      {
+        command: ['npm', '-w', 'core', 'test'],
+        directory: '.',
+        coreTest: 'jest',
+        configuredNodeOptions: '--trace-warnings',
+        status: 78,
+        expected: /^lacked-environment: npm config sets node-options/u,
+      },
+      {
+        command: ['npm', '-w', 'core', 'test'],
+        directory: 'packages/docs',
+        coreTest: 'jest',
+        configuredNodeOptions: '--max-old-space-size=7680',
+        status: 78,
+        expected: /^lacked-environment: npm config sets node-options/u,
+      },
+      {
+        command: ['npm', '--userconfig=ci-config', '-w', 'core', 'test'],
+        directory: '.',
+        coreTest: 'jest',
+        userConfig: '--trace-warnings',
+        status: 78,
+        expected: /^lacked-environment: npm config sets node-options/u,
+      },
+      {
+        command: ['npm', 'test', '--workspaces'],
+        directory: 'packages/docs',
+        coreTest: 'jest --maxWorkers=2',
+        environment: { npm_config_workspace: 'core' },
+        status: 78,
+        expected: /^lacked-environment: in the workspace packages\/core, the test script passes --maxWorkers/u,
+      },
+      {
+        command: ['npm', 'test', '--workspaces'],
+        directory: 'packages/docs',
+        coreTest: 'jest',
+        environment: { npm_config_workspace: 'core' },
+        status: 0,
+        expected: /^npm-argv: test --workspaces -- --maxWorkers=\d+ --workerIdleMemoryLimit=384MB$/mu,
+      },
+      {
+        command: ['npm', '-w', 'core', 'test'],
+        directory: 'packages/docs',
+        coreTest: 'jest',
+        workspaces: ['packages/@(core|docs)'],
+        status: 78,
+        expected: /^lacked-environment: the workspaces field holds packages\/@\(core\|docs\)/u,
+      },
+    ]
+
+    test.each(cases)('should inspect the test script of the workspace: $command from $directory', ({ command, directory, coreTest, environment, configuredNodeOptions = '', userConfig = '', workspaces = ['packages/*'], status, expected }) => {
+      mkdirSync(join(sandbox.rootPath, 'packages/core'), { recursive: true })
+      mkdirSync(join(sandbox.rootPath, 'packages/docs'), { recursive: true })
+      writeFileSync(join(sandbox.rootPath, 'packages/docs/package.json'), JSON.stringify({ name: 'docs', scripts: { test: 'true' } }))
+      writeFileSync(join(sandbox.rootPath, 'package.json'), JSON.stringify({ workspaces, scripts: { test: 'vitest run' } }))
+      writeFileSync(join(sandbox.rootPath, 'packages/core/package.json'), JSON.stringify({ name: 'core', scripts: { test: coreTest } }))
+      writeFileSync(join(sandbox.rootPath, 'configured-node-options'), configuredNodeOptions)
+      writeFileSync(join(sandbox.rootPath, 'ci-config'), userConfig)
+
+      const received = runScript({
+        sandbox,
+        args: ['--output', sandbox.outputPath, '--worker-memory', '768', '--', ...command],
+        cwd: join(sandbox.rootPath, directory),
+        environment,
+      })
+
+      expect(received.status)
+        .toBe(status)
+      expect(received.output)
+        .toMatch(expected)
     })
   })
 
