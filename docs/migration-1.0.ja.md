@@ -30,7 +30,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 `kit/hora-package.json` を持つ skills パッケージは、代わりに `resolve` が確認し、`requires hora-core <range>, and this is 1.0.0` で止まります。その範囲は `>=1.0.0 <2.0.0` のような比較子として読まれ、キャレット範囲は読めない範囲になります。
 
-同じ編集で、各 origin パッケージを、`kit/hora-package.json` で自分の origin を宣言するリリースに上げます。`@openreachtech/hora-skills-ort-renchan` は `0.7.0` 以降、`@openreachtech/hora-skills-ort-furo` は `0.10.0` 以降です。**それより古いリリースは origin を宣言しないので、origin は `docs/stack/README.md` の行からしか作られず、template も既定のプロトコルも持ちません。** すると `/hora-setup` はその行を既存のリポジトリを採り入れる行として扱い、`/hora-spec-backend` はプロトコルが無いところで止まります。
+同じ編集で、各 origin パッケージを、`kit/hora-package.json` で自分の origin を宣言するリリースに上げます。`@openreachtech/hora-skills-ort-renchan` は `0.7.0` 以降、`@openreachtech/hora-skills-ort-furo` は `0.10.0` 以降です。**それより古いリリースは origin を宣言しないので、origin は `docs/stack/README.md` の行からしか作られず、template も既定のプロトコルも持ちません。** すると `/hora-setup` はその行を既存のリポジトリを採り入れる行として扱い、`hora.stack.json` が無ければ `/hora-spec-backend` はプロトコルが無いところで止まります。
 
 ### 3. パッケージを上げて、インストーラーをもう一度走らせる
 
