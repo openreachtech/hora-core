@@ -98,9 +98,14 @@ describe('release tag command', () => {
         .toMatch(/1\. `origin\/release\/<version>`[^\n]*ancestor of `origin\/main`[^\n]*exits 2[^\n]*`Release <version>` marker is on `origin\/main`/u)
     })
 
-    test('should take the opening marker on origin/main as the tip of a gone branch, skipping merges', () => {
+    test('should take the opening marker on origin/main as the tip of a gone branch, matching the subject exactly', () => {
       expect(commits)
-        .toContain('tip=$(git log origin/main --no-merges --format=%H --grep=\'^Release <version>$\' | tail -n 1)')
+        .toContain('tip=$(git log origin/main --no-merges --format=\'%H %s\' | awk -v s=\'Release <version>\' \'substr($0, 42) == s { m = $1 } END { print m }\')')
+    })
+
+    test('should fail condition 1 when the marker changes a file', () => {
+      expect(commits)
+        .toContain('test -z "$(git diff-tree --no-commit-id --name-only -r "$tip")"')
     })
 
     test('should pass a row only when its remote branch is merged or gone', () => {
