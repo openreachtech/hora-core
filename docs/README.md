@@ -19,6 +19,7 @@ How Hora works — the method this package carries. Every document here is a pai
 | [`hotfix.md`](./hotfix.md) | **the emergency route.** What `/hora-hotfix` gives up, its six gates, and how the debt comes back as ordinary work |
 | [`parallel.md`](./parallel.md) | **the parallel route.** What `/hora-fast` builds first, why each feature gets a worktree, what it gives up, and how to switch back |
 | [`addons.md`](./addons.md) | **extending the skills.** What an add-on carries, when it takes effect, the sections it may change, and how several combine |
+| [`stack-formats.md`](./stack-formats.md) | **declaring the technology.** What `kit/hora-package.json` and `hora.stack.json` hold, the peer rules, the layout values and the protocol IDs, with JSON Schemas beside it |
 | [`writing-style.md`](./writing-style.md) | **how the skills are written.** The three rules the files under `kit/` are held to, and what is never compressed |
 | [`document-style.md`](./document-style.md) | **how these documents are written.** What bold is for, one claim per sentence, the Japanese as its own document, and the structural conventions |
 
