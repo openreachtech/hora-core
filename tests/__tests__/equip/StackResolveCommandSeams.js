@@ -7,6 +7,7 @@ import EquipRecordDirectory from '../../../lib/equip/EquipRecordDirectory.js'
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
 import OriginResolver from '../../../lib/equip/OriginResolver.js'
 import ResolvedStack from '../../../lib/equip/ResolvedStack.js'
+import ShadowedSkillInspector from '../../../lib/equip/ShadowedSkillInspector.js'
 import SkillResolver from '../../../lib/equip/SkillResolver.js'
 import StackFile from '../../../lib/equip/StackFile.js'
 import StackResolveCommand from '../../../lib/equip/StackResolveCommand.js'
@@ -110,6 +111,19 @@ describe('StackResolveCommand', () => {
 
         expect(received)
           .toBe(ResolvedStack) // same reference
+      })
+    })
+  })
+})
+
+describe('StackResolveCommand', () => {
+  describe('.get:ShadowedSkillInspectorCtor', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = StackResolveCommand.ShadowedSkillInspectorCtor
+
+        expect(received)
+          .toBe(ShadowedSkillInspector) // same reference
       })
     })
   })
