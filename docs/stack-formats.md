@@ -1,4 +1,4 @@
-<!-- 日本語版: [stack-formats.ja.md](./stack-formats.ja.md) — 片方を直したら、同じコミットでもう片方も直してください -->
+<!-- 日本語版: [stack-formats.ja.md](./stack-formats.ja.md)。片方を直したら、同じコミットでもう片方も直してください -->
 
 # Stack formats
 
