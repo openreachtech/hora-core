@@ -109,16 +109,62 @@ export default class ShellScript {
   }
 
   /**
-   * Collect the variable assignments that earlier commands left in the shell.
+   * Collect the variable assignments that earlier commands left in the environment of later programs.
    *
-   * @param {Array<{ words: Array<string> }>} commands - Commands before the one inspected.
-   * @returns {Array<string>} Assignments, oldest first.
+   * @param {{
+   *   commands: Array<{ words: Array<string> }>
+   *   exportedNames: Array<string>
+   * }} params - Commands before the one inspected, and the variables already exported.
+   * @returns {Array<string>} Assignments, oldest first, without those to a variable never exported.
    */
-  static collectAssignments (commands) {
-    return commands
-      .filter(it => it.words[0] === 'export' || it.words.every(word => ASSIGNMENT_PATTERN.test(word)))
-      .flatMap(it => it.words)
-      .filter(it => ASSIGNMENT_PATTERN.test(it))
+  static collectAssignments ({
+    commands,
+    exportedNames,
+  }) {
+    return commands.reduce((collected, { words }) => this.addAssignments({
+      collected,
+      words,
+    }), {
+      assignments: [],
+      exportedNames,
+    })
+      .assignments
+  }
+
+  /**
+   * Add the assignments of one command that reach later programs, and the names it exports.
+   *
+   * @param {{
+   *   collected: { assignments: Array<string>, exportedNames: Array<string> }
+   *   words: Array<string>
+   * }} params - Parameters.
+   * @returns {{ assignments: Array<string>, exportedNames: Array<string> }} Collected so far.
+   */
+  static addAssignments ({
+    collected,
+    words,
+  }) {
+    const nameOf = word => word.split('=')[0]
+
+    if (words[0] === 'export') {
+      return {
+        assignments: [...collected.assignments, ...words.filter(it => ASSIGNMENT_PATTERN.test(it))],
+        exportedNames: [
+          ...collected.exportedNames,
+          ...words.slice(1)
+            .map(it => nameOf(it)),
+        ],
+      }
+    }
+
+    const reachesPrograms = words.every(it => ASSIGNMENT_PATTERN.test(it))
+      ? words.filter(it => collected.exportedNames.includes(nameOf(it)))
+      : []
+
+    return {
+      assignments: [...collected.assignments, ...reachesPrograms],
+      exportedNames: collected.exportedNames,
+    }
   }
 
   /**

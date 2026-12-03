@@ -82,6 +82,9 @@ export default class PackageLocator {
   /**
    * Find the package npm runs in from the working directory, and the workspace root above it, as npm 11 does.
    *
+   * @param {{
+   *   crossesWorkspaces?: boolean
+   * }} [params] - Parameters, false for `--no-workspaces`, which keeps npm from looking above the package.
    * @returns {{
    *   rootPath: string
    *   directory: string
@@ -89,7 +92,9 @@ export default class PackageLocator {
    *   unreadablePattern: string | null
    * }} Root, the package and working directories relative to it, and a root pattern that left the answer unknown.
    */
-  locate () {
+  locate ({
+    crossesWorkspaces = true,
+  } = {}) {
     const ancestors = this.listAncestors()
     const localIndex = ancestors.findIndex(it => this.exists(join(it, 'package.json'))
       || this.exists(join(it, 'node_modules')))
@@ -108,8 +113,10 @@ export default class PackageLocator {
       rootPath: it,
       packagePath: localPath,
     })
-    const holderPath = ancestors.slice(localIndex + 1)
-      .find(it => holdingOf(it) !== null)
+    const holderPath = crossesWorkspaces
+      ? ancestors.slice(localIndex + 1)
+        .find(it => holdingOf(it) !== null)
+      : null
     const unreadablePattern = holderPath
       ? holdingOf(holderPath).unreadablePattern
       : null

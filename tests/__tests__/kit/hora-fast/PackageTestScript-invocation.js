@@ -283,6 +283,47 @@ describe('PackageTestScript', () => {
           expected: { runsJest: true, blocker: expect.stringContaining('npm run unit in the workspace packages/core') },
         },
         {
+          title: 'a nested npm under -C, whose workspace root holds a pattern it cannot expand',
+          command: 'npm -C packages/docs test',
+          scripts: { test: 'true' },
+          files: {
+            'package.json': JSON.stringify({ workspaces: ['packages/@(core|docs)'] }),
+            'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'npm run unit', unit: 'jest' } }),
+          },
+          expected: { runsJest: true, blocker: expect.stringContaining('packages/@(core|docs)') },
+        },
+        {
+          title: '-C with no nested npm, whose workspace root holds a pattern it cannot expand',
+          command: 'npm -C packages/docs test',
+          scripts: { test: 'true' },
+          files: {
+            'package.json': JSON.stringify({ workspaces: ['packages/@(core|docs)'] }),
+            'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'jest' } }),
+          },
+          expected: { runsJest: true, blocker: null },
+        },
+        {
+          title: 'a shell assignment without export before a nested npm',
+          command: 'npm test',
+          scripts: { test: 'npm_config_ignore_scripts=true; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
+        },
+        {
+          title: 'an exported shell assignment before a nested npm',
+          command: 'npm test',
+          scripts: { test: 'export npm_config_ignore_scripts=true; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: false, blocker: null },
+        },
+        {
+          title: 'a shell assignment without export to a variable npm exports',
+          command: 'npm test --ignore-scripts',
+          scripts: { test: 'npm_config_ignore_scripts=false; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
+        },
+        {
           title: '--prefix from the parent folder, with a filter relative to that folder',
           command: 'npm --prefix app -w app/packages test',
           rootPath: '/work',

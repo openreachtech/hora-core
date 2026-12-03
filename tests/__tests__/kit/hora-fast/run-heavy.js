@@ -395,6 +395,14 @@ describe('run-heavy.mjs', () => {
         expected: /^npm-argv: test --workspaces -- --maxWorkers=\d+ --workerIdleMemoryLimit=384MB$/mu,
       },
       {
+        command: ['npm', 'test', '--no-workspaces'],
+        directory: 'packages/docs',
+        coreTest: 'jest',
+        workspaces: ['packages/@(core|docs)'],
+        status: 0,
+        expected: /^npm-argv: test --no-workspaces$/mu,
+      },
+      {
         command: ['npm', '-w', 'core', 'test'],
         directory: 'packages/docs',
         coreTest: 'jest',

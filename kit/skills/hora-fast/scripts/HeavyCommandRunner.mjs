@@ -205,7 +205,7 @@ export default class HeavyCommandRunner {
         unreadablePattern: null,
       }
       : PackageLocator.createOnFileSystem({ cwd: process.cwd() })
-        .locate()
+        .locate({ crossesWorkspaces: !NpmRunArguments.disablesWorkspaces(this.command) })
 
     if (unreadablePattern !== null && npmRun?.scriptName === 'test') {
       return {

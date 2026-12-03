@@ -198,7 +198,7 @@ export default class NpmRunArguments {
   }
 
   /**
-   * Build the environment npm hands its scripts, which exports `ignore-scripts` and nothing of the workspace flags.
+   * Build the environment npm hands its scripts, which exports `ignore-scripts` when set and nothing of the workspace flags.
    *
    * @param {{
    *   environment: Record<string, string | undefined>
@@ -210,14 +210,37 @@ export default class NpmRunArguments {
     environment,
     ignoresScripts,
   }) {
-    const exported = ignoresScripts
-      ? 'true'
-      : ''
-
-    return {
-      ...environment,
-      npm_config_ignore_scripts: exported,
+    if (ignoresScripts) {
+      return {
+        ...environment,
+        npm_config_ignore_scripts: 'true',
+      }
     }
+
+    return Object.hasOwn(environment, 'npm_config_ignore_scripts')
+      ? {
+        ...environment,
+        npm_config_ignore_scripts: '',
+      }
+      : environment
+  }
+
+  /**
+   * Check whether the command line turns workspaces off, which keeps npm from looking above the package.
+   *
+   * @param {Array<string>} words - Command words, from `npm` on.
+   * @returns {boolean} true when it does.
+   */
+  static disablesWorkspaces (words) {
+    const options = this.readTokens(words.slice(1))
+      .filter(it => 'option' in it)
+      .map(it => it.option)
+
+    return !this.readLastFlag({
+      options,
+      key: 'workspaces',
+      fallback: true,
+    })
   }
 
   /**
