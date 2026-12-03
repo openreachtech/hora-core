@@ -27,10 +27,10 @@ describe('StackFile', () => {
     fs.rmSync(rootPath, { recursive: true, force: true })
   })
 
-  describe('#read()', () => {
+  describe('#readStack()', () => {
     test('should return nothing and no problem without the file', () => {
       const received = StackFile.create({ workingDirectoryPath: rootPath })
-        .read()
+        .readStack()
 
       expect(received)
         .toEqual({ hash: null, problems: [] })
@@ -40,7 +40,7 @@ describe('StackFile', () => {
       writeStack({ text: JSON.stringify(valid) })
 
       const received = StackFile.create({ workingDirectoryPath: rootPath })
-        .read()
+        .readStack()
 
       expect(received)
         .toEqual({ hash: valid, problems: [] })
@@ -64,7 +64,7 @@ describe('StackFile', () => {
       writeStack({ text: input.text })
 
       const received = StackFile.create({ workingDirectoryPath: rootPath })
-        .read()
+        .readStack()
 
       expect(received)
         .toEqual({ hash: null, problems: expected })

@@ -24,7 +24,7 @@ describe('VersionRange', () => {
     })
   })
 
-  describe('#includes()', () => {
+  describe('#includesVersion()', () => {
     const cases = [
       { input: { text: '>=1.0.0 <2.0.0', version: '1.0.0' }, expected: true },
       { input: { text: '>=1.0.0 <2.0.0', version: '1.9.12' }, expected: true },
@@ -44,7 +44,7 @@ describe('VersionRange', () => {
     test.each(cases)('text: $input.text, version: $input.version', ({ input, expected }) => {
       const range = VersionRange.create({ text: input.text })
 
-      const received = range.includes({ version: input.version })
+      const received = range.includesVersion({ version: input.version })
 
       expect(received)
         .toBe(expected)

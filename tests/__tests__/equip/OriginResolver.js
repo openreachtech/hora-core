@@ -1,13 +1,13 @@
 import fs from 'node:fs'
 
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
-import ResolvedOrigins from '../../../lib/equip/ResolvedOrigins.js'
+import OriginResolver from '../../../lib/equip/OriginResolver.js'
 
 import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
 
-describe('ResolvedOrigins', () => {
+describe('OriginResolver', () => {
   const fixture = ResolveProjectFixture.create()
-  const buildOrigins = ({ catalogRows = [] } = {}) => ResolvedOrigins.create({
+  const buildOrigins = ({ catalogRows = [] } = {}) => OriginResolver.create({
     workingDirectoryPath: fixture.rootPath,
     installedPackages: InstalledPackage.collectAll({ workingDirectoryPath: fixture.rootPath }),
     catalogRows,
@@ -56,10 +56,10 @@ describe('ResolvedOrigins', () => {
     })
   })
 
-  describe('#build()', () => {
+  describe('#buildOrigins()', () => {
     test('should sort the origins by name and mark them as declared', () => {
       const received = buildOrigins()
-        .build()
+        .buildOrigins()
         .map(it => ({ name: it.name, from: it.from }))
 
       expect(received)
@@ -88,7 +88,7 @@ describe('ResolvedOrigins', () => {
       const received = buildOrigins({
         catalogRows: [{ name: 'acme-web', cells: { Origin: 'acme-web', ...input } }],
       })
-        .build()
+        .buildOrigins()
         .find(it => it.name === 'acme-web')
 
       expect(received)
@@ -99,7 +99,7 @@ describe('ResolvedOrigins', () => {
       const received = buildOrigins({
         catalogRows: [{ name: 'acme-web', cells: { Origin: 'acme-web', Boilerplate: 'other/web-boilerplate' } }],
       })
-        .build()
+        .buildOrigins()
         .find(it => it.name === 'acme-web')
 
       expect(received.template)
@@ -117,7 +117,7 @@ describe('ResolvedOrigins', () => {
       const received = buildOrigins({
         catalogRows: [{ name: 'acme-web', cells: { Origin: 'acme-web', ...input } }],
       })
-        .build()
+        .buildOrigins()
         .find(it => it.name === 'acme-web')
 
       expect(received.template)
@@ -128,7 +128,7 @@ describe('ResolvedOrigins', () => {
       const received = buildOrigins({
         catalogRows: [{ name: 'acme-batch', cells: { Origin: 'acme-batch', Role: 'backend' } }],
       })
-        .build()
+        .buildOrigins()
         .find(it => it.name === 'acme-batch')
 
       expect(received)
@@ -151,7 +151,7 @@ describe('ResolvedOrigins', () => {
       fixture.writeText({ relativePath: 'docs/stack/origins/acme-api.md', text: '# acme-api\n' })
 
       const received = buildOrigins()
-        .build()
+        .buildOrigins()
         .find(it => it.name === 'acme-api')
 
       expect(received.pages)

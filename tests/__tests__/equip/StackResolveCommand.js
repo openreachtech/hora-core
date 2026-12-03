@@ -6,7 +6,7 @@ import StackResolvedFile from '../../../lib/equip/StackResolvedFile.js'
 import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
 
 describe('StackResolveCommand', () => {
-  describe('#run()', () => {
+  describe('#resolveStack()', () => {
     const fixture = ResolveProjectFixture.create()
     const resolvedRelativePath = '.hora/stack/resolved.json'
 
@@ -21,7 +21,7 @@ describe('StackResolveCommand', () => {
       },
       horaCoreVersion: '0.19.0',
     })
-      .run()
+      .resolveStack()
 
     const readResolved = () => JSON.parse(
       fixture.readText({ relativePath: resolvedRelativePath })

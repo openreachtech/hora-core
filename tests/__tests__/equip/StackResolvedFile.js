@@ -42,11 +42,11 @@ describe('StackResolvedFile', () => {
     })
   })
 
-  describe('#write()', () => {
+  describe('#writeResolved()', () => {
     test('should create the file and the directories above it', () => {
       const file = StackResolvedFile.create({ workingDirectoryPath: rootPath })
 
-      const received = file.write({ resolvedDocument: { key: 1 } })
+      const received = file.writeResolved({ resolvedDocument: { key: 1 } })
 
       expect(received)
         .toEqual({ isWritten: true })
@@ -61,7 +61,7 @@ describe('StackResolvedFile', () => {
       fs.writeFileSync(filePath, 'previous\n')
 
       const received = StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .write({ resolvedDocument: { key: 2 } })
+        .writeResolved({ resolvedDocument: { key: 2 } })
 
       expect(received)
         .toEqual({ isWritten: true })
@@ -72,10 +72,10 @@ describe('StackResolvedFile', () => {
     test('should not touch a file that already holds the document', () => {
       const file = StackResolvedFile.create({ workingDirectoryPath: rootPath })
 
-      file.write({ resolvedDocument: { key: 3 } })
+      file.writeResolved({ resolvedDocument: { key: 3 } })
 
       const renameSpy = jest.spyOn(fs, 'renameSync')
-      const received = file.write({ resolvedDocument: { key: 3 } })
+      const received = file.writeResolved({ resolvedDocument: { key: 3 } })
 
       expect(received)
         .toEqual({ isWritten: false })
@@ -88,7 +88,7 @@ describe('StackResolvedFile', () => {
       fs.symlinkSync(outsidePath, path.join(rootPath, '.hora'))
 
       expect(() => StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .write({ resolvedDocument: { key: 4 } }))
+        .writeResolved({ resolvedDocument: { key: 4 } }))
         .toThrow('is reached through a symbolic link')
       expect(fs.readdirSync(outsidePath))
         .toEqual([])
@@ -102,7 +102,7 @@ describe('StackResolvedFile', () => {
       fs.symlinkSync(targetPath, filePath)
 
       expect(() => StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .write({ resolvedDocument: { key: 5 } }))
+        .writeResolved({ resolvedDocument: { key: 5 } }))
         .toThrow('is reached through a symbolic link')
       expect(fs.readFileSync(targetPath, 'utf8'))
         .toBe('outside\n')
@@ -117,7 +117,7 @@ describe('StackResolvedFile', () => {
         })
 
       expect(() => StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .write({ resolvedDocument: { key: 6 } }))
+        .writeResolved({ resolvedDocument: { key: 6 } }))
         .toThrow('disk full')
       expect(fs.readFileSync(filePath, 'utf8'))
         .toBe('previous\n')

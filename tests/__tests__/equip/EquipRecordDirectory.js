@@ -2,9 +2,9 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
-import EquipRecords from '../../../lib/equip/EquipRecords.js'
+import EquipRecordDirectory from '../../../lib/equip/EquipRecordDirectory.js'
 
-describe('EquipRecords', () => {
+describe('EquipRecordDirectory', () => {
   const rootPath = fs.mkdtempSync(path.join(os.tmpdir(), 'hora-records-'))
 
   const writeRecord = ({ name, text }) => {
@@ -59,7 +59,7 @@ describe('EquipRecords', () => {
     test.each(cases)('name: $input.name, text: $input.text', ({ input, expected }) => {
       writeRecord(input)
 
-      const received = EquipRecords.create({ workingDirectoryPath: rootPath })
+      const received = EquipRecordDirectory.create({ workingDirectoryPath: rootPath })
         .isEquipped({ recordName: 'pack' })
 
       expect(received)
@@ -67,7 +67,7 @@ describe('EquipRecords', () => {
     })
 
     test('should be false without a .hora directory', () => {
-      const received = EquipRecords.create({ workingDirectoryPath: rootPath })
+      const received = EquipRecordDirectory.create({ workingDirectoryPath: rootPath })
         .isEquipped({ recordName: 'pack' })
 
       expect(received)
@@ -80,7 +80,7 @@ describe('EquipRecords', () => {
       writeRecord({ name: 'equip-core', text: JSON.stringify({ installations: { first: { entryNames: ['hora'] } } }) })
       writeRecord({ name: 'pack', text: JSON.stringify({ installations: { first: { skillNames: ['x', 'y'] }, second: { skillNames: ['z'] } } }) })
 
-      const received = EquipRecords.create({ workingDirectoryPath: rootPath })
+      const received = EquipRecordDirectory.create({ workingDirectoryPath: rootPath })
         .collectAllNames()
         .toSorted()
 

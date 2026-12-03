@@ -22,7 +22,7 @@ describe('JsonFile', () => {
     })
   })
 
-  describe('#load()', () => {
+  describe('#loadContent()', () => {
     const cases = [
       { input: { text: '{"key":1}' }, expected: { hash: { key: 1 }, isReadable: true } },
       { input: { text: 'null' }, expected: { hash: null, isReadable: true } },
@@ -36,7 +36,7 @@ describe('JsonFile', () => {
       fs.writeFileSync(filePath, input.text)
 
       const received = JsonFile.create({ filePath })
-        .load()
+        .loadContent()
 
       expect(received)
         .toEqual(expected)
@@ -45,7 +45,7 @@ describe('JsonFile', () => {
     test('should report an absent file as unreadable', () => {
       const file = JsonFile.create({ filePath: path.join(directoryPath, 'absent.json') })
 
-      const received = file.load()
+      const received = file.loadContent()
 
       expect(received)
         .toEqual({ hash: null, isReadable: false })

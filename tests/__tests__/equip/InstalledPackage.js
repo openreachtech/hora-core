@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
-import EquipRecords from '../../../lib/equip/EquipRecords.js'
+import EquipRecordDirectory from '../../../lib/equip/EquipRecordDirectory.js'
 
 import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
 
@@ -125,7 +125,7 @@ describe('InstalledPackage', () => {
 
       const received = findPackage({ directoryName: 'hora-sample-pack' })
         .collectEquipProblems({
-          equipRecords: EquipRecords.create({ workingDirectoryPath: fixture.rootPath }),
+          equipRecordDirectory: EquipRecordDirectory.create({ workingDirectoryPath: fixture.rootPath }),
         })
 
       expect(received)

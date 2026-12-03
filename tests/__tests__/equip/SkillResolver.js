@@ -1,27 +1,27 @@
 import fs from 'node:fs'
 
-import EquipRecords from '../../../lib/equip/EquipRecords.js'
+import EquipRecordDirectory from '../../../lib/equip/EquipRecordDirectory.js'
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
-import ResolvedOrigins from '../../../lib/equip/ResolvedOrigins.js'
-import ResolvedSkills from '../../../lib/equip/ResolvedSkills.js'
+import OriginResolver from '../../../lib/equip/OriginResolver.js'
+import SkillResolver from '../../../lib/equip/SkillResolver.js'
 
 import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
 
-describe('ResolvedSkills', () => {
+describe('SkillResolver', () => {
   const fixture = ResolveProjectFixture.create()
   const buildSkills = () => {
     const installedPackages = InstalledPackage.collectAll({ workingDirectoryPath: fixture.rootPath })
 
-    return ResolvedSkills.create({
+    return SkillResolver.create({
       workingDirectoryPath: fixture.rootPath,
       installedPackages,
-      equipRecords: EquipRecords.create({ workingDirectoryPath: fixture.rootPath }),
-      origins: ResolvedOrigins.create({
+      equipRecordDirectory: EquipRecordDirectory.create({ workingDirectoryPath: fixture.rootPath }),
+      origins: OriginResolver.create({
         workingDirectoryPath: fixture.rootPath,
         installedPackages,
         catalogRows: [],
       })
-        .build(),
+        .buildOrigins(),
     })
   }
 
@@ -34,10 +34,10 @@ describe('ResolvedSkills', () => {
     fixture.remove()
   })
 
-  describe('#build()', () => {
+  describe('#buildSkills()', () => {
     test('should be empty for a project without packages', () => {
       const received = buildSkills()
-        .build()
+        .buildSkills()
 
       expect(received)
         .toEqual({ anyRow: [], byOrigin: {} })
@@ -47,7 +47,7 @@ describe('ResolvedSkills', () => {
       fixture.installSampleProject()
 
       const received = buildSkills()
-        .build()
+        .buildSkills()
 
       expect(received)
         .toEqual({
@@ -66,7 +66,7 @@ describe('ResolvedSkills', () => {
       fixture.writeText({ relativePath: '.claude/skills/hoc-naming/SKILL.md', text: '# installed\n' })
 
       const received = buildSkills()
-        .build()
+        .buildSkills()
 
       expect(received.anyRow)
         .toEqual(['hoc-naming', 'hora', 'own-skill'])
@@ -90,7 +90,7 @@ describe('ResolvedSkills', () => {
       })
 
       const received = buildSkills()
-        .build()
+        .buildSkills()
 
       expect(received.byOrigin['acme-worker'])
         .toEqual(['sample-graphql', 'sample-worker'])

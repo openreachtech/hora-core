@@ -22,7 +22,7 @@ describe('StackResolveCommand stops', () => {
     },
     horaCoreVersion: '0.19.0',
   })
-    .run()
+    .resolveStack()
 
   beforeEach(() => {
     fs.rmSync(fixture.rootPath, { recursive: true, force: true })
