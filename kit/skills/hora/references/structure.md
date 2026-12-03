@@ -28,9 +28,9 @@
 | **which boilerplate fills a declared row, what gets filled in, and what to read once it arrived** | **the stack handbook** | the `origin` page in `origins[].pages` of `resolved.json` |
 | **the stack's structural facts**: its origins and their bounds, its middleware and defaults, its default protocol, what an API kind produces | **the stack handbook** | `.hora/stack/resolved.json` and the `origins[].pages` it names |
 
-**Never write a procedure, a convention or a pass/fail criterion into a hora skill when an equipped skill already holds it.** State the work and delegate it. A copy disagrees with the original the first time the package is updated, and nothing announces that it has.
+**Never write a procedure, a convention or a pass/fail criterion into a hora skill when an equipped skill already holds it.** State the work and delegate it. A copy disagrees with the original the first time the package is updated, and nothing announces it.
 
-**The same holds for the stack.** Never write a stack's answer (a boilerplate's name, a framework, a middleware, a default) into a hora file. The stack handbook is where those answers live, and `.hora/stack/resolved.json` is its contract: a page comes from `origins[].pages`, the default protocol from `stack.defaultProtocol`. A hora file states the kind of answer it needs, and a missing one (`null`) is a stop-and-ask, never a guess.
+**The same holds for the stack.** Never write a stack's answer (a boilerplate's name, a framework, a middleware, a default) into a hora file. The stack handbook holds those answers, and `.hora/stack/resolved.json` is its contract: a page comes from `origins[].pages`, the default protocol from `stack.defaultProtocol`. A hora file states the kind of answer it needs, and a missing one (`null`) is a stop-and-ask, never a guess.
 
 ### No hora file ever names one of those skills
 
@@ -46,7 +46,7 @@
 
 ### How the match is made
 
-**What sits under this repository's own `.claude/skills/` is what can be matched**, however it got there, and the ordinary `Skill` tool invokes it. A run entered through `/hora` stops before this when `resolved.json` lists no origin (`../SKILL.md`, "Whether hora can start at all"). A skill invoked directly matches whatever it finds.
+**What sits under this repository's own `.claude/skills/` is what can be matched**, however it got there, and the `Skill` tool invokes it. A run entered through `/hora` stops before this when `resolved.json` lists no origin (`../SKILL.md`, "Whether hora can start at all"). A skill invoked directly matches whatever it finds.
 
 ```
 1. The checkpoint, stage or acceptance step states the kind of work
@@ -64,9 +64,9 @@
 
 **Step 4's digest reaches a step that writes to a convention. A step whose skill *is* the criteria invokes that skill in full.** An agent writing code opens the skill the moment a question surfaces; a security audit or an acceptance review has no such moment, because the missing check is the one nobody thinks to ask about.
 
-**Steps 2 and 3 are the main session's, never an agent's.** An agent that picked its own would pick differently on a rerun, and the record keeps a run reproducible and a package rename visible in a diff.
+**Steps 2 and 3 are the main session's, never an agent's.** An agent picking its own picks differently on a rerun, and the record keeps a run reproducible and a rename visible in a diff.
 
-**Match against what a description says, never against what a name sounds like.** Two skills can differ by one word in the name and serve different surfaces.
+**Match against what a description says, never what a name sounds like.** Two skills can differ by one word in the name and serve different surfaces.
 
 **A list is the `skills.byOrigin` of each origin named, plus `skills.anyRow`.**
 
@@ -111,9 +111,9 @@ The nesting is Claude Code's requirement, not git's: a session cannot write outs
 
 ## [wing] How to find the origin catalog
 
-**Read `origins` in `.hora/stack/resolved.json`, and take each origin's boilerplate (`template`), `role` and how many rows of it a layout may declare** (its `catalogRow`'s `How many`, else one backend and one or more frontends). Its document is `origins[].pages.origin`.
+**Read the `origins` in `.hora/stack/resolved.json` that its `stack` selects, and take each one's boilerplate (`template`), `role` and how many rows of it a layout may declare** (its `catalogRow`'s `How many`, else one backend and any number of frontends). Its document is `origins[].pages.origin`.
 
-**The origins this finds are the catalog every other step reads.** A value it does not find is not an origin, and an empty `origins` is a stop-and-ask, never a guess.
+**They are the catalog every other step reads.** A value outside it is not an origin, so a spec row naming one stops `/hora-plan`, and an empty catalog is a stop-and-ask, never a guess.
 
 ---
 
