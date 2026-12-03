@@ -150,7 +150,7 @@ export default class ResolveProjectFixture {
   }
 
   /**
-   * Install a package into `node_modules`, and record it as equipped unless told otherwise.
+   * Install a package into `node_modules`, and equip it unless told otherwise.
    *
    * @param {{
    *   directoryName: string
@@ -248,7 +248,32 @@ export default class ResolveProjectFixture {
         entryNames: skillNames,
         version: recordVersion,
       })
+      this.placeSkills({ skillNames })
     }
+  }
+
+  /**
+   * Place the skills an installer copies into `.claude/skills/`.
+   *
+   * @param {{
+   *   skillNames: Array<string>
+   * }} params - Parameters.
+   * @returns {void}
+   */
+  placeSkills ({
+    skillNames,
+  }) {
+    skillNames.forEach(it => {
+      this.writeText({
+        relativePath: path.join(
+          '.claude',
+          'skills',
+          it,
+          'SKILL.md'
+        ),
+        text: `# ${it}\n`,
+      })
+    })
   }
 
   /**
