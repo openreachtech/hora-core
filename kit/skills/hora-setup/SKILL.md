@@ -112,7 +112,7 @@ eslint.config.js    `ignores` already covers '*-backend*/' and '*-frontend*/'
 
 **A directory named anything else matches neither, and both failures are silent.** An unexcluded implementation repository gets committed wholesale into the hora repository, and the root's eslint walks into a repository whose config is not its own. Add one entry per unmatched directory, to both files, and **report that you added it.** Write the entry exactly as declared, with no wildcard around it: the built-in patterns cover a family of generated names, and a declared directory is one literal name.
 
-**If `<that directory>` already exists, skip steps 1 to 4 for that row** and treat it as already fetched, however it got there. **A row with a `Directory` column always takes this path**, and so does a `template: null` row. `../hora/references/commits.md`'s branch rule still applies to it (fetch and branch from `origin/main` if `release/<version>` is missing, with the same empty marker once created). It is just not the fresh-`git init` case. This is not only for the idempotent re-run: a template may be private, so a non-interactive session's own fetch fails for lack of credentials until a human places the row beforehand, and the origin page says whether that applies. **Still run steps 5 onward for that row**, because each is its own idempotent check, not an all-or-nothing skip.
+**If `<that directory>` already exists, skip steps 1 to 4 for that row** and treat it as already fetched, however it got there. **It counts only when `git -C <dir> rev-parse --show-toplevel` prints the directory itself, as `pwd -P` there does, else stop and ask**, because a run that stopped before step 3 leaves a tree where `git -C <dir>` acts on the hora repository. **A row with a `Directory` column always takes this path**, and so does a `template: null` row. `../hora/references/commits.md`'s branch rule still applies to it (fetch and branch from `origin/main` if `release/<version>` is missing, with the same empty marker once created). It is just not the fresh-`git init` case. This is not only for the idempotent re-run: a template may be private, so a non-interactive session's own fetch fails for lack of credentials until a human places the row beforehand, and the origin page says whether that applies. **Still run steps 5 onward for that row**, because each is its own idempotent check, not an all-or-nothing skip.
 
 **A row is fetched as its tagged tree, never cloned**, so that hundreds of commits from somebody else's repo never land on a product repository's `main`. There is no `.git` to throw away: the repository starts from `git init`, and nothing that removes a `.git`, an operation Claude Code may refuse, is ever run.
 
@@ -228,7 +228,7 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 
 **Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A delegation that went unfilled records having gone unfilled, and a line left out is indistinguishable from a run in which nobody looked.
 
-**This is a copy, not a source.** It exists because `/hora-build` crosses many sessions. **On any disagreement, the tree wins**, and the record gets rewritten from it.
+**On any disagreement, the tree wins**, and the record gets rewritten from it.
 
 ---
 
