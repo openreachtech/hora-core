@@ -554,7 +554,7 @@ export default class PackageTestScript {
       place: directory === null
         ? ''
         : `in the workspace ${directory}, `,
-      hasTest: Object.hasOwn(owner.scripts, 'test'),
+      hasTest: Boolean(owner.scripts.test),
     }))
     const blocked = findings.find(it => it.blocker !== null)
     const otherRunner = findings.find(it => it.hasTest && !it.runsJest)

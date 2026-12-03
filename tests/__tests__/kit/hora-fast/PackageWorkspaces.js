@@ -137,6 +137,26 @@ describe('PackageWorkspaces', () => {
         selection: { workspaceNames: [], allWorkspaces: true },
         expected: ['packages/docs'],
       },
+      {
+        title: '** leaving out the root',
+        workspaces: ['**'],
+        files: {
+          'package.json': MANIFEST,
+          'packages/core/package.json': MANIFEST,
+        },
+        selection: { workspaceNames: [], allWorkspaces: true },
+        expected: ['packages/core'],
+      },
+      {
+        title: 'a slash-ended negation a later pattern without the slash leaves in place',
+        workspaces: ['packages/*', '!packages/core/', 'packages/core'],
+        files: {
+          'packages/core/package.json': MANIFEST,
+          'packages/docs/package.json': MANIFEST,
+        },
+        selection: { workspaceNames: [], allWorkspaces: true },
+        expected: ['packages/docs'],
+      },
     ]
 
     test.each(cases)('should select as npm does: $title', ({ workspaces, files, selection, expected }) => {

@@ -32,6 +32,10 @@ const MIXED_VALUES = new Map([
   ['color', ['always']],
 ])
 const OPTION_WORD_PATTERN = /^-{1,2}[^-]/u
+const NEGATED_WORDS = new Map([
+  ['true', 'false'],
+  ['false', 'true'],
+])
 const FALSE_WORDS = [
   'false',
   'null',
@@ -149,6 +153,37 @@ const VALUE_KEYS = [
   'workspace',
 ]
 
+/**
+ * Config keys typed String alone in npm 11.19.1, which nopt leaves an option-like next word to.
+ */
+const STRING_KEYS = [
+  'call',
+  'diff-dst-prefix',
+  'diff-src-prefix',
+  'editor',
+  'git',
+  'heading',
+  'init-author-email',
+  'init-author-name',
+  'init-license',
+  'init-type',
+  'init.author.email',
+  'init.author.name',
+  'init.license',
+  'message',
+  'pack-destination',
+  'preid',
+  'save-prefix',
+  'scope',
+  'searchexclude',
+  'searchopts',
+  'shell',
+  'tag',
+  'tag-version-prefix',
+  'user-agent',
+  'viewer',
+]
+
 export default class NpmRunArguments {
   /**
    * Constructor.
@@ -260,9 +295,12 @@ export default class NpmRunArguments {
         key: option.key,
         next: rest[0],
       })
-    const value = takesNext
+    const givenValue = takesNext
       ? rest[0]
       : option.value ?? this.defaultValue(option.key)
+    const value = option.isNegated
+      ? NEGATED_WORDS.get(givenValue) ?? givenValue
+      : givenValue
 
     return [
       {
@@ -291,7 +329,8 @@ export default class NpmRunArguments {
     next,
   }) {
     if (VALUE_KEYS.includes(key)) {
-      return !OPTION_WORD_PATTERN.test(next) && next !== '--'
+      return next !== '--'
+        && !(STRING_KEYS.includes(key) && OPTION_WORD_PATTERN.test(next))
     }
 
     return BOOLEAN_WORDS.includes(next)
@@ -299,10 +338,10 @@ export default class NpmRunArguments {
   }
 
   /**
-   * Read the key of an option word, and the value it carries after `=` or as a `--no-` prefix.
+   * Read the key of an option word, the value it carries after `=`, and whether `--no-` negates it.
    *
    * @param {string} word - Option word.
-   * @returns {{ key: string, value: string | null }} Option.
+   * @returns {{ key: string, value: string | null, isNegated: boolean }} Option.
    */
   static readOption (word) {
     const [flag, ...valueParts] = word.split('=')
@@ -311,23 +350,15 @@ export default class NpmRunArguments {
       ? valueParts.join('=')
       : null
 
-    if (!flag.startsWith('--')) {
-      return {
-        key: SHORTHAND_KEYS.get(name) ?? name,
-        value: inlineValue,
-      }
-    }
-
-    if (name.startsWith('no-') && inlineValue === null) {
-      return {
-        key: name.slice('no-'.length),
-        value: 'false',
-      }
-    }
+    const isNegated = flag.startsWith('--') && name.startsWith('no-')
+    const key = isNegated
+      ? name.slice('no-'.length)
+      : name
 
     return {
-      key: SHORTHAND_KEYS.get(name) ?? name,
+      key: SHORTHAND_KEYS.get(key) ?? key,
       value: inlineValue,
+      isNegated,
     }
   }
 

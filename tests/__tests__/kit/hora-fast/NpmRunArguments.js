@@ -61,12 +61,24 @@ describe('NpmRunArguments', () => {
           expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
-          command: 'npm --loglevel -w core run unit',
+          command: 'npm --tag -w core run unit',
           expected: { scriptName: 'unit', workspaceNames: ['core'], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
         {
           command: 'npm test --ignore-scripts',
           expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: true },
+        },
+        {
+          command: 'npm test --ignore-scripts --no-ignore-scripts=true',
+          expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
+        },
+        {
+          command: 'npm test --no-ignore-scripts false',
+          expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: true },
+        },
+        {
+          command: 'npm --no-color always test',
+          expected: { scriptName: 'test', workspaceNames: [], allWorkspaces: false, includesRoot: false, ignoresScripts: false },
         },
       ]
 
@@ -84,6 +96,7 @@ describe('NpmRunArguments', () => {
         { command: 'npm install jest' },
         { command: 'npm run' },
         { command: 'npm --loglevel run' },
+        { command: 'npm --loglevel -w core run unit' },
         { command: 'npx jest' },
       ]
 

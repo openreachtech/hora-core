@@ -39,6 +39,7 @@ function createRoot ({
 const WORKSPACE_FILES = {
   'packages/core/package.json': JSON.stringify({ name: 'core', scripts: { test: 'jest' } }),
   'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'vitest run' } }),
+  'packages/empty/package.json': JSON.stringify({ name: 'empty', scripts: { test: '' } }),
 }
 
 describe('PackageTestScript', () => {
@@ -58,7 +59,7 @@ describe('PackageTestScript', () => {
           scripts: { test: 'vitest run' },
         },
         {
-          command: 'npm run test -w core',
+          command: 'npm run test -w core -w empty',
           scripts: { test: 'jest -i' },
         },
       ]

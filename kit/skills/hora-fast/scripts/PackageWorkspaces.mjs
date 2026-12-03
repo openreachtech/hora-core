@@ -140,7 +140,7 @@ export default class PackageWorkspaces {
         .includes('node_modules'))
       .filter(directory => !negations.some(pattern => this.constructor.matchesPath({
         path: directory,
-        pattern,
+        pattern: pattern.replace(/\/+$/u, ''),
       })))
 
     return [...new Set(directories)]
@@ -182,7 +182,6 @@ export default class PackageWorkspaces {
         const bangCount = declared.match(NEGATION_PATTERN)?.[0].length ?? 0
         const pattern = declared.slice(bangCount)
           .replace(/^\.?\/+/u, '')
-          .replace(/\/+$/u, '')
 
         return bangCount % 2 === 1
           ? {
@@ -210,11 +209,16 @@ export default class PackageWorkspaces {
    */
   expandPattern (pattern) {
     return this.constructor.expandBraces(pattern)
-      .flatMap(alternative => this.expandSegments({
-        directory: '.',
-        segments: alternative.split('/')
-          .filter(it => it !== '' && it !== '.'),
-      }))
+      .flatMap(alternative => {
+        const segments = alternative.split('/')
+          .filter(it => it !== '' && it !== '.')
+
+        return this.expandSegments({
+          directory: '.',
+          segments,
+        })
+          .filter(it => it !== '.' || segments.length === 0)
+      })
   }
 
   /**
