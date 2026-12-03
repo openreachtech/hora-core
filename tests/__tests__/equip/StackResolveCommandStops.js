@@ -193,6 +193,38 @@ describe('StackResolveCommand', () => {
       })
     })
 
+    describe('with a skill removed after its installer ran', () => {
+      test('should name the install command and keep the previous file', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.installPackage({
+          directoryName: 'hora-skills-sample-extra',
+          skillNames: ['sample-extra'],
+        })
+        fs.rmSync(
+          fixture.buildPath({ relativePath: '.claude/skills/sample-extra' }),
+          { recursive: true }
+        )
+        fixture.writeText({
+          relativePath: resolvedRelativePath,
+          text: 'previous\n',
+        })
+
+        const resolve = () => runResolve({ fixture })
+
+        expect(resolve)
+          .toThrow('@openreachtech/hora-skills-sample-extra is recorded as equipped, but .claude/skills/sample-extra is missing. Run `hora-skills-sample-extra install` again.')
+
+        const text = fixture.readText({ relativePath: resolvedRelativePath })
+
+        fixture.remove()
+
+        expect(text)
+          .toBe('previous\n')
+      })
+    })
+
     describe('with origins that cannot make one stack', () => {
       const cases = [
         {
