@@ -6,9 +6,10 @@ import {
 } from 'node:path'
 
 const NEGATION_PATTERN = /^!+/u
-const WILDCARD_PATTERN = /[*?]/u
+const WILDCARD_PATTERN = /[*?[]/u
 const BRACE_LIST_PATTERN = /\{(?<alternatives>[^{}]*,[^{}]*)\}/u
-const UNREADABLE_PATTERN = /[[\]\\]|[?*+@!]\(|\{[^{}]*\.\.[^{}]*\}/u
+const UNREADABLE_PATTERN = /\\|[?*+@!]\(|\{[^{}]*\.\.[^{}]*\}/u
+const SEGMENT_PART_PATTERN = /\[[^\]]+\]|\*+|\?|[^[*?]+|\[/gu
 
 export default class PackageWorkspaces {
   /**
@@ -16,16 +17,19 @@ export default class PackageWorkspaces {
    *
    * @param {{
    *   workspaces: Array<string> | { packages?: Array<string> }
+   *   rootPath?: string
    *   readFile: (filePath: string) => string | null
-   *   listDirectory: (directoryPath: string) => Array<string> | null
+   *   listDirectory: (directoryPath: string, options: { includesLinks: boolean }) => Array<string> | null
    * }} params - Parameters.
    */
   constructor ({
     workspaces,
+    rootPath = '/',
     readFile,
     listDirectory,
   }) {
     this.workspaces = workspaces
+    this.rootPath = rootPath
     this.readFile = readFile
     this.listDirectory = listDirectory
   }
@@ -35,18 +39,21 @@ export default class PackageWorkspaces {
    *
    * @param {{
    *   workspaces: Array<string> | { packages?: Array<string> }
+   *   rootPath?: string
    *   readFile: (filePath: string) => string | null
-   *   listDirectory: (directoryPath: string) => Array<string> | null
+   *   listDirectory: (directoryPath: string, options: { includesLinks: boolean }) => Array<string> | null
    * }} params - Parameters.
    * @returns {PackageWorkspaces} Instance of this class.
    */
   static create ({
     workspaces,
+    rootPath,
     readFile,
     listDirectory,
   }) {
     return new this({
       workspaces,
+      rootPath,
       readFile,
       listDirectory,
     })
@@ -79,6 +86,7 @@ export default class PackageWorkspaces {
       workspace,
       filter,
       relativeFrom,
+      rootPath: this.rootPath,
     })))
   }
 
@@ -89,6 +97,7 @@ export default class PackageWorkspaces {
    *   workspace: { directory: string, name: string }
    *   filter: string
    *   relativeFrom: string
+   *   rootPath: string
    * }} params - Parameters.
    * @returns {boolean} true when it does.
    */
@@ -96,9 +105,10 @@ export default class PackageWorkspaces {
     workspace,
     filter,
     relativeFrom,
+    rootPath,
   }) {
-    const fromPath = posix.join('/', relativeFrom)
-    const workspacePath = posix.join('/', workspace.directory)
+    const fromPath = posix.join(rootPath, relativeFrom)
+    const workspacePath = posix.join(rootPath, workspace.directory)
     const filterPath = posix.resolve(fromPath, filter)
     const pathPrefix = filter.startsWith('./')
       ? './'
@@ -109,7 +119,7 @@ export default class PackageWorkspaces {
       || filterPath === workspacePath
       || this.matchesPath({
         path: relativePath,
-        pattern: `${posix.relative('/', filterPath)}/*`,
+        pattern: `${posix.relative(rootPath, filterPath)}/*`,
       })
       || this.matchesPath({
         path: relativePath,
@@ -151,7 +161,7 @@ export default class PackageWorkspaces {
       .filter(({ manifest }) => manifest !== null)
       .map(({ directory, manifest }) => ({
         directory,
-        name: manifest.name || this.constructor.nameFromFolder(directory),
+        name: manifest.name || this.constructor.nameFromFolder(posix.join(this.rootPath, directory)),
         scripts: manifest.scripts ?? {},
       }))
   }
@@ -190,15 +200,47 @@ export default class PackageWorkspaces {
           }
           : {
             patterns: [...patterns, pattern],
-            negations: negations.filter(it => !this.constructor.matchesPath({
-              path: pattern,
-              pattern: it,
-            })),
+            negations: this.constructor.cancelNegations({
+              negations,
+              pattern,
+            }),
           }
       }, {
         patterns: [],
         negations: [],
       })
+  }
+
+  /**
+   * Drop the negations a later pattern matches, sparing the one after each drop as npm's splice loop does.
+   *
+   * @param {{
+   *   negations: Array<string>
+   *   pattern: string
+   * }} params - Parameters.
+   * @returns {Array<string>} Negations kept.
+   */
+  static cancelNegations ({
+    negations,
+    pattern,
+  }) {
+    return negations.reduce(({ kept, isSpared }, negation) => {
+      const isCanceled = !isSpared && this.matchesPath({
+        path: pattern,
+        pattern: negation,
+      })
+
+      return {
+        kept: isCanceled
+          ? kept
+          : [...kept, negation],
+        isSpared: isCanceled,
+      }
+    }, {
+      kept: [],
+      isSpared: false,
+    })
+      .kept
   }
 
   /**
@@ -241,17 +283,30 @@ export default class PackageWorkspaces {
     const [segment, ...rest] = segments
 
     if (segment === '**') {
+      const directories = this.listChildren({
+        directory,
+        includesLinks: false,
+      })
+        .filter(it => !it.startsWith('.') && it !== 'node_modules')
+      const links = this.listChildren({
+        directory,
+        includesLinks: true,
+      })
+        .filter(it => !it.startsWith('.') && !directories.includes(it))
+
       return [
         ...this.expandSegments({
           directory,
           segments: rest,
         }),
-        ...this.listChildren(directory)
-          .filter(it => !it.startsWith('.') && it !== 'node_modules')
-          .flatMap(it => this.expandSegments({
-            directory: join(directory, it),
-            segments,
-          })),
+        ...directories.flatMap(it => this.expandSegments({
+          directory: join(directory, it),
+          segments,
+        })),
+        ...links.flatMap(it => this.expandSegments({
+          directory: join(directory, it),
+          segments: rest,
+        })),
       ]
     }
 
@@ -262,7 +317,10 @@ export default class PackageWorkspaces {
       })
     }
 
-    return this.listChildren(directory)
+    return this.listChildren({
+      directory,
+      includesLinks: true,
+    })
       .filter(name => this.constructor.matchesSegment({
         name,
         segment,
@@ -276,11 +334,17 @@ export default class PackageWorkspaces {
   /**
    * List the subdirectory names of a directory, none when it cannot be read.
    *
-   * @param {string} directory - Directory, relative to the package.
+   * @param {{
+   *   directory: string
+   *   includesLinks: boolean
+   * }} params - Parameters.
    * @returns {Array<string>} Names.
    */
-  listChildren (directory) {
-    return this.listDirectory(directory) ?? []
+  listChildren ({
+    directory,
+    includesLinks,
+  }) {
+    return this.listDirectory(directory, { includesLinks }) ?? []
   }
 
   /**
@@ -426,10 +490,34 @@ export default class PackageWorkspaces {
    * @returns {RegExp} Pattern.
    */
   static toSegmentPattern (segment) {
-    const escaped = segment.replace(/[.+^${}()|[\]\\]/gu, '\\$&')
-      .replace(/\*+/gu, '[^/]*')
-      .replace(/\?/gu, '[^/]')
+    const source = [...segment.matchAll(SEGMENT_PART_PATTERN)]
+      .map(([part]) => this.toPatternSource(part))
+      .join('')
 
-    return new RegExp(`^${escaped}$`, 'u')
+    return new RegExp(`^${source}$`, 'u')
+  }
+
+  /**
+   * Turn one part of a pattern segment into regular expression source.
+   *
+   * @param {string} part - A character class, a wildcard, or literal text.
+   * @returns {string} Source.
+   */
+  static toPatternSource (part) {
+    if (part.startsWith('[') && part.length > 1) {
+      return `[${part.slice(1, -1)
+        .replace(/^!/u, '^')
+        .replace(/\\/gu, '\\\\')}]`
+    }
+
+    if (part.startsWith('*')) {
+      return '[^/]*'
+    }
+
+    if (part === '?') {
+      return '[^/]'
+    }
+
+    return part.replace(/[.+^${}()|[\]\\]/gu, '\\$&')
   }
 }

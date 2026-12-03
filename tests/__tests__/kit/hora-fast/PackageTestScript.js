@@ -481,9 +481,9 @@ describe('PackageTestScript', () => {
         {
           title: 'a workspace pattern it cannot read',
           scripts: { test: 'npm run unit -ws' },
-          workspaces: ['packages/[ab]*'],
+          workspaces: ['packages/@(a|b)'],
           files: {},
-          expected: 'packages/[ab]*',
+          expected: 'packages/@(a|b)',
         },
       ]
 

@@ -179,7 +179,7 @@ describe('PackageTestScript', () => {
       test('should name the pattern as the blocker', () => {
         const received = createRoot({
           scripts: { test: 'vitest run' },
-          workspaces: ['packages/[ab]*'],
+          workspaces: ['packages/@(a|b)'],
           files: {},
         })
           .inspectInvocation(['npm', 'test', '-ws'])
@@ -187,7 +187,7 @@ describe('PackageTestScript', () => {
         expect(received.runsJest)
           .toBe(true)
         expect(received.blocker)
-          .toContain('packages/[ab]*')
+          .toContain('packages/@(a|b)')
       })
     })
   })

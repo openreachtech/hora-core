@@ -6,17 +6,22 @@ import PackageWorkspaces from '../../../../kit/skills/hora-fast/scripts/PackageW
  * @param {{
  *   workspaces: Array<string> | { packages?: Array<string> }
  *   files: Record<string, string>
+ *   links?: Array<string>
+ *   rootPath?: string
  * }} params - Parameters.
  * @returns {PackageWorkspaces} Reader.
  */
 function createWorkspaces ({
   workspaces,
   files,
+  links = [],
+  rootPath,
 }) {
   return PackageWorkspaces.create({
     workspaces,
+    rootPath,
     readFile: filePath => files[filePath] ?? null,
-    listDirectory: directoryPath => {
+    listDirectory: (directoryPath, { includesLinks }) => {
       const prefix = directoryPath === '.'
         ? ''
         : `${directoryPath}/`
@@ -25,6 +30,7 @@ function createWorkspaces ({
           .includes('/'))
         .map(it => it.slice(prefix.length)
           .split('/')[0])
+        .filter(it => includesLinks || !links.includes(`${prefix}${it}`))
 
       return names.length === 0
         ? null
@@ -157,12 +163,69 @@ describe('PackageWorkspaces', () => {
         selection: { workspaceNames: [], allWorkspaces: true },
         expected: ['packages/docs'],
       },
+      {
+        title: 'character classes, one of them negated',
+        workspaces: ['packages/[c]*', 'packages/[!c]*'],
+        files: {
+          'packages/core/package.json': MANIFEST,
+          'packages/docs/package.json': MANIFEST,
+        },
+        selection: { workspaceNames: [], allWorkspaces: true },
+        expected: ['packages/core', 'packages/docs'],
+      },
+      {
+        title: 'a filter holding a character class',
+        workspaces: ['packages/core'],
+        files: { 'packages/core/package.json': MANIFEST },
+        selection: { workspaceNames: ['p[ae]ckages'], allWorkspaces: false },
+        expected: ['packages/core'],
+      },
+      {
+        title: 'a later pattern cancelling one negation, which spares the next negation from the check',
+        workspaces: ['packages/{core,docs}', '!packages/*', '!packages/core', 'packages/core'],
+        files: {
+          'packages/core/package.json': MANIFEST,
+          'packages/docs/package.json': MANIFEST,
+        },
+        selection: { workspaceNames: [], allWorkspaces: true },
+        expected: ['packages/docs'],
+      },
+      {
+        title: 'an absolute filter',
+        workspaces: ['packages/*'],
+        files: { 'packages/core/package.json': MANIFEST },
+        rootPath: '/work/app',
+        selection: { workspaceNames: ['/work/app/packages/core'], allWorkspaces: false },
+        expected: ['packages/core'],
+      },
+      {
+        title: 'the root with no name, selected by the name of its folder',
+        workspaces: ['.'],
+        files: { 'package.json': MANIFEST },
+        rootPath: '/work/sample',
+        selection: { workspaceNames: ['sample'], allWorkspaces: false },
+        expected: ['.'],
+      },
+      {
+        title: 'a symlinked directory, matched by * and by ** but not entered',
+        workspaces: ['packages/*', 'apps/**'],
+        files: {
+          'packages/linked/package.json': MANIFEST,
+          'apps/linked/package.json': MANIFEST,
+          'apps/linked/inner/package.json': MANIFEST,
+        },
+        links: ['packages/linked', 'apps/linked'],
+        selection: { workspaceNames: [], allWorkspaces: true },
+        expected: ['apps/linked', 'packages/linked'],
+      },
     ]
 
-    test.each(cases)('should select as npm does: $title', ({ workspaces, files, selection, expected }) => {
+    test.each(cases)('should select as npm does: $title', ({ workspaces, files, links, rootPath, selection, expected }) => {
       const received = createWorkspaces({
         workspaces,
         files,
+        links,
+        rootPath,
       })
         .select(selection)
         .map(it => it.directory)
@@ -175,9 +238,9 @@ describe('PackageWorkspaces', () => {
   describe('#findUnreadablePattern()', () => {
     const cases = [
       {
-        title: 'a character class',
-        workspaces: ['packages/*', 'packages/[ab]*'],
-        expected: 'packages/[ab]*',
+        title: 'an extglob with +',
+        workspaces: ['packages/*', 'packages/+(a|b)'],
+        expected: 'packages/+(a|b)',
       },
       {
         title: 'an extglob',
@@ -191,7 +254,7 @@ describe('PackageWorkspaces', () => {
       },
       {
         title: 'plain patterns only',
-        workspaces: ['packages/*', 'apps/{web,api}', 'tools/**', 'packages/@scope/*'],
+        workspaces: ['packages/*', 'apps/{web,api}', 'tools/**', 'packages/@scope/*', 'libs/[!x]*'],
         expected: null,
       },
     ]
