@@ -100,7 +100,7 @@ describe('release tag command', () => {
 
     test('should take the opening marker on origin/main as the tip of a gone branch, matching the subject exactly', () => {
       expect(commits)
-        .toContain('tip=$(git log origin/main --no-merges --format=\'%H %s\' | awk -v s=\'Release <version>\' \'substr($0, 42) == s { m = $1 } END { print m }\')')
+        .toContain('tip=$(git log origin/main --no-merges --format=\'%H %s\' | awk -v s=\'Release <version>\' \'{ h = $1; sub(/^[^ ]+ /, "") } $0 == s { m = h } END { print m }\')')
     })
 
     test('should fail condition 1 when the marker changes a file', () => {
