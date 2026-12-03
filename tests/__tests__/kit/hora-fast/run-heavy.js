@@ -104,7 +104,7 @@ describe('run-heavy.mjs', () => {
     )
     writeFileSync(
       join(sandbox.binPath, 'npm'),
-      '#!/bin/sh\nif [ "$1 $2" = "config get" ]; then cat configured-node-options 2>/dev/null | grep . || echo "$npm_config_node_options" | grep . || echo null; exit; fi\necho "npm-argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\n',
+      '#!/bin/sh\nif [ "$1 $2" = "config get" ]; then\n  read_flag () { echo "$ARGS" | sed -n "s/.*--$1=\\([^ ]*\\).*/\\1/p"; }\n  ARGS="$*"\n  [ -n "$(read_flag userconfig)" ] && cat "$(read_flag userconfig)" && exit\n  if [ -n "$(read_flag prefix)" ]; then cd "$(read_flag prefix)"; elif [ -f ../../package.json ]; then exit 1; fi\n  cat configured-node-options 2>/dev/null | grep . || echo "$npm_config_node_options" | grep . || echo null; exit\nfi\necho "npm-argv: $*"\necho "NODE_OPTIONS: $NODE_OPTIONS"\n',
       { mode: 0o755 }
     )
   })
@@ -363,6 +363,22 @@ describe('run-heavy.mjs', () => {
         expected: /^lacked-environment: npm config sets node-options/u,
       },
       {
+        command: ['npm', '-w', 'core', 'test'],
+        directory: 'packages/docs',
+        coreTest: 'jest',
+        configuredNodeOptions: '--max-old-space-size=7680',
+        status: 78,
+        expected: /^lacked-environment: npm config sets node-options/u,
+      },
+      {
+        command: ['npm', '--userconfig=ci-config', '-w', 'core', 'test'],
+        directory: '.',
+        coreTest: 'jest',
+        userConfig: '--trace-warnings',
+        status: 78,
+        expected: /^lacked-environment: npm config sets node-options/u,
+      },
+      {
         command: ['npm', 'test', '--workspaces'],
         directory: 'packages/docs',
         coreTest: 'jest --maxWorkers=2',
@@ -380,13 +396,14 @@ describe('run-heavy.mjs', () => {
       },
     ]
 
-    test.each(cases)('should inspect the test script of the workspace: $command from $directory', ({ command, directory, coreTest, environment, configuredNodeOptions = '', workspaces = ['packages/*'], status, expected }) => {
+    test.each(cases)('should inspect the test script of the workspace: $command from $directory', ({ command, directory, coreTest, environment, configuredNodeOptions = '', userConfig = '', workspaces = ['packages/*'], status, expected }) => {
       mkdirSync(join(sandbox.rootPath, 'packages/core'), { recursive: true })
       mkdirSync(join(sandbox.rootPath, 'packages/docs'), { recursive: true })
       writeFileSync(join(sandbox.rootPath, 'packages/docs/package.json'), JSON.stringify({ name: 'docs', scripts: { test: 'true' } }))
       writeFileSync(join(sandbox.rootPath, 'package.json'), JSON.stringify({ workspaces, scripts: { test: 'vitest run' } }))
       writeFileSync(join(sandbox.rootPath, 'packages/core/package.json'), JSON.stringify({ name: 'core', scripts: { test: coreTest } }))
       writeFileSync(join(sandbox.rootPath, 'configured-node-options'), configuredNodeOptions)
+      writeFileSync(join(sandbox.rootPath, 'ci-config'), userConfig)
 
       const received = runScript({
         sandbox,

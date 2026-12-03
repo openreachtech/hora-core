@@ -127,7 +127,10 @@ export default class NpmRunArguments {
     const flagOf = key => this.constructor.readLastFlag({
       options,
       key,
-      fallback: configured.has(key) && !FALSE_WORDS.includes(configured.get(key)),
+      fallback: this.constructor.readConfiguredFlag({
+        configured,
+        key,
+      }),
     })
 
     return {
@@ -162,6 +165,59 @@ export default class NpmRunArguments {
           .toLowerCase(),
         value,
       ]))
+  }
+
+  /**
+   * Read a boolean config value, false when it is absent.
+   *
+   * @param {{
+   *   configured: Map<string, string>
+   *   key: string
+   * }} params - Parameters.
+   * @returns {boolean} The value.
+   */
+  static readConfiguredFlag ({
+    configured,
+    key,
+  }) {
+    return configured.has(key)
+      && !FALSE_WORDS.includes(configured.get(key))
+  }
+
+  /**
+   * Check whether an environment makes npm skip pre and post scripts.
+   *
+   * @param {Record<string, string | undefined>} environment - Environment.
+   * @returns {boolean} true when it does.
+   */
+  static readsIgnoreScripts (environment) {
+    return this.readConfiguredFlag({
+      configured: this.readEnvironment(environment),
+      key: 'ignore-scripts',
+    })
+  }
+
+  /**
+   * Build the environment npm hands its scripts, which exports `ignore-scripts` and nothing of the workspace flags.
+   *
+   * @param {{
+   *   environment: Record<string, string | undefined>
+   *   ignoresScripts: boolean
+   * }} params - Parameters.
+   * @returns {Record<string, string | undefined>} Environment.
+   */
+  static exportEnvironment ({
+    environment,
+    ignoresScripts,
+  }) {
+    const exported = ignoresScripts
+      ? 'true'
+      : ''
+
+    return {
+      ...environment,
+      npm_config_ignore_scripts: exported,
+    }
   }
 
   /**

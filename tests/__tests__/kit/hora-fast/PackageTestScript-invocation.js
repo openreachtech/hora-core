@@ -307,6 +307,32 @@ describe('PackageTestScript', () => {
           .toEqual(expected)
       })
 
+      test('should refuse --node-options that keeps NODE_OPTIONS but sets a heap cap of its own', () => {
+        const received = createRoot({
+          scripts: { test: 'jest' },
+          files: {},
+        })
+          .inspectInvocation(['npm', ['--node-options=$', '{NODE_OPTIONS} --max-old-space-size=2048'].join(''), 'test'])
+
+        expect(received)
+          .toEqual({ runsJest: true, blocker: expect.stringContaining('node-options') })
+      })
+
+      test('should follow a workspace filter the environment passes down to a nested npm', () => {
+        const received = createRoot({
+          scripts: { test: 'true' },
+          workspaces: ['packages/*'],
+          files: {
+            'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'npm run unit', unit: 'true' } }),
+            'packages/core/package.json': JSON.stringify({ name: 'core', scripts: { unit: 'jest' } }),
+          },
+        })
+          .inspectInvocation(['npm', '-w', 'docs', 'test'], { environment: { npm_config_workspace: 'core' } })
+
+        expect(received)
+          .toEqual({ runsJest: true, blocker: expect.stringContaining('npm run unit in the workspace packages/core') })
+      })
+
       test('should leave --node-options that keeps NODE_OPTIONS', () => {
         const received = createRoot({
           scripts: { test: 'jest' },

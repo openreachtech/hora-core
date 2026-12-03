@@ -231,41 +231,48 @@ export default class HeavyCommandRunner {
       })
 
     const inspection = inspector.inspectInvocation(this.command, { environment: process.env })
-    const keepsHeapCap = !inspection.runsJest
+    const skipsConfig = !inspection.runsJest
       || inspection.blocker !== null
       || npmRun.nodeOptions !== null
-      || this.keepsConfiguredNodeOptions(npmRun.prefix)
 
-    return keepsHeapCap
+    return skipsConfig
       ? inspection
       : {
         runsJest: true,
-        blocker: NODE_OPTIONS_CONFIG_BLOCKER,
+        blocker: this.findConfiguredNodeOptionsBlocker(npmRun.prefix ?? rootPath),
       }
   }
 
   /**
-   * Ask npm for the node-options its npmrc files and environment set, and check that the heap cap survives it.
+   * Ask npm for the node-options its config files and environment set, and name what drops the heap cap.
    *
-   * @param {string | null} prefix - Prefix the command passes, or null.
-   * @returns {boolean} true when npm keeps NODE_OPTIONS with the heap cap.
+   * @param {string} prefix - Package npm reads its project config from.
+   * @returns {string | null} The blocker, or null when npm keeps the heap cap.
    */
-  keepsConfiguredNodeOptions (prefix) {
-    const nodeOptions = this.appendHeapOption()
-    const prefixArgs = prefix === null
-      ? []
-      : ['--prefix', prefix]
+  findConfiguredNodeOptionsBlocker (prefix) {
+    const configFileArgs = NpmRunArguments.readTokens(this.command.slice(1))
+      .filter(it => ['userconfig', 'globalconfig'].includes(it.option?.key))
+      .map(({ option }) => `--${option.key}=${option.value}`)
     const configured = this.constructor.readCommandOutput({
       command: 'npm',
-      args: ['config', 'get', 'node-options', ...prefixArgs],
+      args: ['config', 'get', 'node-options', `--prefix=${prefix}`, ...configFileArgs],
       env: {
         ...process.env,
-        NODE_OPTIONS: nodeOptions,
+        NODE_OPTIONS: this.appendHeapOption(),
       },
     })
 
-    return ['', 'null', 'undefined'].includes(configured)
-      || configured.includes(`--max-old-space-size=${this.workerMemoryMegabytes}`)
+    if (configured === null) {
+      return 'npm config get node-options failed, so run-heavy.mjs cannot tell whether npm keeps the heap cap'
+    }
+
+    const heapCaps = [...configured.matchAll(/--max[-_]old[-_]space[-_]size=(\d+)/gu)]
+    const keepsHeapCap = ['', 'null', 'undefined'].includes(configured)
+      || heapCaps.at(-1)?.[1] === String(this.workerMemoryMegabytes)
+
+    return keepsHeapCap
+      ? null
+      : NODE_OPTIONS_CONFIG_BLOCKER
   }
 
   /**
@@ -276,7 +283,7 @@ export default class HeavyCommandRunner {
    *   args: Array<string>
    *   env: Record<string, string | undefined>
    * }} params - Parameters.
-   * @returns {string} Trimmed output.
+   * @returns {string | null} Trimmed output, or null when the command fails.
    */
   static readCommandOutput ({
     command,
@@ -291,7 +298,7 @@ export default class HeavyCommandRunner {
       })
         .trim()
     } catch {
-      return ''
+      return null
     }
   }
 

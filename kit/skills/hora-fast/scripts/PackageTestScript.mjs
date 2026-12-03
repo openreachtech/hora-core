@@ -1,5 +1,4 @@
 import {
-  basename,
   isAbsolute,
   join,
   posix,
@@ -13,11 +12,6 @@ import PackageWorkspaces from './PackageWorkspaces.mjs'
 import ShellScript from './ShellScript.mjs'
 
 const JEST_MENTION_PATTERN = /\bjest\b/u
-const SHELL_PROGRAMS = [
-  'sh',
-  'bash',
-  'zsh',
-]
 const MAX_DEPTH = 3
 const NO_JEST = {
   runsJest: false,
@@ -113,24 +107,24 @@ export default class PackageTestScript {
    * A command that names jest in a way this class cannot follow counts as blocked.
    *
    * @param {{
-   *   ignoresScripts?: boolean
+   *   environment?: Record<string, string | undefined>
    * }} [params] - Parameters.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspect ({
-    ignoresScripts = false,
+    environment = {},
   } = {}) {
     const hooks = PackageManifest.create({ scripts: this.scripts })
       .listRunScripts({
         scriptName: 'test',
-        ignoresScripts,
+        ignoresScripts: NpmRunArguments.readsIgnoreScripts(environment),
       })
       .filter(it => it.name !== 'test')
     const reachedHook = hooks.find(it => this.constructor.reachesJest({
       text: it.text,
       owner: this,
       depth: 0,
-      ignoresScripts,
+      environment,
     }))
 
     if (reachedHook) {
@@ -144,7 +138,7 @@ export default class PackageTestScript {
     const result = this.inspectText({
       text,
       depth: 0,
-      ignoresScripts,
+      environment,
     })
     const isOpenEnded = result.runsJest
       && result.blocker === null
@@ -167,14 +161,14 @@ export default class PackageTestScript {
    * @param {{
    *   text: string
    *   depth: number
-   *   ignoresScripts?: boolean
+   *   environment?: Record<string, string | undefined>
    * }} params - Parameters.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectText ({
     text,
     depth,
-    ignoresScripts = false,
+    environment = {},
   }) {
     const commands = ShellScript.create({ text })
       .listCommands()
@@ -183,7 +177,7 @@ export default class PackageTestScript {
       isLast: index === commands.length - 1,
       earlierAssignments: ShellScript.collectAssignments(commands.slice(0, index)),
       depth,
-      ignoresScripts,
+      environment,
     }))
 
     return findings.find(it => it.blocker !== null)
@@ -199,7 +193,7 @@ export default class PackageTestScript {
    *   isLast: boolean
    *   earlierAssignments: Array<string>
    *   depth: number
-   *   ignoresScripts: boolean
+   *   environment: Record<string, string | undefined>
    * }} params - Parameters.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
@@ -208,7 +202,7 @@ export default class PackageTestScript {
     isLast,
     earlierAssignments,
     depth,
-    ignoresScripts,
+    environment,
   }) {
     const separated = ShellScript.separateProgram(command.words)
     const { words } = separated
@@ -233,7 +227,7 @@ export default class PackageTestScript {
         words,
         assignments,
         depth,
-        ignoresScripts,
+        environment,
       })
       : NO_JEST
     const mentionsJest = command.words.some(it => JEST_MENTION_PATTERN.test(it))
@@ -252,7 +246,7 @@ export default class PackageTestScript {
    *   words: Array<string>
    *   assignments: Array<string>
    *   depth: number
-   *   ignoresScripts: boolean
+   *   environment: Record<string, string | undefined>
    * }} params - Parameters.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
@@ -260,12 +254,12 @@ export default class PackageTestScript {
     words,
     assignments,
     depth,
-    ignoresScripts,
+    environment,
   }) {
     const reached = this.listIndirectTargets({
       words,
       assignments,
-      ignoresScripts,
+      environment,
     })
       .find(target => target.blocker || this.constructor.reachesJest({
         ...target,
@@ -290,7 +284,7 @@ export default class PackageTestScript {
    *   text: string | undefined | null
    *   owner: PackageTestScript
    *   depth: number
-   *   ignoresScripts: boolean
+   *   environment: Record<string, string | undefined>
    * }} params - Parameters.
    * @returns {boolean} true when it does.
    */
@@ -298,7 +292,7 @@ export default class PackageTestScript {
     text,
     owner,
     depth,
-    ignoresScripts,
+    environment,
   }) {
     if (typeof text !== 'string') {
       return false
@@ -307,7 +301,7 @@ export default class PackageTestScript {
     return owner.inspectText({
       text,
       depth: depth + 1,
-      ignoresScripts,
+      environment,
     })
       .runsJest
   }
@@ -318,22 +312,26 @@ export default class PackageTestScript {
    * @param {{
    *   words: Array<string>
    *   assignments?: Array<string>
-   *   ignoresScripts: boolean
-   * }} params - Parameters, with the shell assignments before the command and whether an outer npm passed down `--ignore-scripts`.
+   *   environment: Record<string, string | undefined>
+   * }} params - Parameters, with the shell assignments before the command and the environment it inherits.
    * @returns {Array<{
    *   through?: string
    *   text?: string | null
    *   owner?: PackageTestScript
-   *   ignoresScripts?: boolean
+   *   environment?: Record<string, string | undefined>
    *   blocker?: string
    * }>} Targets, where one holding a blocker stands for what cannot be read.
    */
   listIndirectTargets ({
     words,
     assignments = [],
-    ignoresScripts,
+    environment,
   }) {
-    const shellFile = this.constructor.findShellFile(words)
+    const shellFile = ShellScript.findShellFile(words)
+    const nestedEnvironment = {
+      ...environment,
+      ...ShellScript.toEnvironment(assignments),
+    }
 
     if (shellFile) {
       return [
@@ -341,20 +339,13 @@ export default class PackageTestScript {
           through: shellFile,
           text: this.readFile(join(this.directory, shellFile.replace(/^\.\//u, ''))),
           owner: this,
-          ignoresScripts,
+          environment: nestedEnvironment,
         },
       ]
     }
 
-    const inherited = ignoresScripts
-      ? [['npm_config_ignore_scripts', 'true']]
-      : []
-    const environment = Object.fromEntries([
-      ...inherited,
-      ...assignments.map(it => [it.slice(0, it.indexOf('=')), it.slice(it.indexOf('=') + 1)]),
-    ])
     const npmRun = NpmRunArguments.create({ words })
-      .parse({ environment })
+      .parse({ environment: nestedEnvironment })
 
     if (npmRun === null) {
       return []
@@ -373,7 +364,10 @@ export default class PackageTestScript {
           : `npm run ${name} in the workspace ${directory}`,
         text,
         owner,
-        ignoresScripts: npmRun.ignoresScripts,
+        environment: NpmRunArguments.exportEnvironment({
+          environment: nestedEnvironment,
+          ignoresScripts: npmRun.ignoresScripts,
+        }),
       })))
 
     return unreadablePattern === null
@@ -400,7 +394,10 @@ export default class PackageTestScript {
       return NO_JEST
     }
 
-    const result = this.inspectSelection(npmRun)
+    const result = this.inspectSelection({
+      npmRun,
+      environment,
+    })
 
     return result.runsJest && result.blocker === null && JestLaunch.replacesNodeOptions(npmRun.nodeOptions)
       ? {
@@ -414,15 +411,21 @@ export default class PackageTestScript {
    * Inspect the test script of each package an `npm test` selects.
    *
    * @param {{
-   *   workspaceNames: Array<string>
-   *   allWorkspaces: boolean
-   *   includesRoot: boolean
-   *   ignoresScripts: boolean
-   *   prefix: string | null
-   * }} npmRun - The run.
+   *   npmRun: {
+   *     workspaceNames: Array<string>
+   *     allWorkspaces: boolean
+   *     includesRoot: boolean
+   *     ignoresScripts: boolean
+   *     prefix: string | null
+   *   }
+   *   environment: Record<string, string | undefined>
+   * }} params - The run, and the environment npm starts in.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
-  inspectSelection (npmRun) {
+  inspectSelection ({
+    npmRun,
+    environment,
+  }) {
     const { packages, unreadablePattern } = this.selectPackages(npmRun)
 
     if (unreadablePattern !== null) {
@@ -433,7 +436,12 @@ export default class PackageTestScript {
     }
 
     const findings = packages.map(({ owner, directory }) => ({
-      ...owner.inspect({ ignoresScripts: npmRun.ignoresScripts }),
+      ...owner.inspect({
+        environment: NpmRunArguments.exportEnvironment({
+          environment,
+          ignoresScripts: npmRun.ignoresScripts,
+        }),
+      }),
       place: directory === null
         ? ''
         : `in the workspace ${directory}, `,
@@ -669,25 +677,5 @@ export default class PackageTestScript {
    */
   static describeUnreadablePattern (pattern) {
     return `the workspaces field holds ${pattern}, which run-heavy.mjs cannot expand, so it cannot tell which scripts npm runs`
-  }
-
-  /**
-   * Find the shell file a command runs.
-   *
-   * @param {Array<string>} words - Command words, program first.
-   * @returns {string | null} The file as the command names it, or null.
-   */
-  static findShellFile (words) {
-    if (SHELL_PROGRAMS.includes(basename(words[0]))) {
-      return words.slice(1)
-        .find(it => !it.startsWith('-'))
-        ?? null
-    }
-
-    if (words[0].startsWith('./') || words[0].endsWith('.sh')) {
-      return words[0]
-    }
-
-    return null
   }
 }

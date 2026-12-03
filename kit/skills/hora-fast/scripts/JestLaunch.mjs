@@ -139,14 +139,14 @@ export default class JestLaunch {
   }
 
   /**
-   * Check whether an npm `node-options` value replaces NODE_OPTIONS rather than keeping it.
+   * Check whether an npm `node-options` value replaces NODE_OPTIONS, or sets a heap cap over the one it keeps.
    *
    * @param {string | null} value - Value, null when unset.
-   * @returns {boolean} true when it replaces it.
+   * @returns {boolean} true when it does.
    */
   static replacesNodeOptions (value) {
     return value !== null
       && value !== ''
-      && !INHERITED_NODE_OPTIONS_PATTERN.test(value)
+      && (!INHERITED_NODE_OPTIONS_PATTERN.test(value) || HEAP_FLAG_PATTERN.test(value))
   }
 }

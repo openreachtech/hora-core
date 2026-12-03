@@ -2,6 +2,11 @@ import {
   basename,
 } from 'node:path'
 
+const SHELL_PROGRAMS = [
+  'sh',
+  'bash',
+  'zsh',
+]
 const ASSIGNMENT_PATTERN = /^[A-Za-z_]\w*=/u
 const WORD_PART = String.raw `[^\s'"\\;|&]|\\.|'[^']*'|"(?:[^"\\]|\\.)*"|(?<=[<>])&`
 const SHELL_TOKEN_PATTERN = new RegExp(String.raw `(?<separator>&&|\|\||[;|&\n])|(?<comment>#[^\n]*)|(?<word>(?!#)(?:${WORD_PART})+)|[ \t\r]+`, 'gu')
@@ -117,6 +122,19 @@ export default class ShellScript {
   }
 
   /**
+   * Read variable assignments as the environment they set.
+   *
+   * @param {Array<string>} assignments - Assignments, oldest first.
+   * @returns {Record<string, string>} Values by name, the last assignment winning.
+   */
+  static toEnvironment (assignments) {
+    return Object.fromEntries(assignments.map(it => [
+      it.slice(0, it.indexOf('=')),
+      it.slice(it.indexOf('=') + 1),
+    ]))
+  }
+
+  /**
    * Split a command into the assignments it carries and the words from its real program on.
    *
    * @param {Array<string>} words - Command words.
@@ -135,5 +153,25 @@ export default class ShellScript {
         .filter(it => ASSIGNMENT_PATTERN.test(it)),
       words: words.slice(prefixEnd),
     }
+  }
+
+  /**
+   * Find the shell file a command runs.
+   *
+   * @param {Array<string>} words - Command words, program first.
+   * @returns {string | null} The file as the command names it, or null.
+   */
+  static findShellFile (words) {
+    if (SHELL_PROGRAMS.includes(basename(words[0]))) {
+      return words.slice(1)
+        .find(it => !it.startsWith('-'))
+        ?? null
+    }
+
+    if (words[0].startsWith('./') || words[0].endsWith('.sh')) {
+      return words[0]
+    }
+
+    return null
   }
 }
