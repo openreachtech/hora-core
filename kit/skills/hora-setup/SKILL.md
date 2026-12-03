@@ -222,9 +222,9 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 - the tag in its `template:` line differs from the tag the row's initial commit names (a person replaced the tree)
 ```
 
-**A rewrite carries over what a person owns**: the public-repository line, and every section that has the line `<!-- kept by hand -->` right under its heading, copied as it stands. This skill writes that line only for the commands of an adopted row. Every other section is written again from the tree.
+**A rewrite carries over what a person owns**: the public-repository line, and every section that has the line `<!-- kept by hand -->` right under its heading, copied as it stands. This skill writes that line for the commands of an adopted row and for a section a format upgrade kept (below). Every other section is written again from the tree.
 
-**A format upgrade is not a rewrite.** Where the file has no format line or an older one, copy every existing section unchanged, marked or not, because a file written before the marker existed holds sections nobody marked. Add only the format line, the `template:` and `stack digest:` lines (the tag from the old record or the row's initial commit), and the sections the file lacks, filled from the tree. Put `<!-- kept by hand -->` under every section carried over, so a later rewrite keeps it, and name those sections to the person.
+**A format upgrade keeps what a person may have edited.** Where the file has no format line or an older one, nobody could have marked a section yet. Fill every section of the current format from the tree. Where an existing section differs from what the tree gives, keep the existing text instead, put `<!-- kept by hand -->` under its heading, and name those sections to the person, who may drop the marker. Write the format line and the `template:` and `stack digest:` lines (the tag from the old record or the row's initial commit).
 
 **Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A delegation that went unfilled records having gone unfilled, and a line left out is indistinguishable from a run in which nobody looked.
 

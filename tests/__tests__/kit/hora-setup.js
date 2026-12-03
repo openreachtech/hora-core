@@ -113,16 +113,16 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /every section that has the line `<!-- kept by hand -->` right under its heading/u,
       },
       {
-        name: 'keeps every section, marked or not, on a format upgrade',
-        pattern: /Where the file has no format line or an older one[^\n]*copy every existing section unchanged, marked or not/u,
+        name: 'keeps an existing section that differs from the tree on a format upgrade',
+        pattern: /Where the file has no format line or an older one[^\n]*Where an existing section differs from what the tree gives, keep the existing text/u,
       },
       {
-        name: 'adds the format, template and digest lines and the missing sections on a format upgrade',
-        pattern: /Add only the format line, the `template:` and `stack digest:` lines[^\n]*the sections the file lacks/u,
+        name: 'writes the format, template and digest lines on a format upgrade',
+        pattern: /format upgrade[^\n]*Write the format line and the `template:` and `stack digest:` lines/u,
       },
       {
-        name: 'marks every section carried over by a format upgrade as kept by hand',
-        pattern: /Put `<!-- kept by hand -->` under every section carried over/u,
+        name: 'marks only the kept sections of a format upgrade as kept by hand',
+        pattern: /keep the existing text instead, put `<!-- kept by hand -->` under its heading/u,
       },
       {
         name: 'fails the digest when find cannot read a directory of the first loop pass',
