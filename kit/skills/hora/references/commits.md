@@ -214,10 +214,11 @@ git rev-list --first-parent --merges --reverse origin/main | while read -r merge
 done
 ```
 
-**Where the branch is gone, `tip` is its opening marker on `origin/main`** instead, and the loop finds the merge that brought it in. `--no-merges` skips a merge whose message repeats the marker's line. No marker found fails condition 1.
+**Where the branch is gone, `tip` is its opening marker on `origin/main`** instead, and the loop finds the merge that brought it in. The subject must equal `Release <version>`, since a line in a body proves nothing, and `--no-merges` skips a merge that repeats it. No marker, or a marker that changes a file, fails condition 1.
 
 ```bash
-tip=$(git log origin/main --no-merges --format=%H --grep='^Release <version>$' | tail -n 1)
+tip=$(git log origin/main --no-merges --format='%H %s' | awk -v s='Release <version>' 'substr($0, 42) == s { m = $1 } END { print m }')
+test -n "$tip" && test -z "$(git diff-tree --no-commit-id --name-only -r "$tip")"
 ```
 
 ```bash
