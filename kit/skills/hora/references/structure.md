@@ -1,14 +1,14 @@
 # What every hora skill assumes
 
-`/hora`, `/hora-fast`, `/hora-spec` (and its seven stage skills), `/hora-setup`, `/hora-plan`, `/hora-build`, `/hora-accept`, `/hora-hotfix`, `/hora-replace` and `/hora-addon` all stand on this file. **It is written once here and read by all of them** — a copy in a skill is what goes stale.
+`/hora`, `/hora-fast`, `/hora-spec` (and its seven stage skills), `/hora-setup`, `/hora-plan`, `/hora-build`, `/hora-accept`, `/hora-hotfix`, `/hora-replace` and `/hora-addon` all stand on this file. **It is written once here and read by all of them.** A copy in a skill is what goes stale.
 
 **Once a skill knows which version it is working on, it resolves the add-ons** (`../../hora-addon/SKILL.md`) — every hora skill, whatever started it, and again after a resume or a compacted context.
 
-**Every hora skill a person invokes runs `npx hora-core resolve` before it reads the stack**, and stops on a non-zero exit with its reason. A skill another starts does not rerun it.
+**Every hora skill a person invokes runs `npx --no hora-core resolve` before it reads the stack**, and stops on a non-zero exit with its reason. A skill another starts does not rerun it.
 
 **The skill a person invokes begins the run as `How to begin a run`, later in this file, says, once it has resolved the add-ons.** A skill that another skill starts is inside that run, and begins none of its own.
 
-**Whenever a skill ends a run — stopped, paused or finished — it closes the run as `How to close a run`, later in this file, says.**
+**Whenever a skill ends a run (stopped, paused or finished), it closes the run as `How to close a run`, later in this file, says.**
 
 ---
 
