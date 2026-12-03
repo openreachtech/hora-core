@@ -91,7 +91,7 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 | `packages` | 入っている `@openreachtech` のパッケージと、その版と、宣言の `kind`（宣言が無ければ `null`）。関所の記録の `scope:` は、ここから版を写す |
 | `origins` | すべての origin。宣言の項目、その origin を書いた `docs/stack/README.md` の行、ハンドブックの各ページの場所 |
 | `skills.anyRow` | どの行でも照合してよいスキル：言語に依らない principles のスキル、宣言の無いパッケージ、プロジェクトが自分で書いたスキル |
-| `skills.byOrigin` | origin ごとに、そのパッケージのスキル、印のプロトコルがその origin の `serves`・`consumes` に入るプロトコルのスキル、その origin の言語の印が付いた principles のスキル |
+| `skills.byOrigin` | origin ごとに、そのパッケージのスキル、その origin の `language` を宣言する `language` パッケージのすべてのスキル、印のプロトコルがその origin の `serves`・`consumes` に入るプロトコルのスキル、その origin の言語の印が付いた principles のスキル |
 
 **同じ origin では、`docs/stack/README.md` の行が宣言に勝ちます**（セルごと）。宣言の無い行も origin になるので、`docs/stack/` しか持たないプロジェクトも開始の確認を通ります。**`docs/stack/` のページは、同じパスのパッケージのページに勝ちます**（ファイルごと）。今あるプロジェクトは `docs/stack/` をそのまま上書きとして使い、新しいプロジェクトはパッケージのページだけで動きます。
 
