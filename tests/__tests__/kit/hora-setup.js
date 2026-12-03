@@ -42,6 +42,10 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         name: 'stops and asks when an adopted row has no Directory',
         pattern: /`template: null` means[^\n]*`Directory`[^\n]*stop and ask/u,
       },
+      {
+        name: 'names both fixes when an adopted row has no Directory',
+        pattern: /`template: null` means[^\n]*stop and ask[^\n]*raise the origin package to a release that declares a `template`[^\n]*declare a `Directory`/u,
+      },
     ]
 
     test.each(cases)('$name', ({ pattern }) => {
