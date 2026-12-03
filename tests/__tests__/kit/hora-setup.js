@@ -72,6 +72,13 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
     })
   })
 
+  describe('stack layout', () => {
+    test('should stop and ask when the resolved layout is anything but multi-repo', () => {
+      expect(text)
+        .toMatch(/\| `stack\.layout` in `\.hora\/stack\/resolved\.json` is not `multi-repo` \| \*\*stop and ask/u)
+    })
+  })
+
   describe('existing row directory', () => {
     test('should count as fetched only when it is its own repository, else stop and ask', () => {
       expect(text)

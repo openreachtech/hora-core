@@ -25,7 +25,7 @@ Read `../hora/references/structure.md` first: the repository layout, where a per
 
 **Step 4 owns nothing but the list.** Which directories are verification units is this skill's own knowledge: one per created row, each with the test command already recorded under "How to check" in `.hora/tree/<repository>.md`. That list is the whole of what it hands over. What a cache declaration looks like, where it lives, and what git must ignore for it belong to the skills covering test caching, matched at run time by description like any other delegate. **Nothing here authors that declaration itself**, and a project with no such skill equipped is fully set up without one.
 
-**It is idempotent, and it re-evaluates on every version.** Repositories arrive in later versions, so passing this once is not the end of it. Anything already there is passed over.
+**It is idempotent, and it re-evaluates on every version.** Anything already there is passed over.
 
 ### Which source wins
 
@@ -49,6 +49,7 @@ If there is no declaration, **stop here and ask.** Adding a repository is an arc
 
 | Detection | Action |
 |---|---|
+| `stack.layout` in `.hora/stack/resolved.json` is not `multi-repo` | **stop and ask.** No other layout is supported yet |
 | No repository layout section | **stop and ask** |
 | An `Origin` value the origin catalog does not list (`../hora/references/structure.md`, "How to find the origin catalog") | **stop and ask.** It is not an origin |
 | A row count outside an origin's stated bounds (the catalog's "how many") | **stop and ask.** The bounds are the stack's architectural constraints |
