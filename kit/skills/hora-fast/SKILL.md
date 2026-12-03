@@ -367,11 +367,11 @@ After a drain, every feature is at a gate's entrance and every main working copy
 | `.env.development` | QUEUE_URL, for #payroll and #notifications |
 | `db/seeders/…-master-departments.js` | master rows every feature reads |
 
-- [x] 3. DB and API schemas  <!-- skills: …; digests: … --> <!-- agents: 2; agent-time: 310s; verify-time: 90s -->
+- [x] 3. DB and API schemas  <!-- skills: …; digests: …; scope: … --> <!-- agents: 2; agent-time: 310s; verify-time: 90s -->
 - [x] 5. Shared modules      <!-- … -->
 ```
 
-**Every line is a record or a derivation.** Who chose the scheduler is a fact about an invocation, recorded as an acceptance record's `asked for by:` is. The foundation table is derived from the spec and the tip. The checkpoint lines are the run record a feature file carries. **Open worktrees are read from `git worktree list`, never recorded here** — a copy is what goes stale. A skipped checkpoint is on its own line in the feature file.
+**Every line is a record or a derivation.** Who chose the scheduler is a fact about an invocation, recorded as an acceptance record's `asked for by:` is. The foundation table is derived from the spec and the tip. The checkpoint lines are a feature file's run record. **Open worktrees are read from `git worktree list`, never recorded here**, since a copy goes stale. A skipped checkpoint is on its own line in the feature file.
 
 ---
 

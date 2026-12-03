@@ -376,7 +376,7 @@ RpaFlowsInput                the fields are unknown
   public-rest.<ext>
 ```
 
-**The file form of each contract — its extension and what it holds — is the stack handbook's** (`docs/stack/artifacts.md`, "The contract a server's consumers read"), decided by the server's protocol.
+**The file form of each contract (its extension and what it holds) is the stack handbook's** (the `artifacts` page, "The contract a server's consumers read"), decided by the server's protocol.
 
 **A contract is only made for a server whose consumer is in another repository or outside.** The declaration's `consumer` column decides it.
 

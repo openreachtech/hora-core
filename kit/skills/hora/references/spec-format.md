@@ -604,7 +604,7 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 - **`Origin` is one of the values the origin catalog lists** (`structure.md`, "How to find the origin catalog"). A value the catalog does not list is not an origin
 - **How many rows of each origin may be declared is also the catalog's.** A count outside an origin's stated bounds — a second backend, say — stops `/hora` with a question: it is an architectural decision, not a row to add
 - **Frontends are zero or more, freely.** Where the catalog says one repository cannot hold more than one app, repositories split along groups of screens
-- **One backend holds several servers side by side.** **The server table is the unit contracts are derived from, so it must always be written**, and its `consumer` column says which frontend looks at which contract. A `protocol` left as the default is the handbook's default API style
+- **One backend holds several servers side by side.** **The server table is the unit contracts are derived from, so it must always be written**, and its `consumer` column says which frontend looks at which contract. A `protocol` left at default is `stack.defaultProtocol`
 - **Adding a row in a later version** makes `/hora-setup` create that repository when the version is planned
 - **Names read `<myproject>-<role>-<purpose>`** — `<myproject>-frontend-admin`, not `<myproject>-admin-frontend`
 - **`<myproject>-app` is not written here** — it always exists
@@ -731,7 +731,7 @@ Produces no feature of its own, **but becomes a design constraint on every one o
 | <object storage> | latest | `<its profile>` | S3-compatible object storage |
 ```
 
-**Start from the stack handbook's default middleware table** (`docs/stack/middleware.md`) and declare what this project actually uses. This is what `/hora-setup` uses to decide which optional local services get turned on.
+**Start from the stack handbook's default middleware table** (the backend's `middleware` page) and declare what this project actually uses. This is what `/hora-setup` uses to decide which optional local services get turned on.
 
 **Write the server's version.** An npm dependency does not indicate the server's version. **A middleware the handbook marks as required by another declaration — the queue's store, in a project with any background job — cannot be dropped.**
 
@@ -745,7 +745,7 @@ Each one carries its annotations, then its content, then its `<!-- usecases -->`
 
 **A data model section is the one that carries acceptance criteria without use cases of its own.** A table has no user-facing use case; the features built on it do.
 
-**An API table must state the kind of every operation**, and the kind is never inferred (`structure.md`, invariant 2). **The set of kinds a spec may write, and what each one produces, is the stack handbook's** (`docs/stack/artifacts.md`). `/hora-build` branches on the value at three separate checkpoints. Leave it out and `/hora-plan` stops with `undefined-api-kind` (`blocking: yes`).
+**An API table must state the kind of every operation**, and the kind is never inferred (`structure.md`, invariant 2). **The set of kinds a spec may write, and what each one produces, is the stack handbook's** (the backend's `artifacts` page). `/hora-build` branches on the value at three separate checkpoints. Leave it out and `/hora-plan` stops with `undefined-api-kind` (`blocking: yes`).
 
 **It must also state who may call every operation**, in the same table. An operation whose caller was never stated gets implemented with whatever filter its neighbours had. Leave it out and `/hora-plan` stops with `missing-authorization` (`blocking: yes`).
 
