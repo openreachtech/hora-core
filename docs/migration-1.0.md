@@ -30,7 +30,7 @@ An add-on whose `horaKit` range ends below 1.0.0, such as `>=0.10.0 <1.0.0`, mus
 
 A skills package that carries a `kit/hora-package.json` is checked by `resolve` instead, and `resolve` stops with `requires hora-core <range>, and this is 1.0.0`. Its range is read as comparators, such as `>=1.0.0 <2.0.0`, and a caret range is a range it cannot read.
 
-In the same edit, raise each origin package to a release that declares its origin in `kit/hora-package.json`, `@openreachtech/hora-skills-ort-renchan` to `0.7.0` or later and `@openreachtech/hora-skills-ort-furo` to `0.10.0` or later. **An older release declares no origin, so the origin comes only from its row of `docs/stack/README.md`, with no template and no default protocol.** `/hora-setup` then treats the row as one that adopts an existing repository, and `/hora-spec-backend` stops on the missing protocol.
+In the same edit, raise each origin package to a release that declares its origin in `kit/hora-package.json`, `@openreachtech/hora-skills-ort-renchan` to `0.7.0` or later and `@openreachtech/hora-skills-ort-furo` to `0.10.0` or later. **An older release declares no origin, so the origin comes only from its row of `docs/stack/README.md`, with no template and no default protocol.** `/hora-setup` then treats the row as one that adopts an existing repository, and, without `hora.stack.json`, `/hora-spec-backend` stops on the missing protocol.
 
 ### 3. Raise the package and run the installers again
 
