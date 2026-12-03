@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "kind": "origin",
+  "name": "nextjs",
+  "displayName": "React (Next.js)",
+  "role": "frontend",
+  "language": "js-ts",
+  "consumes": ["action-call@1", "rest@1"],
+  "defaultProtocol": "action-call@1",
+  "template": { "repository": "openreachtech/nextjs-boilerplate", "tags": ">=1.0.0 <2.0.0" },
+  "horaKit": ">=1.0.0 <2.0.0"
+}

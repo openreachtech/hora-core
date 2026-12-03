@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "kind": "origin",
+  "name": "renchan",
+  "role": "backend",
+  "language": "js-ts",
+  "serves": ["graphql@1", "rest@1"],
+  "defaultProtocol": "graphql@1",
+  "template": { "repository": "openreachtech/renchan-boilerplate", "tags": ">=1.19.0 <2.0.0" },
+  "horaKit": ">=1.0.0 <2.0.0"
+}

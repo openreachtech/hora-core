@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/openreachtech/hora-core/main/docs/schemas/hora-package.schema.json",
+  "title": "Hora Kit package declaration (kit/hora-package.json)",
+  "description": "What a skill package is, read from dist/hora-package.json by hora-core resolve. A package without this file stays usable on every row.",
+  "type": "object",
+  "required": ["schemaVersion", "kind"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "kind": { "enum": ["origin", "protocol", "language", "principles"] },
+    "horaKit": { "$ref": "#/$defs/versionRange" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "kind": { "const": "origin" } } },
+      "then": { "$ref": "#/$defs/origin" }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "protocol" } } },
+      "then": { "$ref": "#/$defs/protocol" }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "language" } } },
+      "then": { "$ref": "#/$defs/language" }
+    },
+    {
+      "if": { "properties": { "kind": { "const": "principles" } } },
+      "then": { "$ref": "#/$defs/principles" }
+    }
+  ],
+  "$defs": {
+    "name": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "protocolId": {
+      "description": "A protocol name and its major version, such as graphql@1.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*@[1-9][0-9]*$"
+    },
+    "protocolIds": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/protocolId" },
+      "uniqueItems": true
+    },
+    "languageId": {
+      "description": "A language a skill or an origin is written for, such as js-ts or python.",
+      "$ref": "#/$defs/name"
+    },
+    "versionRange": {
+      "description": "A semver range written with comparators, such as \">=1.0.0 <2.0.0\".",
+      "type": "string",
+      "minLength": 1
+    },
+    "skillName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "origin": {
+      "type": "object",
+      "required": ["name", "role", "language", "template", "horaKit"],
+      "properties": {
+        "schemaVersion": true,
+        "kind": true,
+        "horaKit": true,
+        "name": { "$ref": "#/$defs/name" },
+        "displayName": { "type": "string", "minLength": 1 },
+        "role": { "enum": ["backend", "frontend", "fullstack"] },
+        "language": { "$ref": "#/$defs/languageId" },
+        "serves": { "$ref": "#/$defs/protocolIds" },
+        "consumes": { "$ref": "#/$defs/protocolIds" },
+        "defaultProtocol": {
+          "description": "The protocol a project without hora.stack.json gets. A backend names one of its serves, a frontend one of its consumes.",
+          "$ref": "#/$defs/protocolId"
+        },
+        "template": {
+          "description": "The implementation template a new row starts from. null when the origin only adopts an existing repository.",
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "required": ["repository", "tags"],
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+                },
+                "tags": { "$ref": "#/$defs/versionRange" }
+              },
+              "additionalProperties": false
+            }
+          ]
+        },
+        "requires": {
+          "type": "object",
+          "properties": {
+            "datastores": {
+              "type": "array",
+              "items": { "$ref": "#/$defs/name" },
+              "uniqueItems": true
+            },
+            "jobs": { "$ref": "#/$defs/name" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "protocol": {
+      "type": "object",
+      "required": ["protocols", "skillProtocols"],
+      "properties": {
+        "schemaVersion": true,
+        "kind": true,
+        "horaKit": true,
+        "protocols": {
+          "description": "Every protocol this pack knows, including ones it has no skill for yet.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/protocolId" },
+          "uniqueItems": true,
+          "minItems": 1
+        },
+        "skillProtocols": {
+          "description": "The protocol each skill belongs to. The build refuses a skill missing from this map.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/skillName" },
+          "additionalProperties": { "$ref": "#/$defs/protocolId" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "language": {
+      "type": "object",
+      "required": ["language"],
+      "properties": {
+        "schemaVersion": true,
+        "kind": true,
+        "horaKit": true,
+        "language": { "$ref": "#/$defs/languageId" }
+      },
+      "additionalProperties": false
+    },
+    "principles": {
+      "type": "object",
+      "required": ["skillLanguages"],
+      "properties": {
+        "schemaVersion": true,
+        "kind": true,
+        "horaKit": true,
+        "skillLanguages": {
+          "description": "The language each skill is written for, or \"any\" for a skill that holds on every row. The build refuses a skill missing from this map.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/skillName" },
+          "additionalProperties": {
+            "anyOf": [{ "const": "any" }, { "$ref": "#/$defs/languageId" }]
+          }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

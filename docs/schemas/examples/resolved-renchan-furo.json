@@ -1,0 +1,63 @@
+{
+  "schemaVersion": 1,
+  "horaCore": "1.0.0",
+  "stack": {
+    "source": "hora.stack.json",
+    "topology": "spa",
+    "layout": "multi-repo",
+    "backend": "renchan",
+    "frontends": ["furo"],
+    "defaultProtocol": "graphql@1"
+  },
+  "packages": [
+    { "name": "@openreachtech/hora", "version": "1.0.0", "kind": null },
+    { "name": "@openreachtech/hora-ecosystem", "version": "0.2.0", "kind": null },
+    { "name": "@openreachtech/hora-skills-ort-core", "version": "0.12.0", "kind": "principles" },
+    { "name": "@openreachtech/hora-skills-ort-furo", "version": "0.10.0", "kind": "origin" },
+    { "name": "@openreachtech/hora-skills-ort-renchan", "version": "0.7.0", "kind": "origin" },
+    { "name": "@openreachtech/hora-skills-protocols", "version": "1.0.0", "kind": "protocol" }
+  ],
+  "origins": [
+    {
+      "name": "renchan",
+      "from": "declaration",
+      "package": "@openreachtech/hora-skills-ort-renchan",
+      "role": "backend",
+      "language": "js-ts",
+      "serves": ["graphql@1", "rest@1"],
+      "consumes": [],
+      "defaultProtocol": "graphql@1",
+      "template": { "repository": "openreachtech/renchan-boilerplate", "tags": ">=1.19.0 <2.0.0" },
+      "pages": {
+        "origin": "node_modules/@openreachtech/hora-skills-ort-renchan/dist/stack/origins/renchan.md",
+        "middleware": "node_modules/@openreachtech/hora-skills-ort-renchan/dist/stack/middleware.md",
+        "artifacts": "node_modules/@openreachtech/hora-skills-ort-renchan/dist/stack/artifacts.md"
+      }
+    },
+    {
+      "name": "furo",
+      "from": "both",
+      "package": "@openreachtech/hora-skills-ort-furo",
+      "displayName": "Vue (Nuxt)",
+      "role": "frontend",
+      "language": "js-ts",
+      "serves": [],
+      "consumes": ["graphql@1", "rest@1"],
+      "defaultProtocol": "graphql@1",
+      "template": { "repository": "openreachtech/furo-boilerplate-nuxt", "tags": ">=3.1.0 <4.0.0" },
+      "catalogRow": { "Origin": "furo", "Boilerplate": "openreachtech/furo-boilerplate-nuxt", "Role": "a Nuxt frontend", "How many": "zero or more" },
+      "pages": {
+        "origin": "docs/stack/origins/furo.md",
+        "middleware": "node_modules/@openreachtech/hora-skills-ort-furo/dist/stack/middleware.md",
+        "artifacts": null
+      }
+    }
+  ],
+  "skills": {
+    "anyRow": ["hoc-naming", "hoc-test-execution", "hos-gh-issue"],
+    "byOrigin": {
+      "renchan": ["hoc-jest", "hor-resolvers"],
+      "furo": ["hoc-jest", "hof-components"]
+    }
+  }
+}
