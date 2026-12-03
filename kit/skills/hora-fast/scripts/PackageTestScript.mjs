@@ -493,14 +493,15 @@ export default class PackageTestScript {
 
     const selectsWorkspaces = npmRun.workspaceNames.length > 0
       || (npmRun.allWorkspaces && this.root === this)
-    const placedPackages = [
+    const placedPackages = [...new Set([
       ...(npmRun.includesRoot
         ? [this.root]
         : []),
       ...(selectsWorkspaces
         ? []
         : [this]),
-    ]
+    ])]
+      .map(it => it.atOwnDirectory())
     const reader = PackageWorkspaces.create({
       workspaces: this.root.workspaces,
       rootPath: this.root.rootPath,
@@ -516,7 +517,7 @@ export default class PackageTestScript {
 
     return {
       packages: [
-        ...[...new Set(placedPackages)].map(owner => ({
+        ...placedPackages.map(owner => ({
           owner,
           directory: null,
         })),
@@ -537,6 +538,29 @@ export default class PackageTestScript {
         ? reader.findUnreadablePattern()
         : null,
     }
+  }
+
+  /**
+   * Read this package as its scripts run it, from its own directory.
+   *
+   * @returns {PackageTestScript} This package, or a copy started in its own directory.
+   */
+  atOwnDirectory () {
+    if (this.workingDirectory === this.directory) {
+      return this
+    }
+
+    return this.constructor.create({
+      scripts: this.scripts,
+      workspaces: this.workspaces,
+      readFile: this.readFile,
+      listDirectory: this.listDirectory,
+      rootPath: this.rootPath,
+      directory: this.directory,
+      root: this.root === this
+        ? null
+        : this.root,
+    })
   }
 
   /**

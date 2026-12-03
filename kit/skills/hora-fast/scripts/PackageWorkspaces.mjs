@@ -8,7 +8,7 @@ import {
 const NEGATION_PATTERN = /^!+/u
 const WILDCARD_PATTERN = /[*?[]/u
 const BRACE_LIST_PATTERN = /\{(?<alternatives>[^{}]*,[^{}]*)\}/u
-const UNREADABLE_PATTERN = /\\|[?*+@!]\(|\{[^{}]*\.\.[^{}]*\}|\[:/u
+const UNREADABLE_PATTERN = /\\|[?*+@!]\(|\{[^{}]*\.\.[^{}]*\}|\[[^\]]*\[:/u
 const SEGMENT_PART_PATTERN = /\[[^\]]+\]|\*+|\?|[^[*?]+|\[/gu
 
 export default class PackageWorkspaces {
@@ -355,7 +355,7 @@ export default class PackageWorkspaces {
    */
   readManifest (filePath) {
     try {
-      return JSON.parse(this.readFile(filePath) ?? 'null')
+      return JSON.parse((this.readFile(filePath) ?? 'null').replace(/^\uFEFF/u, ''))
     } catch {
       return null
     }

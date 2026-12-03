@@ -306,6 +306,26 @@ describe('PackageTestScript', () => {
       expect(received)
         .toEqual(expected)
     })
+
+    test('should run a nested npm from the package directory, not the folder npm started in', () => {
+      const received = createRoot({
+        scripts: { test: 'true' },
+        workspaces: ['packages/*'],
+        files: {
+          ...WORKSPACE_FILES,
+          'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'npm run unit -w ../core' } }),
+          'packages/core/package.json': JSON.stringify({ name: 'core', scripts: { unit: 'jest' } }),
+        },
+      })
+        .createMember({
+          directory: 'packages/docs',
+          workingDirectory: 'packages/docs/src',
+        })
+        .inspectInvocation(['npm', 'test'])
+
+      expect(received)
+        .toEqual({ runsJest: true, blocker: expect.stringContaining('npm run unit in the workspace packages/core') })
+    })
   })
 
   describe('.parseManifest()', () => {

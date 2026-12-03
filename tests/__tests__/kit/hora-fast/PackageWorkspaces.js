@@ -235,6 +235,19 @@ describe('PackageWorkspaces', () => {
     })
   })
 
+  describe('#readManifest()', () => {
+    test('should read a manifest saved with a byte order mark, as npm does', () => {
+      const received = createWorkspaces({
+        workspaces: [],
+        files: { 'packages/core/package.json': '\uFEFF{"name":"core"}' },
+      })
+        .readManifest('packages/core/package.json')
+
+      expect(received)
+        .toEqual({ name: 'core' })
+    })
+  })
+
   describe('#findUnreadablePattern()', () => {
     const cases = [
       {
@@ -259,7 +272,7 @@ describe('PackageWorkspaces', () => {
       },
       {
         title: 'plain patterns only',
-        workspaces: ['packages/*', 'apps/{web,api}', 'tools/**', 'packages/@scope/*', 'libs/[!x]*'],
+        workspaces: ['packages/*', 'apps/{web,api}', 'tools/**', 'packages/@scope/*', 'libs/[!x]*', 'packages/v[:ab]'],
         expected: null,
       },
     ]
