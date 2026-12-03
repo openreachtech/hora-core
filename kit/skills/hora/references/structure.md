@@ -4,9 +4,9 @@
 
 **Once a skill knows which version it is working on, it resolves the add-ons** (`../../hora-addon/SKILL.md`) — every hora skill, whatever started it, and again after a resume or a compacted context.
 
-**Every hora skill a person invokes runs `npx hora-core resolve` first, before it reads the stack**, and a non-zero exit stops it with the reason printed. A skill that another skill starts does not run it again.
+**Every hora skill a person invokes runs `npx hora-core resolve` before it reads the stack**, and stops on a non-zero exit with its reason. A skill another starts does not rerun it.
 
-**The skill a person invokes begins the run as `How to begin a run`, later in this file, says, once it has resolved the add-ons.** A skill that another skill starts is inside that run.
+**The skill a person invokes begins the run as `How to begin a run`, later in this file, says, once it has resolved the add-ons.** A skill that another skill starts is inside that run, and begins none of its own.
 
 **Whenever a skill ends a run — stopped, paused or finished — it closes the run as `How to close a run`, later in this file, says.**
 
