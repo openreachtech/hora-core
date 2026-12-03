@@ -1,0 +1,355 @@
+import {
+  basename,
+} from 'node:path'
+
+const RUN_SUBCOMMANDS = [
+  'run',
+  'run-script',
+  'rum',
+  'urn',
+]
+const TEST_SUBCOMMANDS = [
+  'test',
+  't',
+  'tst',
+]
+const SHORTHAND_KEYS = new Map([
+  ['w', 'workspace'],
+  ['ws', 'workspaces'],
+  ['iwr', 'include-workspace-root'],
+  ['C', 'prefix'],
+  ['L', 'location'],
+  ['c', 'call'],
+  ['m', 'message'],
+  ['reg', 'registry'],
+  ['enjoy-by', 'before'],
+])
+const BOOLEAN_WORDS = [
+  'true',
+  'false',
+]
+const FALSE_WORDS = [
+  'false',
+  'null',
+  '',
+]
+
+/**
+ * Config keys whose type leaves out Boolean in npm 11.19.1, so the next word is their value.
+ */
+const VALUE_KEYS = [
+  '_auth',
+  'access',
+  'allow-directory',
+  'allow-file',
+  'allow-git',
+  'allow-remote',
+  'allow-scripts',
+  'also',
+  'audit-level',
+  'auth-type',
+  'before',
+  'ca',
+  'cache',
+  'cache-max',
+  'cache-min',
+  'cafile',
+  'call',
+  'cert',
+  'cidr',
+  'cpu',
+  'depth',
+  'diff',
+  'diff-dst-prefix',
+  'diff-src-prefix',
+  'diff-unified',
+  'editor',
+  'expect-result-count',
+  'expires',
+  'fetch-retries',
+  'fetch-retry-factor',
+  'fetch-retry-maxtimeout',
+  'fetch-retry-mintimeout',
+  'fetch-timeout',
+  'git',
+  'globalconfig',
+  'heading',
+  'https-proxy',
+  'include',
+  'init-author-email',
+  'init-author-name',
+  'init-author-url',
+  'init-license',
+  'init-module',
+  'init-type',
+  'init-version',
+  'init.author.email',
+  'init.author.name',
+  'init.author.url',
+  'init.license',
+  'init.module',
+  'init.version',
+  'install-strategy',
+  'key',
+  'libc',
+  'local-address',
+  'location',
+  'lockfile-version',
+  'loglevel',
+  'logs-dir',
+  'logs-max',
+  'name',
+  'maxsockets',
+  'message',
+  'min-release-age',
+  'min-release-age-exclude',
+  'node-gyp',
+  'node-options',
+  'noproxy',
+  'omit',
+  'only',
+  'orgs',
+  'os',
+  'otp',
+  'package',
+  'pack-destination',
+  'packages',
+  'prefix',
+  'preid',
+  'provenance-file',
+  'proxy',
+  'registry',
+  'replace-registry-host',
+  'save-prefix',
+  'sbom-format',
+  'sbom-type',
+  'scope',
+  'scopes',
+  'packages-and-scopes-permission',
+  'orgs-permission',
+  'password',
+  'token-description',
+  'script-shell',
+  'searchexclude',
+  'searchlimit',
+  'searchopts',
+  'searchstaleness',
+  'shell',
+  'tag',
+  'tag-version-prefix',
+  'umask',
+  'user-agent',
+  'userconfig',
+  'viewer',
+  'which',
+  'workspace',
+]
+
+export default class NpmRunArguments {
+  /**
+   * Constructor.
+   *
+   * @param {{
+   *   words: Array<string>
+   * }} params - Parameters.
+   */
+  constructor ({
+    words,
+  }) {
+    this.words = words
+  }
+
+  /**
+   * Factory method.
+   *
+   * @param {{
+   *   words: Array<string>
+   * }} params - Parameters.
+   * @returns {NpmRunArguments} Instance of this class.
+   */
+  static create ({
+    words,
+  }) {
+    return new this({
+      words,
+    })
+  }
+
+  /**
+   * Read the script an `npm run` or `npm test` runs, and the workspaces it selects.
+   *
+   * @returns {{
+   *   scriptName: string
+   *   workspaceNames: Array<string>
+   *   allWorkspaces: boolean
+   *   includesRoot: boolean
+   * } | null} The run, or null when the command runs no script.
+   */
+  parse () {
+    if (basename(this.words[0]) !== 'npm') {
+      return null
+    }
+
+    const tokens = this.constructor.readTokens(this.words.slice(1))
+    const [subcommand, runName] = tokens.filter(it => 'positional' in it)
+      .map(it => it.positional)
+    const scriptName = this.constructor.resolveScriptName({
+      subcommand,
+      runName,
+    })
+
+    if (scriptName === null) {
+      return null
+    }
+
+    const options = tokens.filter(it => 'option' in it)
+      .map(it => it.option)
+
+    return {
+      scriptName,
+      workspaceNames: options.filter(it => it.key === 'workspace' && it.value !== '')
+        .map(it => it.value),
+      allWorkspaces: this.constructor.readLastFlag({
+        options,
+        key: 'workspaces',
+      }),
+      includesRoot: this.constructor.readLastFlag({
+        options,
+        key: 'include-workspace-root',
+      }),
+    }
+  }
+
+  /**
+   * Read npm arguments into positionals and options, each option with its value, as nopt does.
+   *
+   * @param {Array<string>} args - Arguments after `npm`.
+   * @returns {Array<{ positional: string } | { option: { key: string, value: string } }>} Tokens.
+   */
+  static readTokens (args) {
+    if (args.length === 0) {
+      return []
+    }
+
+    const [word, ...rest] = args
+
+    if (word === '--') {
+      return rest.map(it => ({ positional: it }))
+    }
+
+    if (!word.startsWith('-') || word === '-') {
+      return [
+        { positional: word },
+        ...this.readTokens(rest),
+      ]
+    }
+
+    const option = this.readOption(word)
+    const takesNext = option.value === null
+      && rest.length > 0
+      && rest[0] !== '--'
+      && (VALUE_KEYS.includes(option.key) || BOOLEAN_WORDS.includes(rest[0]))
+    const value = takesNext
+      ? rest[0]
+      : option.value ?? this.defaultValue(option.key)
+
+    return [
+      {
+        option: {
+          key: option.key,
+          value,
+        },
+      },
+      ...this.readTokens(takesNext
+        ? rest.slice(1)
+        : rest),
+    ]
+  }
+
+  /**
+   * Read the key of an option word, and the value it carries after `=` or as a `--no-` prefix.
+   *
+   * @param {string} word - Option word.
+   * @returns {{ key: string, value: string | null }} Option.
+   */
+  static readOption (word) {
+    const [flag, ...valueParts] = word.split('=')
+    const name = flag.replace(/^-+/u, '')
+    const inlineValue = valueParts.length > 0
+      ? valueParts.join('=')
+      : null
+
+    if (!flag.startsWith('--')) {
+      return {
+        key: SHORTHAND_KEYS.get(name) ?? name,
+        value: inlineValue,
+      }
+    }
+
+    if (name.startsWith('no-') && inlineValue === null) {
+      return {
+        key: name.slice('no-'.length),
+        value: 'false',
+      }
+    }
+
+    return {
+      key: name,
+      value: inlineValue,
+    }
+  }
+
+  /**
+   * Name the value an option takes when the command gives it none.
+   *
+   * @param {string} key - Option key.
+   * @returns {string} Value.
+   */
+  static defaultValue (key) {
+    return VALUE_KEYS.includes(key)
+      ? ''
+      : 'true'
+  }
+
+  /**
+   * Read a boolean option, where its last value wins.
+   *
+   * @param {{
+   *   options: Array<{ key: string, value: string }>
+   *   key: string
+   * }} params - Parameters.
+   * @returns {boolean} The value, false when the option is absent.
+   */
+  static readLastFlag ({
+    options,
+    key,
+  }) {
+    const last = options.findLast(it => it.key === key)
+
+    return Boolean(last) && !FALSE_WORDS.includes(last.value)
+  }
+
+  /**
+   * Name the script an npm subcommand runs.
+   *
+   * @param {{
+   *   subcommand: string | undefined
+   *   runName: string | undefined
+   * }} params - Parameters.
+   * @returns {string | null} The script name, or null when the subcommand runs none.
+   */
+  static resolveScriptName ({
+    subcommand,
+    runName,
+  }) {
+    if (RUN_SUBCOMMANDS.includes(subcommand)) {
+      return runName ?? null
+    }
+
+    if (TEST_SUBCOMMANDS.includes(subcommand)) {
+      return 'test'
+    }
+
+    return null
+  }
+}

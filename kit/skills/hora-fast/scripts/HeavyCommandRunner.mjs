@@ -31,15 +31,6 @@ const SIGNAL_EXIT_BASE = 128
 const IDLE_LIMIT_DIVISOR = 2
 const GROUP_POLL_MILLISECONDS = 200
 const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
-const TEST_SUBCOMMANDS = [
-  'test',
-  't',
-  'tst',
-]
-const RUN_SUBCOMMANDS = [
-  'run',
-  'run-script',
-]
 
 export default class HeavyCommandRunner {
   /**
@@ -147,20 +138,6 @@ export default class HeavyCommandRunner {
   }
 
   /**
-   * Check whether the command is `npm test` or `npm run test`.
-   *
-   * @returns {boolean} true when it is.
-   */
-  isPackageTestCommand () {
-    const [program, subcommand, scriptName] = this.command
-    const isTestScript = TEST_SUBCOMMANDS.includes(subcommand)
-      || (RUN_SUBCOMMANDS.includes(subcommand) && scriptName === 'test')
-
-    return basename(program) === 'npm'
-      && isTestScript
-  }
-
-  /**
    * Find where jest sits in the command, as `jest ...` or `npx jest ...`.
    *
    * @returns {number} Index of the jest token, or -1.
@@ -193,7 +170,7 @@ export default class HeavyCommandRunner {
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectPackageTestScript () {
-    if (!this.isPackageTestCommand()) {
+    if (basename(this.command[0]) !== 'npm') {
       return {
         runsJest: false,
         blocker: null,
@@ -208,7 +185,7 @@ export default class HeavyCommandRunner {
       readFile: filePath => this.constructor.readTextFile(join(process.cwd(), filePath)),
       listDirectory: directoryPath => this.constructor.listSubdirectories(join(process.cwd(), directoryPath)),
     })
-      .inspect()
+      .inspectInvocation(this.command)
   }
 
   /**

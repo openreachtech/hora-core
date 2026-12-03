@@ -318,6 +318,39 @@ describe('run-heavy.mjs', () => {
     })
   })
 
+  describe('when npm test names a workspace', () => {
+    const cases = [
+      {
+        command: ['npm', 'test', '-w', 'core'],
+        coreTest: 'jest --maxWorkers=2',
+        status: 78,
+        expected: /^lacked-environment: in the workspace packages\/core, the test script passes --maxWorkers/u,
+      },
+      {
+        command: ['npm', '-w', 'core', 'test'],
+        coreTest: 'jest',
+        status: 0,
+        expected: /^npm-argv: -w core test -- --maxWorkers=\d+ --workerIdleMemoryLimit=384MB$/mu,
+      },
+    ]
+
+    test.each(cases)('should inspect the test script of the workspace: $command', ({ command, coreTest, status, expected }) => {
+      mkdirSync(join(sandbox.rootPath, 'packages/core'), { recursive: true })
+      writeFileSync(join(sandbox.rootPath, 'package.json'), JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'vitest run' } }))
+      writeFileSync(join(sandbox.rootPath, 'packages/core/package.json'), JSON.stringify({ name: 'core', scripts: { test: coreTest } }))
+
+      const received = runScript({
+        sandbox,
+        args: ['--output', sandbox.outputPath, '--worker-memory', '768', '--', ...command],
+      })
+
+      expect(received.status)
+        .toBe(status)
+      expect(received.output)
+        .toMatch(expected)
+    })
+  })
+
   describe('when the package test script runs another runner', () => {
     test('should leave npm test alone', () => {
       writeFileSync(

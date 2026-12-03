@@ -3,6 +3,7 @@ import {
   join,
 } from 'node:path'
 
+import NpmRunArguments from './NpmRunArguments.mjs'
 import PackageWorkspaces from './PackageWorkspaces.mjs'
 
 const ASSIGNMENT_PATTERN = /^[A-Za-z_]\w*=/u
@@ -36,35 +37,11 @@ const SHELL_PROGRAMS = [
   'bash',
   'zsh',
 ]
-const RUN_SUBCOMMANDS = [
-  'run',
-  'run-script',
-]
-const TEST_SUBCOMMANDS = [
-  'test',
-  't',
-  'tst',
-]
-const WORKSPACE_VALUE_FLAGS = [
-  '-w',
-  '--workspace',
-]
-const WORKSPACE_INLINE_PREFIXES = [
-  '-w=',
-  '--workspace=',
-]
-const ALL_WORKSPACES_FLAGS = [
-  '-ws',
-  '--ws',
-  '--workspaces',
-  '--workspaces=true',
-]
-const INCLUDE_ROOT_FLAGS = [
-  '-iwr',
-  '--include-workspace-root',
-  '--include-workspace-root=true',
-]
 const MAX_DEPTH = 3
+const TEST_HOOKS = [
+  'pretest',
+  'posttest',
+]
 const NO_JEST = {
   runsJest: false,
   blocker: null,
@@ -83,6 +60,8 @@ export default class PackageTestScript {
    *   workspaces?: Array<string> | { packages?: Array<string> }
    *   readFile: (filePath: string) => string | null
    *   listDirectory?: (directoryPath: string) => Array<string> | null
+   *   directory?: string
+   *   root?: PackageTestScript | null
    * }} params - Parameters.
    */
   constructor ({
@@ -90,11 +69,15 @@ export default class PackageTestScript {
     workspaces = [],
     readFile,
     listDirectory = () => null,
+    directory = '.',
+    root = null,
   }) {
     this.scripts = scripts
     this.workspaces = workspaces
     this.readFile = readFile
     this.listDirectory = listDirectory
+    this.directory = directory
+    this.root = root ?? this
   }
 
   /**
@@ -105,6 +88,8 @@ export default class PackageTestScript {
    *   workspaces?: Array<string> | { packages?: Array<string> }
    *   readFile: (filePath: string) => string | null
    *   listDirectory?: (directoryPath: string) => Array<string> | null
+   *   directory?: string
+   *   root?: PackageTestScript | null
    * }} params - Parameters.
    * @returns {PackageTestScript} Instance of this class.
    */
@@ -113,12 +98,16 @@ export default class PackageTestScript {
     workspaces,
     readFile,
     listDirectory,
+    directory,
+    root,
   }) {
     return new this({
       scripts,
       workspaces,
       readFile,
       listDirectory,
+      directory,
+      root,
     })
   }
 
@@ -129,6 +118,19 @@ export default class PackageTestScript {
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspect () {
+    const reachedHook = TEST_HOOKS.find(it => this.constructor.reachesJest({
+      text: this.scripts[it],
+      owner: this,
+      depth: 0,
+    }))
+
+    if (reachedHook) {
+      return {
+        runsJest: true,
+        blocker: `npm test reaches jest through the ${reachedHook} script, where the flags run-heavy.mjs adds cannot follow`,
+      }
+    }
+
     const text = this.scripts.test ?? ''
     const result = this.inspectText({
       text,
@@ -424,7 +426,7 @@ export default class PackageTestScript {
     depth,
   }) {
     const reached = this.listIndirectTargets(words)
-      .find(target => this.constructor.reachesJest({
+      .find(target => target.blocker || this.constructor.reachesJest({
         ...target,
         depth,
       }))
@@ -435,7 +437,8 @@ export default class PackageTestScript {
 
     return {
       runsJest: true,
-      blocker: `npm test reaches jest through ${reached.through}, where the flags run-heavy.mjs adds cannot follow`,
+      blocker: reached.blocker
+        ?? `npm test reaches jest through ${reached.through}, where the flags run-heavy.mjs adds cannot follow`,
     }
   }
 
@@ -466,10 +469,15 @@ export default class PackageTestScript {
   }
 
   /**
-   * List what a command runs indirectly: a shell file, or an npm script of this package or of its workspaces.
+   * List what a command runs indirectly: a shell file, or the npm scripts of this package or of its workspaces.
    *
    * @param {Array<string>} words - Command words, program first.
-   * @returns {Array<{ through: string, text: string | undefined | null, owner: PackageTestScript }>} Targets.
+   * @returns {Array<{
+   *   through?: string
+   *   text?: string | null
+   *   owner?: PackageTestScript
+   *   blocker?: string
+   * }>} Targets, where one holding a blocker stands for what cannot be read.
    */
   listIndirectTargets (words) {
     const shellFile = this.constructor.findShellFile(words)
@@ -478,50 +486,142 @@ export default class PackageTestScript {
       return [
         {
           through: shellFile,
-          text: this.readFile(shellFile.replace(/^\.\//u, '')),
+          text: this.readFile(join(this.directory, shellFile.replace(/^\.\//u, ''))),
           owner: this,
         },
       ]
     }
 
-    const npmRun = this.constructor.findNpmRun(words)
+    const npmRun = NpmRunArguments.create({ words })
+      .parse()
 
     if (npmRun === null) {
       return []
     }
 
     const { scriptName } = npmRun
-    const isRootRun = npmRun.includesRoot
-      || (npmRun.workspaceNames.length === 0 && !npmRun.allWorkspaces)
-    const rootTargets = isRootRun
-      ? [
-        {
-          through: `npm run ${scriptName}`,
-          text: this.scripts[scriptName],
-          owner: this,
-        },
-      ]
-      : []
-    const workspaceTargets = PackageWorkspaces.create({
-      workspaces: this.workspaces,
+    const { packages, unreadablePattern } = this.selectPackages(npmRun)
+    const scriptNames = [`pre${scriptName}`, scriptName, `post${scriptName}`]
+    const targets = packages.flatMap(({ owner, directory }) => scriptNames.map(name => ({
+      through: directory === null
+        ? `npm run ${name}`
+        : `npm run ${name} in the workspace ${directory}`,
+      text: owner.scripts[name],
+      owner,
+    })))
+
+    return unreadablePattern === null
+      ? targets
+      : [{ blocker: this.constructor.describeUnreadablePattern(unreadablePattern) }, ...targets]
+  }
+
+  /**
+   * Inspect the test script that a command `run-heavy.mjs` starts runs, in each package it selects.
+   *
+   * @param {Array<string>} words - Command words, program first.
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
+   */
+  inspectInvocation (words) {
+    const npmRun = NpmRunArguments.create({ words })
+      .parse()
+
+    if (npmRun?.scriptName !== 'test') {
+      return NO_JEST
+    }
+
+    const { packages, unreadablePattern } = this.selectPackages(npmRun)
+
+    if (unreadablePattern !== null) {
+      return {
+        runsJest: true,
+        blocker: this.constructor.describeUnreadablePattern(unreadablePattern),
+      }
+    }
+
+    const findings = packages.map(({ owner, directory }) => {
+      const result = owner.inspect()
+      const place = directory === null
+        ? ''
+        : `in the workspace ${directory}, `
+
+      return {
+        runsJest: result.runsJest,
+        blocker: result.blocker && `${place}${result.blocker}`,
+      }
+    })
+
+    return findings.find(it => it.blocker !== null)
+      ?? findings.find(it => it.runsJest)
+      ?? NO_JEST
+  }
+
+  /**
+   * Select the packages an npm run reaches: this one, the root, or workspaces of the root.
+   *
+   * @param {{
+   *   workspaceNames: Array<string>
+   *   allWorkspaces: boolean
+   *   includesRoot: boolean
+   * }} npmRun - The run.
+   * @returns {{
+   *   packages: Array<{ owner: PackageTestScript, directory: string | null }>
+   *   unreadablePattern: string | null
+   * }} Packages, with directory null for one run in place.
+   */
+  selectPackages (npmRun) {
+    const selectsWorkspaces = npmRun.workspaceNames.length > 0 || npmRun.allWorkspaces
+    const placedPackages = [
+      ...(npmRun.includesRoot
+        ? [this.root]
+        : []),
+      ...(selectsWorkspaces
+        ? []
+        : [this]),
+    ]
+    const reader = PackageWorkspaces.create({
+      workspaces: this.root.workspaces,
       readFile: this.readFile,
       listDirectory: this.listDirectory,
     })
-      .select(npmRun)
-      .map(({ directory, scripts }) => ({
-        through: `npm run ${scriptName} in the workspace ${directory}`,
-        text: scripts[scriptName],
-        owner: this.constructor.create({
-          scripts,
-          readFile: filePath => this.readFile(join(directory, filePath)),
-          listDirectory: directoryPath => this.listDirectory(join(directory, directoryPath)),
-        }),
-      }))
+    const workspacePackages = selectsWorkspaces
+      ? reader.select({
+        ...npmRun,
+        relativeFrom: this.directory,
+      })
+      : []
 
-    return [
-      ...rootTargets,
-      ...workspaceTargets,
-    ]
+    return {
+      packages: [
+        ...[...new Set(placedPackages)].map(owner => ({
+          owner,
+          directory: null,
+        })),
+        ...workspacePackages.map(({ directory, scripts }) => ({
+          owner: this.constructor.create({
+            scripts,
+            workspaces: this.root.workspaces,
+            readFile: this.readFile,
+            listDirectory: this.listDirectory,
+            directory,
+            root: this.root,
+          }),
+          directory,
+        })),
+      ],
+      unreadablePattern: selectsWorkspaces
+        ? reader.findUnreadablePattern()
+        : null,
+    }
+  }
+
+  /**
+   * Describe a workspace pattern that keeps the selected scripts from being read.
+   *
+   * @param {string} pattern - Pattern.
+   * @returns {string} Blocker.
+   */
+  static describeUnreadablePattern (pattern) {
+    return `the workspaces field holds ${pattern}, which run-heavy.mjs cannot expand, so it cannot tell which scripts npm runs`
   }
 
   /**
@@ -539,77 +639,6 @@ export default class PackageTestScript {
 
     if (words[0].startsWith('./') || words[0].endsWith('.sh')) {
       return words[0]
-    }
-
-    return null
-  }
-
-  /**
-   * Find the npm script a command runs with `npm run` or `npm test`, and the workspaces it names.
-   *
-   * @param {Array<string>} words - Command words, program first.
-   * @returns {{
-   *   scriptName: string
-   *   workspaceNames: Array<string>
-   *   allWorkspaces: boolean
-   *   includesRoot: boolean
-   * } | null} The run, or null.
-   */
-  static findNpmRun (words) {
-    if (basename(words[0]) !== 'npm') {
-      return null
-    }
-
-    const separatorIndex = words.indexOf('--')
-    const args = words.slice(1, separatorIndex === -1
-      ? words.length
-      : separatorIndex)
-    const valueIndexes = args.flatMap((it, index) => (WORKSPACE_VALUE_FLAGS.includes(it) && index + 1 < args.length
-      ? [index + 1]
-      : []))
-    const [subcommand, runName] = args.filter((it, index) => !it.startsWith('-') && !valueIndexes.includes(index))
-    const scriptName = this.resolveScriptName({
-      subcommand,
-      runName,
-    })
-
-    if (scriptName === null) {
-      return null
-    }
-
-    const inlineNames = args.flatMap(it => WORKSPACE_INLINE_PREFIXES.filter(prefix => it.startsWith(prefix))
-      .map(prefix => it.slice(prefix.length)))
-
-    return {
-      scriptName,
-      workspaceNames: [
-        ...valueIndexes.map(index => args[index]),
-        ...inlineNames,
-      ],
-      allWorkspaces: args.some(it => ALL_WORKSPACES_FLAGS.includes(it)),
-      includesRoot: args.some(it => INCLUDE_ROOT_FLAGS.includes(it)),
-    }
-  }
-
-  /**
-   * Name the script an npm subcommand runs.
-   *
-   * @param {{
-   *   subcommand: string | undefined
-   *   runName: string | undefined
-   * }} params - Parameters.
-   * @returns {string | null} The script name, or null when the subcommand runs none.
-   */
-  static resolveScriptName ({
-    subcommand,
-    runName,
-  }) {
-    if (RUN_SUBCOMMANDS.includes(subcommand)) {
-      return runName ?? null
-    }
-
-    if (TEST_SUBCOMMANDS.includes(subcommand)) {
-      return 'test'
     }
 
     return null
