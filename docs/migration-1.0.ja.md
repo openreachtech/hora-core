@@ -22,7 +22,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 インストールの手順より前に、hora リポジトリの `kit/skills/hora-setup/` を削除します。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
 
-`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。**`.claude/skills/hora-setup/` の中で加えた変更は、その回より前に、そのディレクトリの外にある自分のコピーへ写してください。その回がこのディレクトリを削除するからです。** `kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
+`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。**何かを削除する前に、`kit/skills/hora-setup/` と `.claude/skills/hora-setup/` の中で加えた変更を、その両方の外にある自分のコピーへ写してください。この手順が前者を削除し、手順3の回が後者を削除するからです。** `kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
 
 ### 2. add-on と origin パッケージを上げる
 
@@ -30,13 +30,13 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 `kit/hora-package.json` を持つ skills パッケージは、代わりに `resolve` が確認し、`requires hora-core <range>, and this is 1.0.0` で止まります。その範囲は `>=1.0.0 <2.0.0` のような比較子として読まれ、キャレット範囲は読めない範囲になります。
 
-同じ編集で、各 origin パッケージを、`kit/hora-package.json` で自分の origin を宣言するリリースに上げます。`@openreachtech/hora-skills-ort-renchan` は `0.7.0` 以降、`@openreachtech/hora-skills-ort-furo` は `0.10.0` 以降です。**それより古いリリースは origin を宣言しないので、origin は `docs/stack/README.md` の行からしか作られず、template も既定のプロトコルも持ちません。** すると `/hora-setup` はその行を既存のリポジトリを採り入れる行として扱い、`hora.stack.json` が無ければ `/hora-spec-backend` はプロトコルが無いところで止まります。
+同じ編集で、各 origin パッケージを、`kit/hora-package.json` で自分の origin を宣言するリリースに上げます。`@openreachtech/hora-skills-ort-renchan` は `0.7.0` 以降、`@openreachtech/hora-skills-ort-furo` は `0.10.0` 以降です。**それより古いリリースは origin を宣言しないので、origin は `docs/stack/README.md` の行からしか作られず、template も既定のプロトコルも持ちません。** すると `/hora-setup` はその行を既存のリポジトリを採り入れる行として扱います。その origin が backend で `hora.stack.json` が無いと、スタックに既定のプロトコルが無く、`/hora-spec-backend` はそこで止まります。
 
 ### 3. パッケージを上げて、インストーラーをもう一度走らせる
 
 手順2で上げた版と並べて、`package.json` の `@openreachtech/hora` を `1.0.0` にし、引数なしで `npm install` を走らせます。これでプロジェクトの `postinstall` が再実行されます。各インストーラーは最後に走ったときの版を記録していて、版が違うパッケージがあると `resolve` は止まり、走らせ直すインストーラーの名前をメッセージに示します。
 
-`npm install @openreachtech/hora@1.0.0` のようにコマンドラインでパッケージを名指しすると、`postinstall` は再実行されません。そのあとで `npx --no hora-core install` を走らせてください。
+`npm install @openreachtech/hora@1.0.0` のようにコマンドラインでパッケージを名指しすると、`postinstall` は再実行されません。そのあとで `npm run hora:init` を走らせてください。origin パッケージのものも含め、すべてのインストーラーが走ります。
 
 ### 4. `.hora/stack/` を無視する
 
@@ -48,7 +48,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 `resolved.json` は毎回作り直され、すぐ隣の一時ファイルを経由して書かれます。だから無視するのはディレクトリです。**hora-core が `.gitignore` を書き換えることはありません。**
 
-自前の初期化スクリプトを持つプロジェクトは、その末尾を `hora-core resolve` にしてもかまいません。確認の失敗が、最初の skill ではなくインストール時に出るようになります。どの skill も `resolve` を走らせるので、これは任意です。入れてよいのは、インストールされた hora-core にそのコマンドがある場合だけです。`hora-core help` が、そのバージョンのコマンドを並べます。書き換えたあとは、`npm run hora:init` をもう一度走らせてください。
+自前の初期化スクリプトを持つプロジェクトは、その末尾を `hora-core resolve` にしてもかまいません。確認の失敗が、最初の skill ではなくインストール時に出るようになります。どの skill も `resolve` を走らせるので、これは任意です。入れてよいのは、インストールされた hora-core にそのコマンドがある場合だけです。`hora-core help` が、そのバージョンのコマンドを並べます。
 
 ### 5. `hora.stack.json` を残すか、やめるか
 
@@ -62,7 +62,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 `docs/stack/` はプロジェクト自身の文書のままです。これまでそこに書いていたハンドブックは、origin パッケージが運ぶようになりました。それでも、その中の2つはパッケージより優先されます。**`docs/stack/` 配下のページは、同じパスにあるパッケージのページをファイル単位で置き換え**、その `README.md` の行の `Role` と `Boilerplate` のセルは、宣言された role と template リポジトリを置き換えます。
 
-どのパッケージも宣言していない origin の行も、origin として成立します。そのため `docs/stack/` だけを残すプロジェクトも、開始時の確認を通ります。**ただし、そのような行は template も既定のプロトコルも持ちません。** `/hora-setup` はその行に既存のリポジトリを採り入れるので、spec のリポジトリ構成はその行に `Directory` を与えなければなりません。また `hora.stack.json` が無いと、スタックに既定のプロトコルが無く、`/hora-spec-backend` はそこで止まります。その行に `Directory` を与えるか、手順2のとおり origin パッケージを上げてください。パッケージの文面を使いたいなら、パッケージと同じ内容のページは削除し、プロジェクトが異なる点を述べたページだけを残してください。
+どのパッケージも宣言していない origin の行も、origin として成立します。そのため `docs/stack/` だけを残すプロジェクトも、開始時の確認を通ります。**ただし、そのような行は template も既定のプロトコルも持ちません。** `/hora-setup` はその行に既存のリポジトリを採り入れるので、spec のリポジトリ構成はその行に `Directory` を与えなければなりません。その行が backend のもので `hora.stack.json` が無いと、スタックに既定のプロトコルも無く、`/hora-spec-backend` はそこで止まります。`Directory` で片づくのは `/hora-setup` だけで、手順2のとおり origin パッケージを上げれば両方が片づきます。パッケージの文面を使いたいなら、パッケージと同じ内容のページは削除し、プロジェクトが異なる点を述べたページだけを残してください。
 
 ### 7. 手で並べているなら、プロトコルパックをインストールする
 
@@ -74,7 +74,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 ## 結果を確かめる
 
-hora リポジトリのルートで、次を走らせます。
+手順4か手順7で `hora:init` スクリプトを変えたなら、先に `npm run hora:init` を走らせます。そのあと hora リポジトリのルートで、次を走らせます。
 
 ```sh
 npx --no hora-core resolve
