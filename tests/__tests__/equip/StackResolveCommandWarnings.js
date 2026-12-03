@@ -74,6 +74,31 @@ describe('StackResolveCommand', () => {
       })
     })
 
+    describe('with a kit/skills that is a plain file', () => {
+      test('should write the file, not warn, and exit zero', () => {
+        const fixture = ResolveProjectFixture.create()
+        const logger = createLogger()
+
+        fixture.installSampleProject()
+        fixture.writeText({
+          relativePath: 'kit/skills',
+          text: 'not a directory\n',
+        })
+
+        const received = runResolve({ fixture, logger })
+        const resolvedText = fixture.readText({ relativePath: resolvedRelativePath })
+
+        fixture.remove()
+
+        expect(received)
+          .toBe(0)
+        expect(resolvedText)
+          .not.toBeNull()
+        expect(logger.warn)
+          .not.toHaveBeenCalled()
+      })
+    })
+
     describe('with a shadowing skill and a stack that cannot be resolved', () => {
       test('should stop with the reasons and write nothing', () => {
         const fixture = ResolveProjectFixture.create()

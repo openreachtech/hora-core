@@ -182,6 +182,52 @@ describe('ShadowedSkillInspector', () => {
       })
     })
 
+    describe('with a kit/skills that is a plain file', () => {
+      test('should collect nothing and not throw', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.writeText({
+          relativePath: 'kit/skills',
+          text: 'not a directory\n',
+        })
+
+        const installedPackages = ShadowedSkillInspector.InstalledPackageCtor.collectAll({
+          workingDirectoryPath: fixture.rootPath,
+        })
+        const received = collectWarnings({ fixture, installedPackages })
+
+        fixture.remove()
+
+        expect(received)
+          .toEqual([])
+      })
+    })
+
+    describe('with a kit/skills directory that cannot be read', () => {
+      test('should collect nothing and not throw', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.writeText({
+          relativePath: 'kit/skills/hora/SKILL.md',
+          text: '# hora\n',
+        })
+        fs.chmodSync(fixture.buildPath({ relativePath: 'kit/skills' }), 0o000)
+
+        const installedPackages = ShadowedSkillInspector.InstalledPackageCtor.collectAll({
+          workingDirectoryPath: fixture.rootPath,
+        })
+        const received = collectWarnings({ fixture, installedPackages })
+
+        fs.chmodSync(fixture.buildPath({ relativePath: 'kit/skills' }), 0o755)
+        fixture.remove()
+
+        expect(received)
+          .toEqual([])
+      })
+    })
+
     describe('with a shipped skill only under .claude/skills', () => {
       test('should collect nothing', () => {
         const fixture = ResolveProjectFixture.create()
