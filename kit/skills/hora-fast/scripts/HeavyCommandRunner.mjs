@@ -6,6 +6,7 @@ import {
   closeSync,
   openSync,
   readFileSync,
+  readdirSync,
   writeFileSync,
 } from 'node:fs'
 import os from 'node:os'
@@ -199,22 +200,40 @@ export default class HeavyCommandRunner {
       }
     }
 
+    const manifest = this.readPackageManifest()
+
     return PackageTestScript.create({
-      scripts: this.readPackageScripts(),
+      scripts: manifest.scripts ?? {},
+      workspaces: manifest.workspaces ?? [],
       readFile: filePath => this.constructor.readTextFile(join(process.cwd(), filePath)),
+      listDirectory: directoryPath => this.constructor.listSubdirectories(join(process.cwd(), directoryPath)),
     })
       .inspect()
   }
 
   /**
-   * Read the scripts of the package in the working directory.
+   * Read the `package.json` of the package in the working directory.
    *
-   * @returns {Record<string, string>} Scripts, or empty when there are none.
+   * @returns {{ scripts?: Record<string, string>, workspaces?: Array<string> | { packages?: Array<string> } }} Manifest, or empty when there is none.
    */
-  readPackageScripts () {
+  readPackageManifest () {
     return JSON.parse(this.constructor.readTextFile(join(process.cwd(), 'package.json')) ?? '{}')
-      .scripts
-      ?? {}
+  }
+
+  /**
+   * List the subdirectories of a directory that may not exist.
+   *
+   * @param {string} directoryPath - Directory to list.
+   * @returns {Array<string> | null} Their names, or null when unreadable.
+   */
+  static listSubdirectories (directoryPath) {
+    try {
+      return readdirSync(directoryPath, { withFileTypes: true })
+        .filter(it => it.isDirectory())
+        .map(it => it.name)
+    } catch {
+      return null
+    }
   }
 
   /**

@@ -16,6 +16,7 @@ import {
   tmpdir,
 } from 'node:os'
 import {
+  dirname,
   join,
 } from 'node:path'
 import {
@@ -251,11 +252,20 @@ describe('run-heavy.mjs', () => {
         },
         expected: './test.sh',
       },
+      {
+        title: 'jest reached through a workspace script',
+        files: {
+          'package.json': JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'npm run -w packages/core unit' } }),
+          'packages/core/package.json': JSON.stringify({ name: '@acme/core', scripts: { unit: 'jest' } }),
+        },
+        expected: 'npm run unit in the workspace packages/core',
+      },
     ]
 
     test.each(cases)('should refuse $title as lacked-environment and start nothing', ({ files, expected }) => {
       Object.entries(files)
         .forEach(([name, content]) => {
+          mkdirSync(dirname(join(sandbox.rootPath, name)), { recursive: true })
           writeFileSync(join(sandbox.rootPath, name), content)
         })
 
