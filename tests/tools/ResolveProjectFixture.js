@@ -29,9 +29,11 @@ export default class ResolveProjectFixture {
    * @public
    */
   static create (params = {}) {
-    const rootPath = fs.mkdtempSync(
-      path.join(os.tmpdir(), 'hora-resolve-')
+    const prefix = path.join(
+      os.tmpdir(),
+      'hora-resolve-'
     )
+    const rootPath = fs.mkdtempSync(prefix)
 
     return new this({
       rootPath,
@@ -40,12 +42,21 @@ export default class ResolveProjectFixture {
   }
 
   /**
-   * Scope directory every installed package sits in.
+   * get: Scope directory every installed package sits in.
    *
    * @returns {string} Scope directory name.
    */
   static get scopeName () {
     return '@openreachtech'
+  }
+
+  /**
+   * Constructor of this instance.
+   *
+   * @returns {typeof ResolveProjectFixture} Constructor of this instance.
+   */
+  get Ctor () {
+    return /** @type {typeof ResolveProjectFixture} */ (this.constructor)
   }
 
   /**
@@ -59,7 +70,10 @@ export default class ResolveProjectFixture {
   buildPath ({
     relativePath,
   }) {
-    return path.join(this.rootPath, relativePath)
+    return path.join(
+      this.rootPath,
+      relativePath
+    )
   }
 
   /**
@@ -77,8 +91,14 @@ export default class ResolveProjectFixture {
   }) {
     const filePath = this.buildPath({ relativePath })
 
-    fs.mkdirSync(path.dirname(filePath), { recursive: true })
-    fs.writeFileSync(filePath, text)
+    fs.mkdirSync(
+      path.dirname(filePath),
+      { recursive: true }
+    )
+    fs.writeFileSync(
+      filePath,
+      text
+    )
   }
 
   /**
@@ -94,9 +114,15 @@ export default class ResolveProjectFixture {
     relativePath,
     hash,
   }) {
+    const json = JSON.stringify(
+      hash,
+      null,
+      2
+    )
+
     this.writeText({
       relativePath,
-      text: `${JSON.stringify(hash, null, 2)}\n`,
+      text: `${json}\n`,
     })
   }
 
@@ -117,7 +143,10 @@ export default class ResolveProjectFixture {
       return null
     }
 
-    return fs.readFileSync(filePath, 'utf8')
+    return fs.readFileSync(
+      filePath,
+      'utf8'
+    )
   }
 
   /**
@@ -155,31 +184,48 @@ export default class ResolveProjectFixture {
       directoryName
     )
 
+    const binPart = binHash
+      ? { bin: binHash }
+      : {}
+    const distRelativePath = path.join(
+      packageRelativePath,
+      'dist'
+    )
+
     this.writeJson({
-      relativePath: path.join(packageRelativePath, 'package.json'),
+      relativePath: path.join(
+        packageRelativePath,
+        'package.json'
+      ),
       hash: {
         name: `${this.Ctor.scopeName}/${directoryName}`,
         version,
-        ...binHash
-          ? { bin: binHash }
-          : {},
+        ...binPart,
       },
     })
     fs.mkdirSync(
-      this.buildPath({ relativePath: path.join(packageRelativePath, 'dist') }),
+      this.buildPath({ relativePath: distRelativePath }),
       { recursive: true }
     )
 
     if (declarationHash) {
       this.writeJson({
-        relativePath: path.join(packageRelativePath, 'dist', 'hora-package.json'),
+        relativePath: path.join(
+          distRelativePath,
+          'hora-package.json'
+        ),
         hash: declarationHash,
       })
     }
 
     skillNames.forEach(it => {
       this.writeText({
-        relativePath: path.join(packageRelativePath, 'dist', 'skills', it, 'SKILL.md'),
+        relativePath: path.join(
+          distRelativePath,
+          'skills',
+          it,
+          'SKILL.md'
+        ),
         text: `# ${it}\n`,
       })
     })
@@ -187,7 +233,11 @@ export default class ResolveProjectFixture {
     Object.entries(pageHash)
       .forEach(([pagePath, text]) => {
         this.writeText({
-          relativePath: path.join(packageRelativePath, 'dist', 'stack', pagePath),
+          relativePath: path.join(
+            distRelativePath,
+            'stack',
+            pagePath
+          ),
           text,
         })
       })
@@ -219,7 +269,10 @@ export default class ResolveProjectFixture {
     version = '1.0.0',
   }) {
     this.writeJson({
-      relativePath: path.join('.hora', `${recordName}.json`),
+      relativePath: path.join(
+        '.hora',
+        `${recordName}.json`
+      ),
       hash: {
         version,
         installations: {
@@ -255,11 +308,11 @@ export default class ResolveProjectFixture {
         kind: 'principles',
         horaKit: '>=0.1.0 <1.0.0',
         skillLanguages: {
-          'hoc-jest': 'js-ts',
-          'hoc-naming': 'any',
+          'sample-principles-js': 'js-ts',
+          'sample-principles-any': 'any',
         },
       },
-      skillNames: ['hoc-jest', 'hoc-naming'],
+      skillNames: ['sample-principles-js', 'sample-principles-any'],
     })
     this.installPackage({
       directoryName: 'hora-skills-sample-protocols',
@@ -326,20 +379,14 @@ export default class ResolveProjectFixture {
   }
 
   /**
-   * Constructor of this instance.
-   *
-   * @returns {typeof ResolveProjectFixture} Constructor of this instance.
-   */
-  get Ctor () {
-    return /** @type {typeof ResolveProjectFixture} */ (this.constructor)
-  }
-
-  /**
    * Remove the temporary directory.
    *
    * @returns {void}
    */
   remove () {
-    fs.rmSync(this.rootPath, { recursive: true, force: true })
+    fs.rmSync(
+      this.rootPath,
+      { force: true, recursive: true }
+    )
   }
 }

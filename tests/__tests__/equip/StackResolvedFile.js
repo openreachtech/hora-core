@@ -1,128 +1,532 @@
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
-import os from 'node:os'
 import path from 'node:path'
 
 import StackResolvedFile from '../../../lib/equip/StackResolvedFile.js'
+import SymbolicLinkInspector from '../../../lib/equip/SymbolicLinkInspector.js'
+
+import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
 
 describe('StackResolvedFile', () => {
-  const rootPath = fs.mkdtempSync(path.join(os.tmpdir(), 'hora-resolved-file-'))
-  const outsidePath = fs.mkdtempSync(path.join(os.tmpdir(), 'hora-resolved-outside-'))
-  const filePath = path.join(rootPath, '.hora', 'stack', 'resolved.json')
+  describe('constructor', () => {
+    describe('should keep property', () => {
+      describe('#workingDirectoryPath', () => {
+        const cases = [
+          {
+            input: {
+              workingDirectoryPath: '/tmp/acme',
+            },
+            expected: '/tmp/acme',
+          },
+          {
+            input: {
+              workingDirectoryPath: '/tmp/sample-app',
+            },
+            expected: '/tmp/sample-app',
+          },
+        ]
 
-  beforeEach(() => {
-    fs.rmSync(rootPath, { recursive: true, force: true })
-    fs.mkdirSync(rootPath, { recursive: true })
+        test.each(cases)('workingDirectoryPath: $input.workingDirectoryPath', ({ input, expected }) => {
+          const file = new StackResolvedFile(input)
+
+          expect(file)
+            .toHaveProperty('workingDirectoryPath', expected)
+        })
+      })
+    })
   })
+})
 
-  afterEach(() => {
-    jest.restoreAllMocks()
+describe('StackResolvedFile', () => {
+  describe('.create()', () => {
+    describe('should be an instance of own class', () => {
+      const cases = [
+        {
+          input: {
+            workingDirectoryPath: '/tmp/acme',
+          },
+        },
+        {
+          input: {
+            workingDirectoryPath: '/tmp/sample-app',
+          },
+        },
+      ]
+
+      test.each(cases)('workingDirectoryPath: $input.workingDirectoryPath', ({ input }) => {
+        const received = StackResolvedFile.create(input)
+
+        expect(received)
+          .toBeInstanceOf(StackResolvedFile)
+      })
+    })
+
+    describe('should call constructor', () => {
+      const cases = [
+        {
+          tally: {
+            workingDirectoryPath: '/tmp/acme',
+          },
+        },
+        {
+          tally: {
+            workingDirectoryPath: '/tmp/sample-app',
+          },
+        },
+      ]
+
+      test.each(cases)('workingDirectoryPath: $tally.workingDirectoryPath', ({ tally }) => {
+        const SpyClass = constructorSpy.spyOn(StackResolvedFile)
+
+        SpyClass.create(tally)
+
+        expect(SpyClass.__spy__)
+          .toHaveBeenCalledWith(tally)
+      })
+    })
   })
+})
 
-  afterAll(() => {
-    fs.rmSync(rootPath, { recursive: true, force: true })
-    fs.rmSync(outsidePath, { recursive: true, force: true })
+describe('StackResolvedFile', () => {
+  describe('.get:SymbolicLinkInspectorCtor', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = StackResolvedFile.SymbolicLinkInspectorCtor
+
+        expect(received)
+          .toBe(SymbolicLinkInspector) // same reference
+      })
+    })
   })
+})
 
+describe('StackResolvedFile', () => {
+  describe('.get:fs', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = StackResolvedFile.fs
+
+        expect(received)
+          .toBe(fs) // same reference
+      })
+    })
+  })
+})
+
+describe('StackResolvedFile', () => {
+  describe('.get:path', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = StackResolvedFile.path
+
+        expect(received)
+          .toBe(path) // same reference
+      })
+    })
+  })
+})
+
+describe('StackResolvedFile', () => {
+  describe('.get:randomUUID', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = StackResolvedFile.randomUUID
+
+        expect(received)
+          .toBe(randomUUID) // same reference
+      })
+    })
+  })
+})
+
+describe('StackResolvedFile', () => {
+  describe('.createSymbolicLinkInspector()', () => {
+    describe('should make an inspector of the base path', () => {
+      const cases = [
+        {
+          input: {
+            basePath: '/tmp/acme',
+          },
+        },
+        {
+          input: {
+            basePath: '/tmp/sample-app',
+          },
+        },
+      ]
+
+      test.each(cases)('basePath: $input.basePath', ({ input }) => {
+        const received = StackResolvedFile.createSymbolicLinkInspector(input)
+
+        expect(received)
+          .toBeInstanceOf(SymbolicLinkInspector)
+        expect(received)
+          .toHaveProperty('basePath', input.basePath)
+      })
+    })
+  })
+})
+
+describe('StackResolvedFile', () => {
   describe('.serialize()', () => {
-    test('should indent by two spaces and end with a newline', () => {
-      const received = StackResolvedFile.serialize({ resolvedDocument: { key: [1] } })
+    describe('should indent by two spaces and end with a newline', () => {
+      const cases = [
+        {
+          input: {
+            resolvedDocument: {
+              key: [1],
+            },
+          },
+          expected: '{\n  "key": [\n    1\n  ]\n}\n',
+        },
+        {
+          input: {
+            resolvedDocument: {},
+          },
+          expected: '{}\n',
+        },
+      ]
 
-      expect(received)
-        .toBe('{\n  "key": [\n    1\n  ]\n}\n')
+      test.each(cases)('resolvedDocument: $input.resolvedDocument', ({ input, expected }) => {
+        const received = StackResolvedFile.serialize(input)
+
+        expect(received)
+          .toBe(expected)
+      })
     })
   })
+})
 
-  describe('#readText()', () => {
-    test('should be null for an absent file', () => {
-      const received = StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .readText()
+describe('StackResolvedFile', () => {
+  describe('#get:Ctor', () => {
+    class AlphaStackResolvedFile extends StackResolvedFile {}
 
-      expect(received)
-        .toBeNull()
-    })
-  })
+    class BetaStackResolvedFile extends StackResolvedFile {}
 
-  describe('#writeResolved()', () => {
-    test('should create the file and the directories above it', () => {
-      const file = StackResolvedFile.create({ workingDirectoryPath: rootPath })
+    describe('should be constructor of instance', () => {
+      const cases = [
+        {
+          input: {
+            FileCtor: StackResolvedFile,
+          },
+          expected: StackResolvedFile,
+        },
+        {
+          input: {
+            FileCtor: AlphaStackResolvedFile,
+          },
+          expected: AlphaStackResolvedFile,
+        },
+        {
+          input: {
+            FileCtor: BetaStackResolvedFile,
+          },
+          expected: BetaStackResolvedFile,
+        },
+      ]
 
-      const received = file.writeResolved({ resolvedDocument: { key: 1 } })
-
-      expect(received)
-        .toEqual({ isWritten: true })
-      expect(fs.readFileSync(filePath, 'utf8'))
-        .toBe('{\n  "key": 1\n}\n')
-      expect(fs.readdirSync(path.dirname(filePath)))
-        .toEqual(['resolved.json'])
-    })
-
-    test('should replace a file that holds other content', () => {
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.writeFileSync(filePath, 'previous\n')
-
-      const received = StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .writeResolved({ resolvedDocument: { key: 2 } })
-
-      expect(received)
-        .toEqual({ isWritten: true })
-      expect(fs.readFileSync(filePath, 'utf8'))
-        .toBe('{\n  "key": 2\n}\n')
-    })
-
-    test('should not touch a file that already holds the document', () => {
-      const file = StackResolvedFile.create({ workingDirectoryPath: rootPath })
-
-      file.writeResolved({ resolvedDocument: { key: 3 } })
-
-      const renameSpy = jest.spyOn(fs, 'renameSync')
-      const received = file.writeResolved({ resolvedDocument: { key: 3 } })
-
-      expect(received)
-        .toEqual({ isWritten: false })
-      expect(renameSpy)
-        .not
-        .toHaveBeenCalled()
-    })
-
-    test('should refuse a directory that is a symbolic link and write nothing', () => {
-      fs.symlinkSync(outsidePath, path.join(rootPath, '.hora'))
-
-      expect(() => StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .writeResolved({ resolvedDocument: { key: 4 } }))
-        .toThrow('is reached through a symbolic link')
-      expect(fs.readdirSync(outsidePath))
-        .toEqual([])
-    })
-
-    test('should refuse a file that is a symbolic link and keep its target', () => {
-      const targetPath = path.join(outsidePath, 'target.json')
-
-      fs.writeFileSync(targetPath, 'outside\n')
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.symlinkSync(targetPath, filePath)
-
-      expect(() => StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .writeResolved({ resolvedDocument: { key: 5 } }))
-        .toThrow('is reached through a symbolic link')
-      expect(fs.readFileSync(targetPath, 'utf8'))
-        .toBe('outside\n')
-    })
-
-    test('should keep the previous file and leave no temporary file when the rename fails', () => {
-      fs.mkdirSync(path.dirname(filePath), { recursive: true })
-      fs.writeFileSync(filePath, 'previous\n')
-      jest.spyOn(fs, 'renameSync')
-        .mockImplementation(() => {
-          throw new Error('disk full')
+      test.each(cases)('FileCtor: $input.FileCtor.name', ({ input, expected }) => {
+        const file = input.FileCtor.create({
+          workingDirectoryPath: '/tmp/acme',
         })
 
-      expect(() => StackResolvedFile.create({ workingDirectoryPath: rootPath })
-        .writeResolved({ resolvedDocument: { key: 6 } }))
-        .toThrow('disk full')
-      expect(fs.readFileSync(filePath, 'utf8'))
-        .toBe('previous\n')
-      expect(fs.readdirSync(path.dirname(filePath)))
-        .toEqual(['resolved.json'])
+        const received = file.Ctor
+
+        expect(received)
+          .toBe(expected)
+      })
+    })
+  })
+})
+
+describe('StackResolvedFile', () => {
+  describe('#buildFilePath()', () => {
+    describe('should place the file under the working directory', () => {
+      const cases = [
+        {
+          input: {
+            workingDirectoryPath: '/tmp/acme',
+          },
+          expected: '/tmp/acme/.hora/stack/resolved.json',
+        },
+        {
+          input: {
+            workingDirectoryPath: '/tmp/sample-app/',
+          },
+          expected: '/tmp/sample-app/.hora/stack/resolved.json',
+        },
+      ]
+
+      test.each(cases)('workingDirectoryPath: $input.workingDirectoryPath', ({ input, expected }) => {
+        const file = StackResolvedFile.create(input)
+
+        const received = file.buildFilePath()
+
+        expect(received)
+          .toBe(expected)
+      })
+    })
+  })
+})
+
+describe('StackResolvedFile', () => {
+  describe('#readText()', () => {
+    describe('should read the text the file holds', () => {
+      const cases = [
+        {
+          input: {
+            texts: [],
+          },
+          expected: null,
+        },
+        {
+          input: {
+            texts: ['previous\n'],
+          },
+          expected: 'previous\n',
+        },
+      ]
+
+      test.each(cases)('texts: $input.texts', ({ input, expected }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        input.texts.forEach(it => {
+          fixture.writeText({
+            relativePath: '.hora/stack/resolved.json',
+            text: it,
+          })
+        })
+
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+
+        const received = file.readText()
+
+        fixture.remove()
+
+        expect(received)
+          .toBe(expected)
+      })
+    })
+  })
+})
+
+describe('StackResolvedFile', () => {
+  describe('#writeResolved()', () => {
+    const resolvedRelativePath = '.hora/stack/resolved.json'
+
+    describe('should write the document and tell that it changed', () => {
+      const cases = [
+        {
+          input: {
+            previousTexts: [],
+            resolvedDocument: {
+              key: 1,
+            },
+          },
+          expected: '{\n  "key": 1\n}\n',
+        },
+        {
+          input: {
+            previousTexts: ['previous\n'],
+            resolvedDocument: {
+              key: 2,
+            },
+          },
+          expected: '{\n  "key": 2\n}\n',
+        },
+      ]
+
+      test.each(cases)('previousTexts: $input.previousTexts', ({ input, expected }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        input.previousTexts.forEach(it => {
+          fixture.writeText({
+            relativePath: resolvedRelativePath,
+            text: it,
+          })
+        })
+
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+
+        const received = file.writeResolved({
+          resolvedDocument: input.resolvedDocument,
+        })
+        const text = fixture.readText({ relativePath: resolvedRelativePath })
+        const entryNames = fs.readdirSync(path.dirname(fixture.buildPath({ relativePath: resolvedRelativePath })))
+
+        fixture.remove()
+
+        expect(received)
+          .toEqual({ isWritten: true })
+        expect(text)
+          .toBe(expected)
+        expect(entryNames)
+          .toEqual(['resolved.json'])
+      })
+    })
+
+    describe('should leave a file that already holds the document', () => {
+      test('should not rename anything', () => {
+        const fixture = ResolveProjectFixture.create()
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+
+        file.writeResolved({
+          resolvedDocument: {
+            key: 3,
+          },
+        })
+
+        const renameSpy = jest.spyOn(fs, 'renameSync')
+        const received = file.writeResolved({
+          resolvedDocument: {
+            key: 3,
+          },
+        })
+
+        fixture.remove()
+
+        expect(received)
+          .toEqual({ isWritten: false })
+        expect(renameSpy)
+          .not
+          .toHaveBeenCalled()
+      })
+    })
+
+    describe('should refuse a path reached through a symbolic link', () => {
+      test('should write nothing for a directory that is a link', () => {
+        const fixture = ResolveProjectFixture.create()
+        const outside = ResolveProjectFixture.create()
+
+        fs.symlinkSync(
+          outside.rootPath,
+          fixture.buildPath({ relativePath: '.hora' })
+        )
+
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+        const write = () => file.writeResolved({
+          resolvedDocument: {
+            key: 4,
+          },
+        })
+
+        expect(write)
+          .toThrow('is reached through a symbolic link')
+
+        const outsideNames = fs.readdirSync(outside.rootPath)
+
+        expect(outsideNames)
+          .toEqual([])
+
+        fixture.remove()
+        outside.remove()
+      })
+
+      test('should keep the target of a file that is a link', () => {
+        const fixture = ResolveProjectFixture.create()
+        const outside = ResolveProjectFixture.create()
+
+        outside.writeText({
+          relativePath: 'target.json',
+          text: 'outside\n',
+        })
+        fixture.writeText({
+          relativePath: '.hora/stack/.keep',
+          text: '',
+        })
+        fs.symlinkSync(
+          outside.buildPath({ relativePath: 'target.json' }),
+          fixture.buildPath({ relativePath: resolvedRelativePath })
+        )
+
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+        const write = () => file.writeResolved({
+          resolvedDocument: {
+            key: 5,
+          },
+        })
+
+        expect(write)
+          .toThrow('is reached through a symbolic link')
+
+        const targetText = outside.readText({ relativePath: 'target.json' })
+
+        expect(targetText)
+          .toBe('outside\n')
+
+        fixture.remove()
+        outside.remove()
+      })
+    })
+  })
+})
+
+describe('StackResolvedFile', () => {
+  describe('#replaceWith()', () => {
+    const resolvedRelativePath = '.hora/stack/resolved.json'
+
+    describe('should replace the file through a temporary file', () => {
+      test('should leave only the file', () => {
+        const fixture = ResolveProjectFixture.create()
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+
+        file.replaceWith({ text: 'next\n' })
+
+        const text = fixture.readText({ relativePath: resolvedRelativePath })
+        const entryNames = fs.readdirSync(path.dirname(fixture.buildPath({ relativePath: resolvedRelativePath })))
+
+        fixture.remove()
+
+        expect(text)
+          .toBe('next\n')
+        expect(entryNames)
+          .toEqual(['resolved.json'])
+      })
+    })
+
+    describe('when the rename fails', () => {
+      test('should keep the previous file and leave no temporary file', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.writeText({
+          relativePath: resolvedRelativePath,
+          text: 'previous\n',
+        })
+        jest.spyOn(fs, 'renameSync')
+          .mockImplementation(() => {
+            throw new Error('disk full')
+          })
+
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+        const replace = () => file.replaceWith({ text: 'next\n' })
+
+        expect(replace)
+          .toThrow('disk full')
+
+        const text = fixture.readText({ relativePath: resolvedRelativePath })
+        const entryNames = fs.readdirSync(path.dirname(fixture.buildPath({ relativePath: resolvedRelativePath })))
+
+        fixture.remove()
+
+        expect(text)
+          .toBe('previous\n')
+        expect(entryNames)
+          .toEqual(['resolved.json'])
+      })
     })
   })
 })

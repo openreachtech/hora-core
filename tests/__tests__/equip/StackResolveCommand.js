@@ -1,464 +1,523 @@
-import fs from 'node:fs'
-
+import SkillResolver from '../../../lib/equip/SkillResolver.js'
 import StackResolveCommand from '../../../lib/equip/StackResolveCommand.js'
-import StackResolvedFile from '../../../lib/equip/StackResolvedFile.js'
 
 import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
 
+const buildLogger = () => ({
+  log: () => {},
+  error: () => {},
+})
+
+const buildCommand = ({
+  workingDirectoryPath = '/tmp/acme-missing-project',
+  logger = buildLogger(),
+  horaCoreVersion = '0.19.0',
+} = {}) => StackResolveCommand.create({
+  workingDirectoryPath,
+  resolvedFile: {},
+  logger,
+  horaCoreVersion,
+})
+
 describe('StackResolveCommand', () => {
-  describe('#resolveStack()', () => {
-    const fixture = ResolveProjectFixture.create()
-    const resolvedRelativePath = '.hora/stack/resolved.json'
+  describe('constructor', () => {
+    describe('should keep property', () => {
+      const logger = buildLogger()
+      const args = {
+        workingDirectoryPath: '/tmp/acme',
+        resolvedFile: {},
+        logger,
+        horaCoreVersion: '0.19.0',
+      }
 
-    const runResolve = () => StackResolveCommand.create({
-      workingDirectoryPath: fixture.rootPath,
-      resolvedFile: StackResolvedFile.create({
-        workingDirectoryPath: fixture.rootPath,
-      }),
-      logger: {
-        log: jest.fn(),
-        error: jest.fn(),
+      describe('#workingDirectoryPath', () => {
+        const cases = [
+          {
+            input: {
+              workingDirectoryPath: '/tmp/acme',
+            },
+            expected: '/tmp/acme',
+          },
+          {
+            input: {
+              workingDirectoryPath: '/tmp/sample-app',
+            },
+            expected: '/tmp/sample-app',
+          },
+        ]
+
+        test.each(cases)('workingDirectoryPath: $input.workingDirectoryPath', ({ input, expected }) => {
+          const command = new StackResolveCommand({
+            ...args,
+            workingDirectoryPath: input.workingDirectoryPath,
+          })
+
+          expect(command)
+            .toHaveProperty('workingDirectoryPath', expected)
+        })
+      })
+
+      describe('#resolvedFile', () => {
+        const alphaFile = {
+          name: 'acme-file',
+        }
+        const betaFile = {
+          name: 'sample-file',
+        }
+
+        const cases = [
+          {
+            input: {
+              resolvedFile: alphaFile,
+            },
+            expected: alphaFile,
+          },
+          {
+            input: {
+              resolvedFile: betaFile,
+            },
+            expected: betaFile,
+          },
+        ]
+
+        test.each(cases)('resolvedFile: $input.resolvedFile', ({ input, expected }) => {
+          const command = new StackResolveCommand({
+            ...args,
+            resolvedFile: input.resolvedFile,
+          })
+
+          expect(command)
+            .toHaveProperty('resolvedFile', expected)
+        })
+      })
+
+      describe('#logger', () => {
+        const cases = [
+          {
+            input: {
+              logger,
+            },
+            expected: logger,
+          },
+          {
+            input: {
+              logger: console,
+            },
+            expected: console,
+          },
+        ]
+
+        test.each(cases)('logger: $input.logger', ({ input, expected }) => {
+          const command = new StackResolveCommand({
+            ...args,
+            logger: input.logger,
+          })
+
+          expect(command)
+            .toHaveProperty('logger', expected)
+        })
+      })
+
+      describe('#horaCoreVersion', () => {
+        const cases = [
+          {
+            input: {
+              horaCoreVersion: '0.19.0',
+            },
+            expected: '0.19.0',
+          },
+          {
+            input: {
+              horaCoreVersion: '1.2.3',
+            },
+            expected: '1.2.3',
+          },
+        ]
+
+        test.each(cases)('horaCoreVersion: $input.horaCoreVersion', ({ input, expected }) => {
+          const command = new StackResolveCommand({
+            ...args,
+            horaCoreVersion: input.horaCoreVersion,
+          })
+
+          expect(command)
+            .toHaveProperty('horaCoreVersion', expected)
+        })
+      })
+    })
+  })
+})
+
+describe('StackResolveCommand', () => {
+  describe('.create()', () => {
+    const cases = [
+      {
+        input: {
+          workingDirectoryPath: '/tmp/acme',
+          resolvedFile: {},
+          logger: console,
+          horaCoreVersion: '0.19.0',
+        },
       },
-      horaCoreVersion: '0.19.0',
-    })
-      .resolveStack()
+      {
+        input: {
+          workingDirectoryPath: '/tmp/sample-app',
+          resolvedFile: {
+            name: 'sample-file',
+          },
+          logger: console,
+          horaCoreVersion: '1.2.3',
+        },
+      },
+    ]
 
-    const readResolved = () => JSON.parse(
-      fixture.readText({ relativePath: resolvedRelativePath })
-    )
-
-    beforeEach(() => {
-      fs.rmSync(fixture.rootPath, { recursive: true, force: true })
-      fs.mkdirSync(fixture.rootPath, { recursive: true })
-    })
-
-    afterEach(() => {
-      jest.restoreAllMocks()
-    })
-
-    afterAll(() => {
-      fixture.remove()
-    })
-
-    describe('without hora.stack.json', () => {
-      test('should write every installed origin with its pages and skills', () => {
-        fixture.installSampleProject()
-        fixture.writeText({
-          relativePath: '.claude/skills/own-skill/SKILL.md',
-          text: '# own-skill\n',
-        })
-        fixture.writeText({
-          relativePath: '.claude/skills/hoc-naming/SKILL.md',
-          text: '# hoc-naming\n',
-        })
-
-        const received = runResolve()
-
-        const sampleApi = '@openreachtech/hora-skills-sample-api'
-        const sampleWeb = '@openreachtech/hora-skills-sample-web'
+    describe('should be an instance of own class', () => {
+      test.each(cases)('workingDirectoryPath: $input.workingDirectoryPath', ({ input }) => {
+        const received = StackResolveCommand.create(input)
 
         expect(received)
-          .toBe(0)
-        expect(readResolved())
-          .toEqual({
-            schemaVersion: 1,
-            horaCore: '0.19.0',
-            stack: {
-              source: 'installed-origins',
-              topology: 'spa',
-              layout: 'multi-repo',
-              backend: 'acme-api',
-              frontends: ['acme-web'],
-              defaultProtocol: 'graphql@1',
-            },
-            packages: [
-              { name: '@openreachtech/hora', version: '0.19.0', kind: null },
-              { name: sampleApi, version: '0.7.0', kind: 'origin' },
-              { name: '@openreachtech/hora-skills-sample-core', version: '0.5.0', kind: 'principles' },
-              { name: '@openreachtech/hora-skills-sample-protocols', version: '1.0.0', kind: 'protocol' },
-              { name: sampleWeb, version: '0.10.0', kind: 'origin' },
-            ],
-            origins: [
-              {
-                name: 'acme-api',
-                from: 'declaration',
-                package: sampleApi,
-                role: 'backend',
-                language: 'js-ts',
-                serves: ['graphql@1', 'rest@1'],
-                consumes: [],
-                defaultProtocol: 'graphql@1',
-                template: { repository: 'acme/api-template', tags: '>=1.0.0 <2.0.0' },
-                pages: {
-                  origin: `node_modules/${sampleApi}/dist/stack/origins/acme-api.md`,
-                  middleware: `node_modules/${sampleApi}/dist/stack/middleware.md`,
-                  artifacts: `node_modules/${sampleApi}/dist/stack/artifacts.md`,
-                },
-              },
-              {
-                name: 'acme-web',
-                from: 'declaration',
-                package: sampleWeb,
-                displayName: 'Sample Web',
-                role: 'frontend',
-                language: 'js-ts',
-                serves: [],
-                consumes: ['graphql@1', 'rest@1'],
-                defaultProtocol: 'graphql@1',
-                template: { repository: 'acme/web-template', tags: '>=1.0.0 <2.0.0' },
-                pages: {
-                  origin: null,
-                  middleware: `node_modules/${sampleWeb}/dist/stack/middleware.md`,
-                  artifacts: null,
-                },
-              },
-            ],
-            skills: {
-              anyRow: ['hoc-naming', 'hora', 'own-skill'],
-              byOrigin: {
-                'acme-api': ['hoc-jest', 'sample-api-resolvers', 'sample-graphql', 'sample-rest'],
-                'acme-web': ['hoc-jest', 'sample-graphql', 'sample-rest', 'sample-web-components'],
-              },
-            },
-          })
-      })
-
-      test('should stop on two backend origins and leave the previous file', () => {
-        fixture.installSampleProject()
-        fixture.installPackage({
-          directoryName: 'hora-skills-sample-other',
-          declarationHash: {
-            schemaVersion: 1,
-            kind: 'origin',
-            horaKit: '>=0.1.0 <1.0.0',
-            name: 'acme-other',
-            role: 'backend',
-            language: 'python',
-            template: null,
-          },
-        })
-        fixture.writeText({ relativePath: resolvedRelativePath, text: 'previous\n' })
-
-        expect(() => runResolve())
-          .toThrow('acme-api, acme-other')
-        expect(fixture.readText({ relativePath: resolvedRelativePath }))
-          .toBe('previous\n')
+          .toBeInstanceOf(StackResolveCommand)
       })
     })
 
-    describe('with hora.stack.json', () => {
-      test('should record the file as read', () => {
-        fixture.installSampleProject()
-        fixture.writeJson({
-          relativePath: 'hora.stack.json',
-          hash: {
-            schemaVersion: 1,
-            topology: 'spa',
-            backend: 'acme-api',
-            frontends: ['acme-web'],
-            defaultProtocol: 'rest@1',
-            layout: 'shared-repo',
-          },
-        })
+    describe('should call constructor', () => {
+      test.each(cases)('workingDirectoryPath: $input.workingDirectoryPath', ({ input }) => {
+        const SpyClass = constructorSpy.spyOn(StackResolveCommand)
 
-        runResolve()
+        SpyClass.create(input)
 
-        expect(readResolved().stack)
-          .toEqual({
-            source: 'hora.stack.json',
-            topology: 'spa',
-            layout: 'shared-repo',
-            backend: 'acme-api',
-            frontends: ['acme-web'],
-            defaultProtocol: 'rest@1',
-          })
+        expect(SpyClass.__spy__)
+          .toHaveBeenCalledWith(input)
       })
+    })
+  })
+})
 
-      test('should stop on a file that is not JSON and keep the previous file', () => {
-        fixture.installSampleProject()
-        fixture.writeText({ relativePath: 'hora.stack.json', text: 'not json' })
-        fixture.writeText({ relativePath: resolvedRelativePath, text: 'previous\n' })
+describe('StackResolveCommand', () => {
+  describe('#get:Ctor', () => {
+    class AlphaStackResolveCommand extends StackResolveCommand {}
 
-        expect(() => runResolve())
-          .toThrow('hora.stack.json is not valid JSON')
-        expect(fixture.readText({ relativePath: resolvedRelativePath }))
-          .toBe('previous\n')
-      })
+    class BetaStackResolveCommand extends StackResolveCommand {}
 
+    describe('should be constructor of instance', () => {
       const cases = [
         {
           input: {
-            hash: { schemaVersion: 1, topology: 'spa', backend: 'acme-api', frontends: ['acme-web'], defaultProtocol: 'graphql@1', layout: 'tree' },
+            CommandCtor: StackResolveCommand,
           },
-          expected: 'layout',
+          expected: StackResolveCommand,
         },
         {
           input: {
-            hash: { schemaVersion: 1, topology: 'spa', backend: 'acme-api', frontends: [], defaultProtocol: 'graphql@1', layout: 'multi-repo' },
+            CommandCtor: AlphaStackResolveCommand,
           },
-          expected: 'frontends',
+          expected: AlphaStackResolveCommand,
         },
         {
           input: {
-            hash: { schemaVersion: 1, topology: 'spa', backend: 'acme-api', frontends: ['acme-web'], defaultProtocol: 'graphql@1', layout: 'multi-repo', extra: true },
+            CommandCtor: BetaStackResolveCommand,
           },
-          expected: 'extra',
-        },
-        {
-          input: {
-            hash: { schemaVersion: 1, topology: 'spa', backend: 'acme-api', frontends: ['acme-missing'], defaultProtocol: 'graphql@1', layout: 'multi-repo' },
-          },
-          expected: 'acme-missing is not an installed origin',
-        },
-        {
-          input: {
-            hash: { schemaVersion: 1, topology: 'spa', backend: 'acme-api', frontends: ['acme-web'], defaultProtocol: 'json-rpc@1', layout: 'multi-repo' },
-          },
-          expected: 'json-rpc@1',
-        },
-        {
-          input: {
-            hash: { schemaVersion: 1, topology: 'spa', backend: 'acme-web', frontends: ['acme-api'], defaultProtocol: 'graphql@1', layout: 'multi-repo' },
-          },
-          expected: 'acme-web',
+          expected: BetaStackResolveCommand,
         },
       ]
 
-      test.each(cases)('should stop and keep the previous file: $expected', ({ input, expected }) => {
-        fixture.installSampleProject()
-        fixture.writeText({
-          relativePath: 'hora.stack.json',
-          text: JSON.stringify(input.hash),
+      test.each(cases)('CommandCtor: $input.CommandCtor.name', ({ input, expected }) => {
+        const command = input.CommandCtor.create({
+          workingDirectoryPath: '/tmp/acme',
+          resolvedFile: {},
+          logger: console,
+          horaCoreVersion: '0.19.0',
         })
-        fixture.writeText({ relativePath: resolvedRelativePath, text: 'previous\n' })
 
-        expect(() => runResolve())
-          .toThrow(expected)
-        expect(fixture.readText({ relativePath: resolvedRelativePath }))
-          .toBe('previous\n')
+        const received = command.Ctor
+
+        expect(received)
+          .toBe(expected)
       })
     })
+  })
+})
 
-    describe('with a declaration that does not fit', () => {
+describe('StackResolveCommand', () => {
+  describe('#collectPackageProblems()', () => {
+    const buildPackage = ({ name }) => ({
+      name,
+      collectProblems: ({ horaCoreVersion }) => [`${name} needs more than ${horaCoreVersion}`],
+      collectEquipProblems: ({ equipRecordDirectory }) => [`${name} is not equipped in ${equipRecordDirectory.label}`],
+    })
+
+    describe('should collect what is wrong with each installed package', () => {
       const cases = [
         {
           input: {
-            horaKit: '>=1.0.0 <2.0.0',
+            installedPackages: [],
+            horaCoreVersion: '0.19.0',
           },
-          expected: '@openreachtech/hora-skills-sample-core requires hora-core >=1.0.0 <2.0.0',
+          expected: [],
         },
         {
           input: {
-            horaKit: '^0.1.0',
+            installedPackages: [
+              buildPackage({ name: 'acme-api-package' }),
+              buildPackage({ name: 'acme-web-package' }),
+            ],
+            horaCoreVersion: '0.19.0',
           },
-          expected: '@openreachtech/hora-skills-sample-core has a horaKit range that cannot be read: ^0.1.0',
+          expected: [
+            'acme-api-package needs more than 0.19.0',
+            'acme-api-package is not equipped in acme-records',
+            'acme-web-package needs more than 0.19.0',
+            'acme-web-package is not equipped in acme-records',
+          ],
         },
       ]
 
-      test.each(cases)('horaKit: $input.horaKit', ({ input, expected }) => {
-        fixture.installSampleProject()
-        fixture.installPackage({
-          directoryName: 'hora-skills-sample-core',
-          declarationHash: {
-            schemaVersion: 1,
-            kind: 'principles',
-            horaKit: input.horaKit,
-            skillLanguages: {},
+      test.each(cases)('installedPackages: $input.installedPackages.length packages', ({ input, expected }) => {
+        const command = buildCommand({ horaCoreVersion: input.horaCoreVersion })
+
+        const received = command.collectPackageProblems({
+          installedPackages: input.installedPackages,
+          equipRecordDirectory: {
+            label: 'acme-records',
           },
-          skillNames: ['hoc-jest', 'hoc-naming'],
         })
-        fixture.writeText({ relativePath: resolvedRelativePath, text: 'previous\n' })
 
-        expect(() => runResolve())
-          .toThrow(expected)
-        expect(fixture.readText({ relativePath: resolvedRelativePath }))
-          .toBe('previous\n')
+        expect(received)
+          .toEqual(expected)
       })
     })
+  })
+})
 
-    describe('with a package that is installed but not equipped', () => {
-      test('should name the install command and keep the previous file', () => {
-        fixture.installSampleProject()
-        fixture.installPackage({
-          directoryName: 'hora-skills-sample-extra',
-          skillNames: ['sample-extra'],
-          isEquipped: false,
+describe('StackResolveCommand', () => {
+  describe('#collectCatalogRows()', () => {
+    describe('should collect the rows of docs/stack/README.md', () => {
+      const cases = [
+        {
+          input: {
+            texts: [],
+          },
+          expected: [],
+        },
+        {
+          input: {
+            texts: [
+              [
+                '| Origin | Role |',
+                '|---|---|',
+                '| `acme-api` | backend |',
+                '',
+              ].join('\n'),
+            ],
+          },
+          expected: [
+            {
+              name: 'acme-api',
+              cells: {
+                Origin: 'acme-api',
+                Role: 'backend',
+              },
+            },
+          ],
+        },
+      ]
+
+      test.each(cases)('texts: $input.texts', ({ input, expected }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        input.texts.forEach(it => {
+          fixture.writeText({
+            relativePath: 'docs/stack/README.md',
+            text: it,
+          })
         })
-        fixture.writeText({ relativePath: resolvedRelativePath, text: 'previous\n' })
 
-        expect(() => runResolve())
-          .toThrow('@openreachtech/hora-skills-sample-extra is installed but not equipped. Add `hora-skills-sample-extra install`')
-        expect(fixture.readText({ relativePath: resolvedRelativePath }))
-          .toBe('previous\n')
-      })
+        const command = buildCommand({ workingDirectoryPath: fixture.rootPath })
 
-      test('should not ask for a package without skills or without a bin', () => {
-        fixture.installSampleProject()
-        fixture.installPackage({
-          directoryName: 'hora-sample-library',
-          skillNames: [],
-          isEquipped: false,
-        })
-        fixture.installPackage({
-          directoryName: 'hora-sample-data',
-          skillNames: ['sample-data'],
-          binHash: null,
-          isEquipped: false,
-        })
+        const received = command.collectCatalogRows()
 
-        expect(runResolve())
-          .toBe(0)
+        fixture.remove()
+
+        expect(received)
+          .toEqual(expected)
       })
     })
+  })
+})
 
-    describe('with docs/stack only', () => {
-      test('should make an origin of each row of the catalog table', () => {
-        fixture.writeText({
-          relativePath: 'docs/stack/README.md',
-          text: [
-            '# Handbook',
-            '',
-            '| Origin | Boilerplate | Role | How many |',
-            '|---|---|---|---|',
-            '| `acme-api` | none. **Adopted only** | backend: the API | **exactly one** |',
-            '',
-          ].join('\n'),
-        })
-        fixture.writeText({
-          relativePath: 'docs/stack/origins/acme-api.md',
-          text: '# acme-api\n',
-        })
-        fixture.writeText({
-          relativePath: '.claude/skills/own-skill/SKILL.md',
-          text: '# own-skill\n',
-        })
-
-        runResolve()
-
-        expect(readResolved())
-          .toEqual({
+describe('StackResolveCommand', () => {
+  describe('#buildResolvedDocument()', () => {
+    describe('should gather the stack, the packages, the origins and the skills', () => {
+      const cases = [
+        {
+          input: {
+            installedPackages: [],
+            origins: [],
+            horaCoreVersion: '0.19.0',
+          },
+          expected: {
             schemaVersion: 1,
             horaCore: '0.19.0',
             stack: {
-              source: 'installed-origins',
-              topology: 'spa',
-              layout: 'multi-repo',
-              backend: 'acme-api',
-              frontends: [],
-              defaultProtocol: null,
+              backend: null,
             },
             packages: [],
+            origins: [],
+            skills: {
+              anyRow: [],
+              byOrigin: {},
+            },
+          },
+        },
+        {
+          input: {
+            installedPackages: [
+              {
+                name: 'acme-api-package',
+                version: '0.7.0',
+                kind: 'origin',
+                directoryName: 'dropped',
+              },
+            ],
             origins: [
               {
                 name: 'acme-api',
-                from: 'docs/stack',
-                package: null,
-                role: 'backend',
-                language: null,
-                serves: [],
-                consumes: [],
-                defaultProtocol: null,
-                template: null,
-                catalogRow: {
-                  Origin: 'acme-api',
-                  Boilerplate: 'none. Adopted only',
-                  Role: 'backend: the API',
-                  'How many': 'exactly one',
-                },
-                pages: {
-                  origin: 'docs/stack/origins/acme-api.md',
-                  middleware: null,
-                  artifacts: null,
-                },
+              },
+            ],
+            horaCoreVersion: '1.2.3',
+          },
+          expected: {
+            schemaVersion: 1,
+            horaCore: '1.2.3',
+            stack: {
+              backend: null,
+            },
+            packages: [
+              {
+                name: 'acme-api-package',
+                version: '0.7.0',
+                kind: 'origin',
+              },
+            ],
+            origins: [
+              {
+                name: 'acme-api',
               },
             ],
             skills: {
-              anyRow: ['own-skill'],
-              byOrigin: {
-                'acme-api': [],
-              },
+              anyRow: [],
+              byOrigin: {},
             },
+          },
+        },
+      ]
+
+      test.each(cases)('horaCoreVersion: $input.horaCoreVersion', ({ input, expected }) => {
+        const equipRecordDirectory = {
+          label: 'acme-records',
+        }
+        const createSpy = jest.spyOn(SkillResolver, 'create')
+          .mockReturnValue({
+            buildSkills: () => ({
+              anyRow: [],
+              byOrigin: {},
+            }),
           })
-      })
-    })
-
-    describe('with a row and a page of docs/stack', () => {
-      test('should let the row win cell by cell and the page win file by file', () => {
-        fixture.installSampleProject()
-        fixture.writeText({
-          relativePath: 'docs/stack/README.md',
-          text: [
-            '| Origin | Boilerplate | Role |',
-            '|---|---|---|',
-            '| `acme-web` | `acme/web-boilerplate` | a web frontend |',
-            '',
-          ].join('\n'),
-        })
-        fixture.writeText({
-          relativePath: 'docs/stack/middleware.md',
-          text: '# middleware\n',
+        const command = buildCommand({
+          workingDirectoryPath: '/tmp/acme',
+          horaCoreVersion: input.horaCoreVersion,
         })
 
-        runResolve()
-
-        const [apiOrigin, webOrigin] = readResolved().origins
-
-        expect(webOrigin)
-          .toEqual(expect.objectContaining({
-            from: 'both',
-            package: '@openreachtech/hora-skills-sample-web',
-            role: 'frontend',
-            template: { repository: 'acme/web-boilerplate', tags: '>=1.0.0 <2.0.0' },
-            catalogRow: {
-              Origin: 'acme-web',
-              Boilerplate: 'acme/web-boilerplate',
-              Role: 'a web frontend',
-            },
-          }))
-        expect(webOrigin.pages.middleware)
-          .toBe('docs/stack/middleware.md')
-        expect(apiOrigin.pages.middleware)
-          .toBe('docs/stack/middleware.md')
-        expect(apiOrigin.pages.artifacts)
-          .toBe('node_modules/@openreachtech/hora-skills-sample-api/dist/stack/artifacts.md')
-      })
-    })
-
-    describe('when the content has not changed', () => {
-      test('should leave the file untouched', () => {
-        fixture.installSampleProject()
-        runResolve()
-        const resolvedFilePath = fixture.buildPath({ relativePath: resolvedRelativePath })
-        const modifiedTime = fs.statSync(resolvedFilePath).mtimeMs
-        const renameSpy = jest.spyOn(fs, 'renameSync')
-
-        const received = runResolve()
+        const received = command.buildResolvedDocument({
+          installedPackages: input.installedPackages,
+          equipRecordDirectory,
+          origins: input.origins,
+          resolvedStack: {
+            toHash: () => ({
+              backend: null,
+            }),
+          },
+        })
 
         expect(received)
-          .toBe(0)
-        expect(renameSpy)
-          .not
-          .toHaveBeenCalled()
-        expect(fs.statSync(resolvedFilePath).mtimeMs)
-          .toBe(modifiedTime)
+          .toEqual(expected)
+        expect(createSpy)
+          .toHaveBeenCalledWith({
+            workingDirectoryPath: '/tmp/acme',
+            installedPackages: input.installedPackages,
+            equipRecordDirectory,
+            origins: input.origins,
+          })
+      })
+    })
+  })
+})
+
+describe('StackResolveCommand', () => {
+  describe('#buildResultMessage()', () => {
+    describe('should tell what the command did to the file', () => {
+      const cases = [
+        {
+          input: {
+            isWritten: true,
+          },
+          expected: 'Wrote .hora/stack/resolved.json',
+        },
+        {
+          input: {
+            isWritten: false,
+          },
+          expected: '.hora/stack/resolved.json is up to date',
+        },
+      ]
+
+      test.each(cases)('isWritten: $input.isWritten', ({ input, expected }) => {
+        const command = buildCommand()
+
+        const received = command.buildResultMessage(input)
+
+        expect(received)
+          .toBe(expected)
+      })
+    })
+  })
+})
+
+describe('StackResolveCommand', () => {
+  describe('#stopOnProblems()', () => {
+    describe('when there is no problem', () => {
+      test('should return without throwing', () => {
+        const command = buildCommand()
+
+        const received = command.stopOnProblems({ problems: [] })
+
+        expect(received)
+          .toBeUndefined()
       })
     })
 
-    describe('when the rename fails', () => {
-      test('should remove the temporary file and keep the previous file', () => {
-        fixture.installSampleProject()
-        fixture.writeText({ relativePath: resolvedRelativePath, text: 'previous\n' })
-        jest.spyOn(fs, 'renameSync')
-          .mockImplementation(() => {
-            throw new Error('disk full')
-          })
+    describe('when there are problems', () => {
+      const cases = [
+        {
+          input: {
+            problems: ['acme-api is missing'],
+          },
+          expected: 'acme-api is missing.',
+        },
+        {
+          input: {
+            problems: ['acme-api is missing', 'acme-web is missing'],
+          },
+          expected: 'acme-api is missing. acme-web is missing.',
+        },
+      ]
 
-        expect(() => runResolve())
-          .toThrow('disk full')
-        expect(fixture.readText({ relativePath: resolvedRelativePath }))
-          .toBe('previous\n')
-        expect(fs.readdirSync(fixture.buildPath({ relativePath: '.hora/stack' })))
-          .toEqual(['resolved.json'])
+      test.each(cases)('problems: $input.problems', ({ input, expected }) => {
+        const command = buildCommand()
+        const stopCall = () => command.stopOnProblems(input)
+
+        expect(stopCall)
+          .toThrow(expected)
       })
     })
   })
