@@ -170,7 +170,6 @@ Write it to `.hora/tree/<repository>.md`. **The first line is the format line**,
 <!-- stack digest: <sha256 of the files under docs/stack/ and .hora/stack/> -->
 <!-- test cache: wired by <the names you matched> | not equipped, skipped -->
 <!-- public-repository section: dropped | kept, public | kept, unanswered | kept, adopted | none shipped -->
-<!-- A section with the line "<!-- kept by hand -->" under its heading survives a rewrite. -->
 
 ## Directory layout
 ...
@@ -202,7 +201,7 @@ Write it to `.hora/tree/<repository>.md`. **The first line is the format line**,
 
 **`## Environment` copies the origin page's "What the environment needs", row for row, as written.** Where the page has no such section, it reads `none`. **Nothing in it is run here**: a run that relies on the environment (`/hora-accept`, or whatever checks a run before it starts) runs each check first, and the command that provides it once where the check fails.
 
-**The stack digest** is the SHA-256 of the paths and contents of every file under `docs/stack/` and `.hora/stack/`, taken in sorted path order. One way to take it:
+**The stack digest** is the SHA-256 of the paths and contents of every file under `docs/stack/` and `.hora/stack/`, taken in sorted path order. Where neither directory exists, the digest line reads `none`. One way to take it:
 
 ```
 find docs/stack .hora/stack -type f 2>/dev/null | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256
@@ -213,9 +212,10 @@ find docs/stack .hora/stack -type f 2>/dev/null | LC_ALL=C sort | xargs shasum -
 ```
 - it has no format line, or another than `<!-- tree-format: 2 -->`
 - `docs/stack/` or `.hora/stack/` changed since it was written, which the digest shows by content, never by time
+- the tag in its `template:` line differs from the tag the row's initial commit names (a person replaced the tree)
 ```
 
-**A rewrite carries over what a person owns**: the public-repository line, and every section that has `<!-- kept by hand -->` under its heading, copied as it stands. Every other section is written again from the tree.
+**A rewrite carries over what a person owns**: the public-repository line, and every section that has the line `<!-- kept by hand -->` right under its heading, copied as it stands. A person who edits a section adds that line to keep the edit, and this skill writes it only for the commands of an adopted row. Every other section is written again from the tree.
 
 **Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A delegation that went unfilled records having gone unfilled, and a line left out is indistinguishable from a run in which nobody looked.
 

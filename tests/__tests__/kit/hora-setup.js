@@ -81,6 +81,14 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /`docs\/stack\/` or `\.hora\/stack\/`[^\n]*by content, never by time/u,
       },
       {
+        name: 'is rewritten when its tag differs from the tag the row was fetched at',
+        pattern: /tag in its `template:` line differs from the tag the row's initial commit names/u,
+      },
+      {
+        name: 'holds the kept-by-hand marker only in prose, never nested in a comment',
+        pattern: /^(?!.*<!-- [^\n]*<!-- kept by hand)/su,
+      },
+      {
         name: 'keeps a section a person edited',
         pattern: /<!-- kept by hand -->/u,
       },
