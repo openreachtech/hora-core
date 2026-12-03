@@ -291,6 +291,24 @@ describe('PackageTestScript', () => {
           expected: '--max-old-space-size',
         },
         {
+          title: 'a heap cap before a single-quoted NODE_OPTIONS the shell leaves unexpanded',
+          scripts: { test: "NODE_OPTIONS='--max-old-space-size=8192 $NODE_OPTIONS' jest" },
+          files: {},
+          expected: '--max-old-space-size',
+        },
+        {
+          title: 'a single-quoted NODE_OPTIONS the shell leaves unexpanded',
+          scripts: { test: "NODE_OPTIONS='$NODE_OPTIONS --enable-source-maps' jest" },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'an escaped NODE_OPTIONS the shell leaves unexpanded',
+          scripts: { test: 'NODE_OPTIONS="\\$NODE_OPTIONS --enable-source-maps" jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
           title: 'a heap size node sets with underscores',
           scripts: { test: 'node --max_old_space_size=512 node_modules/jest/bin/jest.js' },
           files: {},

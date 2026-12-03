@@ -10,6 +10,7 @@ const SHELL_PROGRAMS = [
 const ASSIGNMENT_PATTERN = /^[A-Za-z_]\w*=/u
 const WORD_PART = String.raw `[^\s'"\\;|&]|\\.|'[^']*'|"(?:[^"\\]|\\.)*"|(?<=[<>])&`
 const SHELL_TOKEN_PATTERN = new RegExp(String.raw `(?<separator>&&|\|\||[;|&\n])|(?<comment>#[^\n]*)|(?<word>(?!#)(?:${WORD_PART})+)|[ \t\r]+`, 'gu')
+const LITERAL_DOLLAR = '\\$'
 const QUOTED_PART_PATTERN = /'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)/gu
 const PASS_THROUGH_PREFIXES = [
   'exec',
@@ -106,15 +107,22 @@ export default class ShellScript {
   }
 
   /**
-   * Remove the quotes and escapes of a shell word.
+   * Remove the quotes and escapes of a shell word, keeping a `$` the shell leaves unexpanded as `\$`.
    *
    * @param {string} word - Word as written.
-   * @returns {string} Word as the program receives it.
+   * @returns {string} Word as the program receives it, but for that `$`.
    */
   static unquote (word) {
-    return word.replace(QUOTED_PART_PATTERN, (match, single, double, escaped) => single
-      ?? double?.replace(/\\(.)/gu, '$1')
-      ?? escaped)
+    const markLiteralDollar = text => text.replaceAll('$', LITERAL_DOLLAR)
+
+    return word.replace(QUOTED_PART_PATTERN, (match, single, double, escaped) => {
+      const literal = single
+        ?? double?.replace(/\\(.)/gu, (backslashed, character) => markLiteralDollar(character))
+
+      return single === literal
+        ? markLiteralDollar(literal ?? escaped)
+        : literal
+    })
   }
 
   /**

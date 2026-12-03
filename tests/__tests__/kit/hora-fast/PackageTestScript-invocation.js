@@ -406,6 +406,20 @@ describe('PackageTestScript', () => {
           .toEqual({ runsJest: true, blocker: null })
       })
 
+      test.each([
+        { title: 'a bare $NODE_OPTIONS, which npm leaves unexpanded', value: '--max-old-space-size=8192 $NODE_OPTIONS' },
+        { title: 'an escaped NODE_OPTIONS, which npm leaves unexpanded', value: ['--enable-source-maps \\$', '{NODE_OPTIONS}'].join('') },
+      ])('should refuse --node-options holding $title', ({ value }) => {
+        const received = createRoot({
+          scripts: { test: 'jest' },
+          files: {},
+        })
+          .inspectInvocation(['npm', `--node-options=${value}`, 'test'])
+
+        expect(received)
+          .toEqual({ runsJest: true, blocker: expect.stringContaining('node-options') })
+      })
+
       test('should leave --node-options that keeps NODE_OPTIONS', () => {
         const received = createRoot({
           scripts: { test: 'jest' },
