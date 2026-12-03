@@ -18,19 +18,25 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 ## 手順
 
-### 1. パッケージを上げて、インストーラーをもう一度走らせる
+### 1. プロジェクト自前の `/hora-setup` を削除する
 
-`package.json` の `@openreachtech/hora` を `1.0.0` にし、引数なしで `npm install` を走らせます。これでプロジェクトの `postinstall` が再実行されます。各インストーラーは最後に走ったときの版を記録していて、版が違うパッケージがあると `resolve` は止まり、走らせ直すインストーラーの名前をメッセージに示します。
+インストールの手順より前に、hora リポジトリの `kit/skills/hora-setup/` を削除します。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
+
+`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。そのディレクトリが無いプロジェクトは、ここでは何もしません。
+
+### 2. add-on の範囲を上げる
+
+`horaKit` の範囲が 1.0.0 未満で終わる add-on（`>=0.10.0 <1.0.0` など）は、1.0.0 を受け入れるリリースに上げなければなりません。インストールの手順より前に、`@openreachtech/hora` を上げるのと同じ編集で、`package.json` のその範囲を上げてください。**add-on のインストーラーはプロジェクトの `postinstall` の中で走り、その範囲をインストール済みの hora-core と照らし、範囲の外なら何もインストールしません。**
+
+`kit/hora-package.json` を持つ skills パッケージは、代わりに `resolve` が確認し、`requires hora-core <range>, and this is 1.0.0` で止まります。その範囲は `>=1.0.0 <2.0.0` のような比較子として読まれ、キャレット範囲は読めない範囲になります。
+
+### 3. パッケージを上げて、インストーラーをもう一度走らせる
+
+手順2で上げた範囲と並べて、`package.json` の `@openreachtech/hora` を `1.0.0` にし、引数なしで `npm install` を走らせます。これでプロジェクトの `postinstall` が再実行されます。各インストーラーは最後に走ったときの版を記録していて、版が違うパッケージがあると `resolve` は止まり、走らせ直すインストーラーの名前をメッセージに示します。
 
 `npm install @openreachtech/hora@1.0.0` のようにコマンドラインでパッケージを名指しすると、`postinstall` は再実行されません。そのあとで `npx --no hora-core install` を走らせてください。
 
-### 2. プロジェクト自前の `/hora-setup` を削除する
-
-hora リポジトリの `kit/skills/hora-setup/` を削除し、インストールの手順をもう一度走らせます。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
-
-`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` はこの回で配布された skill に置き換わります。そのディレクトリが無いプロジェクトは、ここでは何もしません。
-
-### 3. `.hora/stack/` を無視する
+### 4. `.hora/stack/` を無視する
 
 `.gitignore` に次の行を足します。
 
@@ -42,7 +48,7 @@ hora リポジトリの `kit/skills/hora-setup/` を削除し、インストー�
 
 自前の初期化スクリプトを持つプロジェクトは、その末尾を `hora-core resolve` にしてもかまいません。確認の失敗が、最初の skill ではなくインストール時に出るようになります。どの skill も `resolve` を走らせるので、これは任意です。入れてよいのは、インストールされた hora-core にそのコマンドがある場合だけです。`hora-core help` が、そのバージョンのコマンドを並べます。
 
-### 4. `hora.stack.json` を残すか、やめるか
+### 5. `hora.stack.json` を残すか、やめるか
 
 このファイルは任意になりました。**無ければ、インストールされたすべての origin が選ばれたものとして数えられ、layout は `multi-repo`、既定のプロトコルは backend origin のものになります。** 各 origin は、origin パッケージが宣言する自分の既定のプロトコルを持ち、スタックとしては backend のものを採ります。
 
@@ -50,23 +56,17 @@ hora リポジトリの `kit/skills/hora-setup/` を削除し、インストー�
 
 残すファイルは、6つのキー（`schemaVersion`、`topology`、`backend`、`frontends`、`defaultProtocol`、`layout`）をすべて持たなければなりません。`resolve` は、キーが足りないとき、インストールされていない origin の名前があるとき、backend が提供しない、または frontend が使わない `defaultProtocol` があるときに止まります。プロトコルを確かめるのはパッケージが宣言した origin だけなので、`docs/stack/` の行でしか名前の挙がらない origin は、これで止まることがありません。各項目は [`stack-formats.ja.md`](./stack-formats.ja.md) にあります。
 
-### 5. `docs/stack/` はプロジェクト自身の上書きとして残す
+### 6. `docs/stack/` はプロジェクト自身の上書きとして残す
 
 `docs/stack/` はプロジェクト自身の文書のままです。これまでそこに書いていたハンドブックは、origin パッケージが運ぶようになりました。それでも、その中の2つはパッケージより優先されます。**`docs/stack/` 配下のページは、同じパスにあるパッケージのページをファイル単位で置き換え**、その `README.md` の行の `Role` と `Boilerplate` のセルは、宣言された role と template リポジトリを置き換えます。
 
 どのパッケージも宣言していない origin の行も、origin として成立します。そのため `docs/stack/` だけを残すプロジェクトも、開始時の確認を通ります。パッケージの文面を使いたいなら、パッケージと同じ内容のページは削除し、プロジェクトが異なる点を述べたページだけを残してください。
 
-### 6. 手で並べているなら、プロトコルパックをインストールする
+### 7. 手で並べているなら、プロトコルパックをインストールする
 
 `hora:init` スクリプトにインストーラーを1つずつ並べているプロジェクトは、`@openreachtech/hora-skills-protocols` がインストールされた時点で、`hora-skills-protocols install` を足さなければなりません。origin パッケージはこのパックを peer として挙げているので、スクリプトが触れていなくても、npm は `node_modules` の最上位にこれを入れます。
 
 その行を足すまで、`resolve` は `@openreachtech/hora-skills-protocols is installed but not equipped` で止まり、メッセージが足すべきインストーラーを示します。`node_modules/@openreachtech/hora-skills-*` を回すループなど、パッケージを名前で見つけるスクリプトは、変えなくて済みます。
-
-### 7. add-on の範囲を上げる
-
-`horaKit` の範囲が 1.0.0 未満で終わる add-on（`>=0.10.0 <1.0.0` など）は、1.0.0 を受け入れるリリースに上げなければなりません。**add-on のインストーラーは、その範囲をインストール済みの hora-core と照らし、範囲の外なら何もインストールしません。**
-
-`kit/hora-package.json` を持つ skills パッケージは、代わりに `resolve` が確認し、`requires hora-core <range>, and this is 1.0.0` で止まります。その範囲は `>=1.0.0 <2.0.0` のような比較子として読まれ、キャレット範囲は読めない範囲になります。
 
 ---
 
