@@ -33,7 +33,6 @@ const MEBIBYTE = 1024 * 1024
 const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
-const IDLE_LIMIT_DIVISOR = 2
 const GROUP_POLL_MILLISECONDS = 200
 const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
 
@@ -283,7 +282,7 @@ export default class HeavyCommandRunner {
 
     const heapCaps = [...configured.matchAll(/--max[-_]old[-_]space[-_]size=(\d+)/gu)]
     const keepsHeapCap = ['', 'null', 'undefined'].includes(configured)
-      || heapCaps.at(-1)?.[1] === String(this.workerMemoryMegabytes)
+      || heapCaps.at(-1)?.[1] === String(this.readHeapCapMebibytes())
 
     return keepsHeapCap
       ? null
@@ -555,22 +554,22 @@ export default class HeavyCommandRunner {
       processObject: process,
       osObject: os,
     })
-    const workerCount = JestWorkerPlanner.create({
+    const isJest = this.isJest()
+    const { workerCount, idleLimitMebibytes } = JestWorkerPlanner.create({
       cpuCount,
       availableBytes,
       workerMemoryMegabytes: this.workerMemoryMegabytes,
+      capsHeap: isJest,
     })
       .plan()
-    const idleLimitMegabytes = Math.floor(this.workerMemoryMegabytes / IDLE_LIMIT_DIVISOR)
-    const isJest = this.isJest()
     const jestLimitsText = isJest
-      ? `recycled above: ${idleLimitMegabytes}MB; heap cap: ${this.workerMemoryMegabytes}MB; `
+      ? `recycled above: ${idleLimitMebibytes}MiB; heap cap: ${this.readHeapCapMebibytes()}MiB; `
       : ''
     const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; ${jestLimitsText}available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
     const args = isJest
       ? this.withJestFlags([
         `--maxWorkers=${workerCount}`,
-        `--workerIdleMemoryLimit=${idleLimitMegabytes}MB`,
+        `--workerIdleMemoryLimit=${idleLimitMebibytes}MiB`,
       ])
       : this.command
     const heapLimitHash = isJest
@@ -589,13 +588,28 @@ export default class HeavyCommandRunner {
   }
 
   /**
+   * Read the heap cap of one jest worker, which leaves the figure free above the idle limit.
+   *
+   * @returns {number} Heap cap in MiB.
+   */
+  readHeapCapMebibytes () {
+    return JestWorkerPlanner.create({
+      cpuCount: 1,
+      availableBytes: 0,
+      workerMemoryMegabytes: this.workerMemoryMegabytes,
+      capsHeap: true,
+    })
+      .plan()
+      .heapCapMebibytes
+  }
+
+  /**
    * Add the per-worker heap cap to the NODE_OPTIONS already set.
-   * A worker recycles only after a file, so it recycles at half the cap and the next file still fits.
    *
    * @returns {string} NODE_OPTIONS for the launch.
    */
   appendHeapOption () {
-    const heapOption = `--max-old-space-size=${this.workerMemoryMegabytes}`
+    const heapOption = `--max-old-space-size=${this.readHeapCapMebibytes()}`
 
     if (!process.env.NODE_OPTIONS) {
       return heapOption

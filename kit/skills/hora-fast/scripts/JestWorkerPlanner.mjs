@@ -1,4 +1,5 @@
 const MEBIBYTE = 1024 * 1024
+const IDLE_LIMIT_DIVISOR = 4
 
 export default class JestWorkerPlanner {
   /**
@@ -8,16 +9,19 @@ export default class JestWorkerPlanner {
    *   cpuCount: number
    *   availableBytes: number
    *   workerMemoryMegabytes: number
-   * }} params - Parameters.
+   *   capsHeap: boolean
+   * }} params - Parameters, with whether jest takes the heap cap and the idle limit.
    */
   constructor ({
     cpuCount,
     availableBytes,
     workerMemoryMegabytes,
+    capsHeap,
   }) {
     this.cpuCount = cpuCount
     this.availableBytes = availableBytes
     this.workerMemoryMegabytes = workerMemoryMegabytes
+    this.capsHeap = capsHeap
   }
 
   /**
@@ -27,6 +31,7 @@ export default class JestWorkerPlanner {
    *   cpuCount: number
    *   availableBytes: number
    *   workerMemoryMegabytes: number
+   *   capsHeap: boolean
    * }} params - Parameters.
    * @returns {JestWorkerPlanner} Instance of this class.
    */
@@ -34,11 +39,13 @@ export default class JestWorkerPlanner {
     cpuCount,
     availableBytes,
     workerMemoryMegabytes,
+    capsHeap,
   }) {
     return new this({
       cpuCount,
       availableBytes,
       workerMemoryMegabytes,
+      capsHeap,
     })
   }
 
@@ -67,14 +74,33 @@ export default class JestWorkerPlanner {
   }
 
   /**
-   * Count the workers that fit both the available memory and the CPUs.
+   * Plan the workers that fit the available memory and the CPUs, with the limits jest takes.
+   * A worker recycles above the idle limit after a file, so the heap cap leaves the figure free above it.
+   * The parent counts as one idle limit, since it runs no test file.
    *
-   * @returns {number} Worker count, at least 1.
+   * @returns {{
+   *   workerCount: number
+   *   idleLimitMebibytes: number | null
+   *   heapCapMebibytes: number | null
+   * }} Worker count, at least 1, and the limits, null when no heap cap applies.
    */
   plan () {
-    const memoryBound = Math.floor(this.availableBytes / (this.workerMemoryMegabytes * MEBIBYTE))
+    const idleLimitMebibytes = Math.floor(this.workerMemoryMegabytes / IDLE_LIMIT_DIVISOR)
+    const heapCapMebibytes = this.workerMemoryMegabytes + idleLimitMebibytes
+    const perWorkerMebibytes = this.capsHeap
+      ? heapCapMebibytes
+      : this.workerMemoryMegabytes
+    const memoryBound = Math.floor((this.availableBytes - (idleLimitMebibytes * MEBIBYTE)) / (perWorkerMebibytes * MEBIBYTE))
     const cpuBound = this.cpuCount - 1
 
-    return Math.max(1, Math.min(cpuBound, memoryBound))
+    return {
+      workerCount: Math.max(1, Math.min(cpuBound, memoryBound)),
+      idleLimitMebibytes: this.capsHeap
+        ? idleLimitMebibytes
+        : null,
+      heapCapMebibytes: this.capsHeap
+        ? heapCapMebibytes
+        : null,
+    }
   }
 }

@@ -127,7 +127,7 @@ describe('run-heavy.mjs', () => {
           'tests/a.js',
         ] })
 
-      const workerMatch = output.match(/argv: --maxWorkers=(\d+) --workerIdleMemoryLimit=512MB tests\/a\.js\n/u)
+      const workerMatch = output.match(/argv: --maxWorkers=(\d+) --workerIdleMemoryLimit=256MiB tests\/a\.js\n/u)
 
       expect(status)
         .toBe(0)
@@ -136,7 +136,7 @@ describe('run-heavy.mjs', () => {
       expect(Number(workerMatch[1]))
         .toBeGreaterThanOrEqual(1)
       expect(output)
-        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1024\n')
+        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1280\n')
       expect(output)
         .toContain(`HORA_MAX_WORKERS: ${workerMatch[1]}\n`)
       expect(readdirSync(join(sandbox.rootPath, `hora-heavy-${process.getuid()}.lock`)))
@@ -145,7 +145,7 @@ describe('run-heavy.mjs', () => {
   })
 
   describe('when a worker still holds just under its idle limit and takes another file', () => {
-    test('should leave the heap cap at twice the idle limit, so the file runs before the worker recycles', () => {
+    test('should leave the figure free between the idle limit and the heap cap, so the file runs before the worker recycles', () => {
       const { status, output } = runScript({ sandbox,
         args: [
           '--output',
@@ -157,18 +157,18 @@ describe('run-heavy.mjs', () => {
           'jest',
         ] })
 
-      const idleLimit = Number(output.match(/--workerIdleMemoryLimit=(\d+)MB/u)[1])
+      const idleLimit = Number(output.match(/--workerIdleMemoryLimit=(\d+)MiB/u)[1])
       const heapCap = Number(output.match(/--max-old-space-size=(\d+)/u)[1])
 
       expect(status)
         .toBe(0)
-      expect(heapCap)
-        .toBe(idleLimit * 2)
+      expect(heapCap - idleLimit)
+        .toBeGreaterThanOrEqual(1536)
     })
   })
 
   describe('when the figure is the resident peak the worker count is divided by', () => {
-    test('should keep the heap cap at the figure, so no worker resides above what the count assumed', () => {
+    test('should name the heap cap the worker count is divided by, so no worker resides above what the count assumed', () => {
       const { status, output } = runScript({ sandbox,
         args: [
           '--output',
@@ -183,11 +183,11 @@ describe('run-heavy.mjs', () => {
       expect(status)
         .toBe(0)
       expect(output)
-        .toContain('--workerIdleMemoryLimit=768MB')
+        .toContain('--workerIdleMemoryLimit=384MiB')
       expect(output)
-        .toContain('--max-old-space-size=1536\n')
+        .toContain('--max-old-space-size=1920\n')
       expect(output)
-        .toMatch(/^# workers: \d+; per-worker memory: 1536MB; recycled above: 768MB; heap cap: 1536MB;/mu)
+        .toMatch(/^# workers: \d+; per-worker memory: 1536MB; recycled above: 384MiB; heap cap: 1920MiB;/mu)
     })
   })
 
@@ -196,12 +196,12 @@ describe('run-heavy.mjs', () => {
       {
         title: 'npm test',
         command: ['npm', 'test'],
-        expected: /^npm-argv: test -- --maxWorkers=\d+ --workerIdleMemoryLimit=512MB$/mu,
+        expected: /^npm-argv: test -- --maxWorkers=\d+ --workerIdleMemoryLimit=256MiB$/mu,
       },
       {
         title: 'npm run test with its own arguments',
         command: ['npm', 'run', 'test', '--', 'tests/a.js'],
-        expected: /^npm-argv: run test -- tests\/a\.js --maxWorkers=\d+ --workerIdleMemoryLimit=512MB$/mu,
+        expected: /^npm-argv: run test -- tests\/a\.js --maxWorkers=\d+ --workerIdleMemoryLimit=256MiB$/mu,
       },
     ]
 
@@ -228,7 +228,7 @@ describe('run-heavy.mjs', () => {
       expect(output)
         .toMatch(expected)
       expect(output)
-        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1024\n')
+        .toContain('NODE_OPTIONS: --experimental-vm-modules --max-old-space-size=1280\n')
     })
   })
 
@@ -344,7 +344,7 @@ describe('run-heavy.mjs', () => {
         directory: '.',
         coreTest: 'jest',
         status: 0,
-        expected: /^npm-argv: -w core test -- --maxWorkers=\d+ --workerIdleMemoryLimit=384MB$/mu,
+        expected: /^npm-argv: -w core test -- --maxWorkers=\d+ --workerIdleMemoryLimit=192MiB$/mu,
       },
       {
         command: ['npm', '-w', 'core', 'test'],
@@ -392,7 +392,7 @@ describe('run-heavy.mjs', () => {
         coreTest: 'jest',
         environment: { npm_config_workspace: 'core' },
         status: 0,
-        expected: /^npm-argv: test --workspaces -- --maxWorkers=\d+ --workerIdleMemoryLimit=384MB$/mu,
+        expected: /^npm-argv: test --workspaces -- --maxWorkers=\d+ --workerIdleMemoryLimit=192MiB$/mu,
       },
       {
         command: ['npm', 'test', '--no-workspaces'],
