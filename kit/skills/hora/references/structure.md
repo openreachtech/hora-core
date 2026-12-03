@@ -60,7 +60,7 @@
    matched skill is read through")
 ```
 
-**A digest is the one copy this rule admits.** It names its source and the version it was derived from, and stops being read when that version moves. It reduces what an agent holds resident and decides nothing.
+**A digest is the one copy this rule admits.** It names its source and the version it came from, and stops being read when that version moves. It reduces what an agent holds resident and decides nothing.
 
 **Step 4's digest reaches a step that writes to a convention. A step whose skill *is* the criteria invokes that skill in full.** An agent writing code opens the skill the moment a question surfaces; a security audit or an acceptance review has no such moment, because the missing check is the one nobody thinks to ask about.
 
@@ -79,7 +79,7 @@
 
 **A checkpoint's record carries a `scope:` line**: the origins, then `name@version` of every entry in `packages`.
 
-If nothing equipped covers the work, **say so and continue without it.** Guessing at a substitute is worse than reporting the gap.
+If nothing equipped covers the work, **say so and continue without it.** A guessed substitute is worse than a reported gap.
 
 ---
 
@@ -111,9 +111,9 @@ The nesting is Claude Code's requirement, not git's: a session cannot write outs
 
 ## [wing] How to find the origin catalog
 
-**Read the `origins` in `.hora/stack/resolved.json` that its `stack` selects, and take each one's boilerplate (`template`), `role` and how many rows of it a layout may declare** (its `catalogRow`'s `How many`, else one backend and any number of frontends). Its document is `origins[].pages.origin`.
+**Read the `origins` in `.hora/stack/resolved.json` that its `stack` selects or that have no `role`, and take each one's boilerplate (`template`), `role` and how many rows of it a layout may declare** (`catalogRow`'s `How many`, else one backend and any number of frontends). Its document is `origins[].pages.origin`.
 
-**They are the catalog every other step reads.** A value outside it is not an origin, so a spec row naming one stops `/hora-plan`, and an empty catalog is a stop-and-ask, never a guess.
+**They are the catalog all steps read.** A value outside it is not an origin, so a spec row naming one stops `/hora-plan`, and an empty catalog is a stop-and-ask, never a guess.
 
 ---
 
