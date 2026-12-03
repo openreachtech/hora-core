@@ -115,6 +115,33 @@ describe('PackageTestScript', () => {
           workspaces: ['core'],
           files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }) },
         },
+        {
+          title: 'a named workspace beside -ws',
+          scripts: { test: 'npm run -ws -w docs unit' },
+          workspaces: ['packages/*'],
+          files: {
+            'packages/core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }),
+            'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { unit: 'vitest run' } }),
+          },
+        },
+        {
+          title: 'a workspace a negated pattern leaves out',
+          scripts: { test: 'npm run unit -ws' },
+          workspaces: ['packages/*', '!packages/legacy'],
+          files: {
+            'packages/app/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }),
+            'packages/legacy/package.json': JSON.stringify({ scripts: { unit: 'jest' } }),
+          },
+        },
+        {
+          title: 'a parent directory, whose grandchild runs jest',
+          scripts: { test: 'npm run -w packages unit' },
+          workspaces: ['packages/*', 'packages/team/*'],
+          files: {
+            'packages/docs/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }),
+            'packages/team/core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }),
+          },
+        },
       ]
 
       test.each(cases)('should report neither jest nor a blocker: $title', ({ scripts, workspaces = [], files }) => {
@@ -366,6 +393,26 @@ describe('PackageTestScript', () => {
             'core/test.sh': '#!/bin/sh\nexec jest "$@"\n',
           },
           expected: 'npm run unit in the workspace core',
+        },
+        {
+          title: 'a root script passed -w after --',
+          scripts: { test: 'npm run unit -- -w 2', unit: 'jest' },
+          files: {},
+          expected: 'npm run unit',
+        },
+        {
+          title: 'a workspace named by its directory when it has no name',
+          scripts: { test: 'npm test -w core' },
+          workspaces: ['packages/*'],
+          files: { 'packages/core/package.json': JSON.stringify({ scripts: { test: 'jest' } }) },
+          expected: 'npm run test in the workspace packages/core',
+        },
+        {
+          title: 'the workspace root included with =true',
+          scripts: { test: 'npm -ws --include-workspace-root=true run unit', unit: 'jest' },
+          workspaces: ['core'],
+          files: { 'core/package.json': JSON.stringify({ scripts: { unit: 'vitest run' } }) },
+          expected: 'npm run unit',
         },
       ]
 

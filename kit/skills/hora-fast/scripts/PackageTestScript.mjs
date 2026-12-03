@@ -62,6 +62,7 @@ const ALL_WORKSPACES_FLAGS = [
 const INCLUDE_ROOT_FLAGS = [
   '-iwr',
   '--include-workspace-root',
+  '--include-workspace-root=true',
 ]
 const MAX_DEPTH = 3
 const NO_JEST = {
@@ -559,7 +560,10 @@ export default class PackageTestScript {
       return null
     }
 
-    const args = words.slice(1)
+    const separatorIndex = words.indexOf('--')
+    const args = words.slice(1, separatorIndex === -1
+      ? words.length
+      : separatorIndex)
     const valueIndexes = args.flatMap((it, index) => (WORKSPACE_VALUE_FLAGS.includes(it) && index + 1 < args.length
       ? [index + 1]
       : []))

@@ -1,4 +1,6 @@
 import {
+  basename,
+  dirname,
   join,
   normalize,
 } from 'node:path'
@@ -52,7 +54,7 @@ export default class PackageWorkspaces {
    *   workspaceNames: Array<string>
    *   allWorkspaces: boolean
    * }} params - Parameters.
-   * @returns {Array<{ directory: string, name: string | null, scripts: Record<string, string> }>} Workspaces.
+   * @returns {Array<{ directory: string, name: string, scripts: Record<string, string> }>} Workspaces.
    */
   select ({
     workspaceNames,
@@ -60,7 +62,7 @@ export default class PackageWorkspaces {
   }) {
     const workspaces = this.collect()
 
-    if (allWorkspaces) {
+    if (allWorkspaces && workspaceNames.length === 0) {
       return workspaces
     }
 
@@ -68,21 +70,27 @@ export default class PackageWorkspaces {
       .replace(/\/$/u, ''))
 
     return workspaces.filter(({ directory, name }) => workspaceNames.includes(name)
-      || paths.some(path => directory === path || directory.startsWith(`${path}/`)))
+      || paths.includes(directory)
+      || paths.includes(dirname(directory)))
   }
 
   /**
    * List the workspaces the `workspaces` field maps, each with a readable `package.json`.
    *
-   * @returns {Array<{ directory: string, name: string | null, scripts: Record<string, string> }>} Workspaces.
+   * @returns {Array<{ directory: string, name: string, scripts: Record<string, string> }>} Workspaces.
    */
   collect () {
     const patterns = Array.isArray(this.workspaces)
       ? this.workspaces
       : this.workspaces?.packages ?? []
 
-    return [...new Set(patterns.filter(it => !it.startsWith('!'))
-      .flatMap(it => this.expandPattern(it)))]
+    const excluded = patterns.filter(it => it.startsWith('!'))
+      .flatMap(it => this.expandPattern(it.slice(1)))
+    const directories = patterns.filter(it => !it.startsWith('!'))
+      .flatMap(it => this.expandPattern(it))
+      .filter(it => !excluded.includes(it))
+
+    return [...new Set(directories)]
       .map(directory => ({
         directory,
         manifest: this.readManifest(join(directory, 'package.json')),
@@ -90,7 +98,7 @@ export default class PackageWorkspaces {
       .filter(({ manifest }) => manifest !== null)
       .map(({ directory, manifest }) => ({
         directory,
-        name: manifest.name ?? null,
+        name: manifest.name ?? basename(directory),
         scripts: manifest.scripts ?? {},
       }))
   }
