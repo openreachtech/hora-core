@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "kind": "origin",
+  "name": "django",
+  "role": "backend",
+  "language": "python",
+  "serves": ["action-call@1", "rest@1"],
+  "defaultProtocol": "action-call@1",
+  "template": { "repository": "openreachtech/django-boilerplate", "tags": ">=1.0.0 <2.0.0" },
+  "requires": { "datastores": ["postgresql"], "jobs": "none" },
+  "horaKit": ">=1.0.0 <2.0.0"
+}

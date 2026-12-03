@@ -1,0 +1,8 @@
+{
+  "schemaVersion": 1,
+  "topology": "spa",
+  "backend": "django",
+  "frontends": ["nextjs"],
+  "defaultProtocol": "action-call@1",
+  "layout": "multi-repo"
+}

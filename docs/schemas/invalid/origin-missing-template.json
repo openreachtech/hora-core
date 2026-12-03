@@ -1,0 +1,1 @@
+{ "schemaVersion": 1, "kind": "origin", "name": "sample", "role": "backend", "language": "js-ts", "horaKit": ">=1.0.0 <2.0.0" }

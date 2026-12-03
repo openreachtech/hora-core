@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/openreachtech/hora-core/main/docs/schemas/hora-stack.schema.json",
+  "title": "Hora Kit project stack (hora.stack.json)",
+  "description": "What a project installs: its origins, its topology, its default protocol and how its repositories are laid out. Which origin each row uses, and which protocol each server speaks, stay in the spec.",
+  "type": "object",
+  "required": ["schemaVersion", "topology", "backend", "frontends", "defaultProtocol", "layout"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "topology": {
+      "description": "spa: one backend origin serves one or more frontend origins.",
+      "enum": ["spa"]
+    },
+    "backend": { "$ref": "#/$defs/originName" },
+    "frontends": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/originName" },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "defaultProtocol": {
+      "description": "Must be served by the backend origin and consumed by every frontend origin.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*@[1-9][0-9]*$"
+    },
+    "layout": {
+      "description": "multi-repo: one implementation repository per row. shared-repo: two rows share one implementation repository. monorepo: the implementation lives in the hora repository.",
+      "enum": ["multi-repo", "shared-repo", "monorepo"]
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "originName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    }
+  }
+}

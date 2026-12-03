@@ -1,0 +1,1 @@
+{ "schemaVersion": 1, "topology": "spa", "backend": "renchan", "frontends": ["furo"], "defaultProtocol": "graphql@1", "layout": "single" }
