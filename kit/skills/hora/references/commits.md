@@ -196,9 +196,9 @@ If even one returns `1`, **app must not be merged.** State that explicitly in th
 
 ### Tagging a merged version
 
-**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks. For each version where all three hold, it prints two commands for a person to run:
+**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all three hold, it prints two commands for a person to run:
 
-1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`
+1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`, or, where `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2, its `Release <version>` marker is on `origin/main`
 2. every declared row passes the check above
 3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
 
@@ -212,6 +212,12 @@ git rev-list --first-parent --merges --reverse origin/main | while read -r merge
   git merge-base --is-ancestor "$tip" "$merge^2" &&
     ! git merge-base --is-ancestor "$tip" "$merge^1" && { echo "$merge"; break; }
 done
+```
+
+**Where the branch is gone, `tip` is its opening marker on `origin/main`** instead, and the loop finds the merge that brought it in. `--no-merges` skips a merge whose message repeats the marker's line. No marker found fails condition 1.
+
+```bash
+tip=$(git log origin/main --no-merges --format=%H --grep='^Release <version>$' | tail -n 1)
 ```
 
 ```bash
