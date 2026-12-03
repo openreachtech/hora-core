@@ -9,7 +9,7 @@ description: Stage 4 of /hora-spec. Declare the repositories and servers, then d
 
 Read `../hora/references/structure.md` and `../hora-spec/references/principles.md` first. `../hora-spec/references/stages.md` is the authority on this stage's exit condition, `../hora/references/spec-format.md` on the format of every table written here, and `../hora/references/asking.md` on how anything is put to a person.
 
-**This stage holds no design rule of its own.** How a table is shaped, how an API schema is named, where a job belongs and how a queue is tuned all live in the `@openreachtech/hora-skills-ort-*` packages. Invoke the skills the delegates table names and read them — never restate one of their rules here.
+**This stage holds no design rule of its own.** How a table is shaped, how an API schema is named, where a job belongs and how a queue is tuned all live in the equipped skill packages. Invoke the skills the delegates table names and read them, and never restate one of their rules here.
 
 ## What this stage reads
 
@@ -140,7 +140,7 @@ What belongs in the spec is the logical shape:
 
 ## 4. The operations
 
-**The stack handbook's default API style is what a silent spec has chosen; another style needs a stated reason** (`../hora-spec/references/principles.md`).
+**`stack.defaultProtocol` is what a silent spec has chosen; another needs a stated reason, and `null` is a stop-and-ask** (`../hora-spec/references/principles.md`).
 
 ```markdown
 | schema | input | result | kind |
@@ -250,6 +250,6 @@ The layout and server table declared; every table, operation and job written wit
 | `../hora/references/asking.md` | a check, a proposal or a question — and the question tool this stage defaults to |
 | `../hora-spec/SKILL.md` | the approval rule, the state file, the closing report |
 | `../hora-spec/references/stages.md` | this stage's exit condition |
-| `../hora-spec/references/principles.md` | roles or endpoints, the default API style or another, synchronous or a job, scale as a number |
+| `../hora-spec/references/principles.md` | roles or endpoints, the default protocol or another, synchronous or a job, scale as a number |
 | `../hora/references/spec-format.md` | the format of every table here, and what stops the run |
 | `../hora-build/references/checkpoints.md` | checkpoints 3 to 7, which build what this stage designs |

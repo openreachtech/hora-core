@@ -2,7 +2,7 @@
 
 **The authority on the checkpoint list.** `/hora-plan` copies the list from here into each feature file; `/hora-build` runs a feature through it.
 
-**This file holds the order and the exit conditions. It holds no procedure.** How to write a migration, a resolver, a component or a test lives in the `@openreachtech/hora-skills-ort-*` packages, and each checkpoint states the *work* that skill covers (`../../hora/references/structure.md`, "The division of labor").
+**This file holds the order and the exit conditions. It holds no procedure.** How to write a migration, a resolver, a component or a test lives in the equipped skill packages, and each checkpoint states the *work* that skill covers (`../../hora/references/structure.md`, "The division of labor").
 
 **No checkpoint below names a package skill, and none ever may.** Each checkpoint's **Delegate to** row says what has to be covered, and the main session matches that against the equipped skills' own descriptions at run time (`../../hora/references/structure.md`, "No hora file ever names one of those skills"). **Skills Hora Kit itself ships — `/hora-accept` — are named here freely.**
 
@@ -135,7 +135,7 @@ Walk each use case end to end, on paper, against the spec. **Look for the case t
 | **Exit condition** | the migration, the model, the declaration files and the API surface all exist and agree with `.hora/contracts/<version>/` |
 | **Not applicable when** | this feature adds no table and no operation (rare — usually a feature that only composes existing ones) |
 
-**The API surface branches on the kind of each operation** — the kind comes from the spec, never from inference (`../../hora/references/structure.md`, invariant 2) — **and what each kind requires designing is the stack handbook's** (`docs/stack/artifacts.md`, "At schema design").
+**The API surface branches on the kind of each operation**, and the kind comes from the spec, never from inference (`../../hora/references/structure.md`, invariant 2). **What each kind requires designing is the stack handbook's** (the row's `artifacts` page in `resolved.json`, "At schema design").
 
 **Type interfaces and constants belong here, not with the modules at checkpoint 5.** Declaration files and enum-like constants are the schema expressed as types — the stub at checkpoint 4 already needs both. Checkpoint 5 gathers the material the real implementation runs on.
 
@@ -198,7 +198,7 @@ A seeder written here, or a test fixture written later, that carries an explicit
 | **Exit condition** | the real implementation exists under the same class name and interface as its stub, its input is validated, and the unit tests covering this feature's acceptance criteria pass |
 | **Not applicable when** | this feature adds no API operation |
 
-**What each kind requires implementing is the stack handbook's** (`docs/stack/artifacts.md`, "At the actual implementation") — the real thing behind the operation, under the same class name and interface as its stub.
+**What each kind requires implementing is the stack handbook's** (the row's `artifacts` page, "At the actual implementation"). It is the real thing behind the operation, under the same class name and interface as its stub.
 
 **Write a test for each acceptance criterion, for `/hora-build` to run.** Where a backend test lives, how it is named, how its run order is guaranteed, and how a failing suite is driven to green without weakening it are all the package's. **A test that is loosened, skipped or deleted to make the suite pass fails this checkpoint.** The exit condition is the criteria being backed, not the command exiting 0.
 
@@ -303,7 +303,7 @@ That context file is what the UI generator (checkpoints 12, 15) and the UI audit
 | **Exit condition** | logic used by more than one component or page exists as a class under the app's modules folder, and this feature's backend error codes map to user-facing messages |
 | **Not applicable when** | nothing in this feature is shared between two places, and it introduces no new error code. State which of the two, do not assume both |
 
-**The form shared logic takes — a class, a function, something else — is the stack handbook's** (`docs/stack/artifacts.md`, "Shared frontend logic"); how it is written is the equipped skills'.
+**The form shared logic takes (a class, a function, something else) is the stack handbook's** (the row's `artifacts` page, "Shared frontend logic"); how it is written is the equipped skills'.
 
 **Error mapping is part of this checkpoint, not of the UI checkpoint.** A backend error code with no locale entry surfaces as a raw dotted string, and checkpoint 18's review fails it under "does it tell the truth when something goes wrong".
 
@@ -316,7 +316,7 @@ That context file is what the UI generator (checkpoints 12, 15) and the UI audit
 | **Exit condition** | a client exists for every operation this feature uses, matching `.hora/contracts/<version>/` exactly, and it works against the stub from checkpoint 4 |
 | **Not applicable when** | this feature's screen calls no API |
 
-**What has to be built for each kind is the stack handbook's** (`docs/stack/artifacts.md`, "At the frontend's API client").
+**What has to be built for each kind is the stack handbook's** (the `artifacts` page, "At the frontend's API client").
 
 **The contract is authoritative for both sides.** Wanting to change it here means raising a question, not changing it.
 

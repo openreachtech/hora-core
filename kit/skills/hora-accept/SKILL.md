@@ -13,7 +13,7 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 
 ## What this skill does not contain
 
-**The content of an acceptance review, and the criteria it passes or fails on, are not in this file and must never be written into it.** They live in the `@openreachtech/hora-skills-ort-*` packages, and this skill delegates the work.
+**The content of an acceptance review, and the criteria it passes or fails on, are not in this file and must never be written into it.** They live in the equipped skill packages, and this skill delegates the work.
 
 | What is needed | Whose it is |
 |---|---|
@@ -32,9 +32,9 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 
 ### No name appears above, and none may
 
-**A skill's name belongs to the package, which is free to change it** (`../hora/references/structure.md`, "No hora file ever names one of those skills"). A renamed skill does not disagree with this file — the name stops matching, and the step is skipped while the record says the run passed.
+**A skill's name belongs to the package, which is free to change it** (`../hora/references/structure.md`, "No hora file ever names one of those skills"). A renamed skill stops matching, and the step is skipped while the record says the run passed.
 
-**So this skill matches at run time, itself**, against the equipped skills' own descriptions, before running the step. **Record the names it picked in the run's own record** — the `Delegate` column below is that record.
+**So this skill matches at run time, itself**, before running the step, against the skills the step's list holds (`../hora/references/structure.md`, "How the match is made"). **Record the names it picked** in the `Delegate` column below.
 
 **If nothing equipped covers a row**, say so and continue without it. Record the gap by the work that went uncovered. Do not substitute a guess, and do not invent the missing criteria yourself.
 
