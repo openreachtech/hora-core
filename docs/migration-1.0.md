@@ -22,7 +22,7 @@ hora-core also ships `/hora-setup` itself now.
 
 Delete `kit/skills/hora-setup/` from the hora repository before the install step. **A project copy takes the place of the shipped skill, so the shipped `/hora-setup` never runs while the copy exists.** `resolve` does not stop on it. It prints a warning that names the path.
 
-`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. **Move any change made under `.claude/skills/hora-setup/` into a skill of another name under `kit/skills/` before that run, because the run deletes the directory.** A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
+`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. **Copy any change made under `.claude/skills/hora-setup/` to a copy of your own outside that directory before that run, because the run deletes the directory.** A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
 
 ### 2. Raise the add-ons and the origin packages
 

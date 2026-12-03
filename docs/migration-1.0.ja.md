@@ -22,7 +22,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 インストールの手順より前に、hora リポジトリの `kit/skills/hora-setup/` を削除します。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
 
-`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。**`.claude/skills/hora-setup/` の中で加えた変更は、その回より前に、`kit/skills/` の下の別の名前の skill に移してください。その回がこのディレクトリを削除するからです。** `kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
+`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。**`.claude/skills/hora-setup/` の中で加えた変更は、その回より前に、そのディレクトリの外にある自分のコピーへ写してください。その回がこのディレクトリを削除するからです。** `kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
 
 ### 2. add-on と origin パッケージを上げる
 
