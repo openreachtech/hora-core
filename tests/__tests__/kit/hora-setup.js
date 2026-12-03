@@ -101,12 +101,20 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /^(?!.*<!-- [^\n]*<!-- kept by hand)/su,
       },
       {
-        name: 'keeps a section a person edited',
-        pattern: /<!-- kept by hand -->/u,
+        name: 'keeps a section marked kept by hand',
+        pattern: /every section that has the line `<!-- kept by hand -->` right under its heading/u,
       },
       {
-        name: 'leaves the commands of an adopted row to a person',
-        pattern: /adopted row[^\n]*a person writes the commands/u,
+        name: 'asks a person for the commands of an adopted row, per asking.md',
+        pattern: /adopted row[^\n]*ask[^\n]*`\.\.\/hora\/references\/asking\.md`/u,
+      },
+      {
+        name: 'writes the answer itself, marked kept by hand',
+        pattern: /Write the answer into the section[^\n]*`<!-- kept by hand -->`/u,
+      },
+      {
+        name: 'tells no person to edit a file under .hora/',
+        pattern: /^(?!.*(a person writes the commands|person who edits|a person adds|edit this file))/su,
       },
     ]
 

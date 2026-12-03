@@ -195,7 +195,7 @@ Write it to `.hora/tree/<repository>.md`. **The first line is the format line**,
 | ... | ... | ... |
 ```
 
-**`## How to check` lists the commands that verify the repository**, as its own tree defines them: lint, type check, test, build, and any other the repository runs before a change is accepted. One row each, with the directory it runs in (`../hora/references/structure.md`, "Where a per-repository command runs") and the form that runs one test file where the tree has one. Copy the commands from the `CLAUDE.md` or the scripts the tree holds, never from memory. **For an adopted row a person writes the commands.** This skill writes the section with `<!-- kept by hand -->` and the line `none yet, a person writes the commands here`, and a skill that needs a command and finds that line asks.
+**`## How to check` lists the commands that verify the repository**, as its own tree defines them: lint, type check, test, build, and any other the repository runs before a change is accepted. One row each, with the directory it runs in (`../hora/references/structure.md`, "Where a per-repository command runs") and the form that runs one test file where the tree has one. Copy the commands from the `CLAUDE.md` or the scripts the tree holds, never from memory. **For an adopted row the commands come from a person, and this skill asks for them** (`../hora/references/asking.md`, a question, after its `🤔 hora-setup waiting | the check commands of <repository> | -> its "How to check" section` line). Write the answer into the section, with `<!-- kept by hand -->` right under its heading. A person edits nothing under `.hora/`, which hora skills alone write.
 
 **`## Dependency files` lists the files that declare and pin dependencies**, relative to the repository root: each manifest and each lock file, one row per file. **`## Internal packages` lists the packages inside the repository that other code imports by name**, with their paths. Where there are none, it reads `none`.
 
@@ -220,7 +220,7 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 - the tag in its `template:` line differs from the tag the row's initial commit names (a person replaced the tree)
 ```
 
-**A rewrite carries over what a person owns**: the public-repository line, and every section that has the line `<!-- kept by hand -->` right under its heading, copied as it stands. A person who edits a section adds that line to keep the edit, and this skill writes it only for the commands of an adopted row. Every other section is written again from the tree.
+**A rewrite carries over what a person owns**: the public-repository line, and every section that has the line `<!-- kept by hand -->` right under its heading, copied as it stands. This skill writes that line only for the commands of an adopted row. Every other section is written again from the tree.
 
 **Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A delegation that went unfilled records having gone unfilled, and a line left out is indistinguishable from a run in which nobody looked.
 
@@ -238,7 +238,7 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 | Restating the origin page's contents in this file | the stack owns them, and a copy here goes stale the first time it moves |
 | Authoring a test cache's own declaration | its shape belongs to whichever equipped skill covers caching, and a copy here goes stale the first time that moves |
 | Baking the template's conventions into this file | they will disagree with the real thing eventually. Step 2 reads it in place instead |
-| Writing the check commands of an adopted row | the repository is its own team's, so a person writes them |
+| Inventing the check commands of an adopted row | the repository is its own team's, so a person supplies them and this skill writes them down |
 | Bumping a dependency's version | following upstream is a human's deliberate action |
 | Starting the middleware | a human does that when they want it. `/hora-accept` is where an environment becomes a prerequisite, and it says so rather than acting |
 
