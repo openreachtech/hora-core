@@ -192,7 +192,7 @@ git -C <myproject>-<row> fetch origin --prune
 git -C <myproject>-<row> merge-base --is-ancestor origin/release/<version> origin/main   # 0 = merged / 1 = not yet
 ```
 
-If even one returns `1`, **app must not be merged.** State that explicitly in the closing report. A repository with no remote configured has not been pushed yet, so report it as such. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when the remote branch is gone after the fetch (a human deleted it after the PR merged). A missing local branch alone passes nothing.
+If even one returns `1`, **app must not be merged.** State that explicitly in the closing report. A repository with no remote configured has not been pushed yet, so report it as such. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when `git ls-remote --exit-code --heads origin release/<version>` exits 2 (a human deleted the branch after the PR merged). A missing ref alone passes nothing: a single-branch clone lacks it, so fetch it first.
 
 ### Tagging a merged version
 
@@ -200,7 +200,7 @@ If even one returns `1`, **app must not be merged.** State that explicitly in th
 
 1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`
 2. every declared row passes the check above
-3. `git ls-remote --tags origin refs/tags/<version>` prints nothing (a local tag that was never pushed does not count)
+3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
 
 **A squash-merged release never passes condition 1**, because squashing leaves the tip outside the history of `main`. A person tags it by hand, and nothing is printed.
 
@@ -215,9 +215,10 @@ done
 ```
 
 ```bash
-git tag <version> <merge commit>   # the hash found above; <version> as x.y.z, as release.yml writes it
-git push origin <version>
+git tag <version> <merge commit> && git push origin refs/tags/<version>   # <version> as x.y.z, as release.yml writes it
 ```
+
+**The `&&` keeps a local tag of that name, made earlier on another commit, from being pushed.** When `git tag` refuses, show where the local tag points and ask before `git tag -d <version>`.
 
 **Never tag the tip of `origin/main`**: a hotfix may sit on it, and the tag would claim a fix the release never held. **When the loop prints nothing** although condition 1 holds, the release was fast-forwarded: the tip sits on the first-parent line and no merge brought it in. Print no command and ask which commit to tag.
 

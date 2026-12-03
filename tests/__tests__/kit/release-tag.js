@@ -26,9 +26,19 @@ describe('release tag command', () => {
         .toContain('git tag <version> <merge commit>')
     })
 
-    test('should print the push command for the same tag', () => {
+    test('should push the same tag only when the tag command succeeded', () => {
       expect(commits)
-        .toContain('git push origin <version>')
+        .toContain('git tag <version> <merge commit> && git push origin refs/tags/<version>')
+    })
+
+    test('should stop when the remote cannot be read', () => {
+      expect(commits)
+        .toContain('A nonzero exit means the remote could not be read')
+    })
+
+    test('should judge a deleted remote branch by ls-remote, never by a missing ref', () => {
+      expect(commits)
+        .toContain('git ls-remote --exit-code --heads origin release/<version>')
     })
 
     test('should look for the merge commit on the first parents of origin/main', () => {
@@ -80,9 +90,9 @@ describe('release tag command', () => {
 
     test('should pass a row only when its remote branch is merged or gone', () => {
       expect(commits)
-        .toMatch(/remote branch is gone after the fetch/u)
+        .toMatch(/exits 2 \(a human deleted the branch after the PR merged\)/u)
       expect(commits)
-        .toMatch(/missing local branch alone passes nothing/u)
+        .toMatch(/missing ref alone passes nothing/u)
     })
 
     test('should state that hora-core never merges or tags by itself', () => {

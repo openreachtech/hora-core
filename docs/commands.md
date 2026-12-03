@@ -259,12 +259,12 @@ vendoring the boilerplate, keeping an upstream remote, making it a submodule, `n
 **Step 1 is where a new version number is judged, and the line is not the size of the change — it is whether the version has been released.** The tag in the hora repository decides it. `release.yml` creates it at the merge into main, and a project without that file runs the two commands in [`commits.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/commits.md), "Tagging a merged version".
 
 ```bash
-git fetch --tags && git tag -l '1.0.0'    # empty = not released
+git ls-remote --tags origin refs/tags/1.0.0   # empty = not released
 ```
 
 | | Treatment |
 |---|---|
-| **not released** | additions, changes and removals are all accepted, and **the version number does not change.** No users, so a changed contract breaks nobody. A spec change right before release is entirely normal |
+| **not released** | additions, changes and removals are accepted, and **the version number does not change.** No users, so a changed contract breaks nobody. A spec change right before release is normal |
 | **released** | leave it alone. Do it in the next version, whose number comes from the table below |
 
 **From the second version on, the number is judged against the contract diff** in `.hora/contracts/`, not against how the change feels:

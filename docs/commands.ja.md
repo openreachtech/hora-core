@@ -254,12 +254,12 @@ boilerplate の同梱（vendoring）、upstream remote の保持、submodule 化
 **手順1が、新しい版番号を判定する場所です。境界は変更の大きさではなく、その版がリリース済みかどうかです。** 判定材料は hora リポジトリのタグで、main へのマージ時に `release.yml` が作ります。`release.yml` のない project は、[`commits.md`](https://github.com/openreachtech/hora-core/blob/main/kit/skills/hora/references/commits.md) の「Tagging a merged version」の2つのコマンドを手で打ちます。
 
 ```bash
-git fetch --tags && git tag -l '1.0.0'    # 空 = 未リリース
+git ls-remote --tags origin refs/tags/1.0.0   # 空 = 未リリース
 ```
 
 | | 扱い |
 |---|---|
-| **未リリース** | 追加も変更も削除も受け付け、**版番号は変わりません。** 利用者がいないので、contract を変えても誰も壊れません。リリース直前の仕様変更は、まったく正常です |
+| **未リリース** | 追加も変更も削除も受け付け、**版番号は変わりません。** 利用者がいないので、contract を変えても誰も壊れません。リリース直前の仕様変更は正常です |
 | **リリース済み** | 手を触れません。次の版で行い、その番号は下の表から決まります |
 
 **2版目からの番号は、感覚ではなく `.hora/contracts/` の差分に対して判定します。**
