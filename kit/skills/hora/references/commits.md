@@ -183,7 +183,7 @@ Never hand-resolve a conflict textually. Redo means reproducing the same intent 
 
 **app (the hora repository) may be merged into main only after every declared repository has been merged into main.**
 
-app's merge causes `release.yml` to create a tag, and that tag means the version has been released. Because of this order, judging a release comes down to **checking a single tag on app.**
+app's merge is what releases the version: `release.yml` creates the tag, or a person does (below), and that tag means the version has been released. Because of this order, judging a release comes down to **checking a single tag on app.**
 
 Check per declared row, against the row's own `release/<version>` branch — **not `HEAD`**, which may already sit on a later version's branch.
 
@@ -193,3 +193,28 @@ git -C <myproject>-<row> merge-base --is-ancestor release/<version> origin/main 
 ```
 
 If even one returns `1`, **app must not be merged.** State that explicitly in the closing report. A repository with no remote configured has not been pushed yet — report it as such. If `release/<version>` no longer exists locally, a human deleted it after the PR merged — treat that as merged.
+
+### Tagging a merged version
+
+**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks the target version, and when all three hold it prints two commands for a person to run:
+
+1. `release/<version>` of the hora repository is in `origin/main` (`origin/release/<version>` stands in when the local branch is gone)
+2. every declared row passes the check above
+3. `git fetch origin --tags && git tag -l '<version>'` prints nothing
+
+The tag goes on the **oldest** first-parent merge of `origin/main` whose second parent contains the release tip. A later one, a hotfix cut from `main`, contains the tip too.
+
+```bash
+tip=$(git rev-parse release/<version>)
+git rev-list --first-parent --merges --reverse origin/main |
+  while read -r merge; do git merge-base --is-ancestor "$tip" "$merge^2" && { echo "$merge"; break; }; done
+```
+
+```bash
+git tag <version> <merge commit>   # the hash found above; <version> as x.y.z, as release.yml writes it
+git push origin <version>
+```
+
+**Never tag the tip of `origin/main`**: a hotfix may sit on it, and the tag would claim a fix the release never held. **When the loop prints nothing** (a fast-forward or squash leaves no merge commit), print no command and ask which commit to tag.
+
+**Then stop.** Until the tag exists `/hora-plan` reads the version as unreleased and accepts additions to it. Where `release.yml` should have made the tag, a missing one is a failed run to look at first.

@@ -63,7 +63,7 @@ Is /hora-setup under .claude/skills/ too?
 
 **`/hora-setup` is asked for here because it is not in this package either.** What it does is one stack from beginning to end — which repositories exist, what fills them, what to read once they arrived — so it is written by the boilerplate that knows that stack, and equipped from there. `/hora` orders it like the rest, and a project whose boilerplate has not put it in place cannot get past step 2.
 
-**Nothing here checks the hora skills themselves.** `/hora` is one of them, so a session that reached this line has already proved they are equipped. What cannot be known from the inside is the other package's state, and that is the whole of what this section asks.
+**Nothing here checks the hora skills themselves.** `/hora` is one of them, so a session that reached this line has already proved they are equipped. Only the other package's state cannot be known from the inside, and that is all this section asks.
 
 **A partial set is not a failure.** Which skills a repository equips is its own decision, and a checkpoint that finds nothing covering its work says so and carries on (`references/structure.md`, "How the match is made"). Only the empty case stops, because there nothing is covered at all. **A project with only `docs/stack/` passes**, because resolve folds its rows in.
 
@@ -79,7 +79,8 @@ With that settled, do this every time — a fresh start and a restart alike.
 0. git fetch origin --prune, for the hora repository and every declared row
    that already exists. Then check for a hotfix that landed on main
    (references/commits.md, "Keeping release/<version> current"), and read
-   .hora/hotfix/ for any record whose debt: still reads open.
+   .hora/hotfix/ for any record whose debt: still reads open. Then the
+   release-tag check (references/commits.md, "Tagging a merged version").
    Then git -C <row> worktree list, for every declared row: a worktree under
    .worktrees/ is a feature /hora-fast has in flight. Stop, and say to drain
    it through /hora-fast (../hora-fast/SKILL.md, "Switching between the two
@@ -139,9 +140,9 @@ With that settled, do this every time — a fresh start and a restart alike.
 
 **Step 4 stops only where `Whether the run may go on past an open blocking question` (`../hora-plan/SKILL.md`) says no.** The decision lives in `/hora-plan`, beside the question file it reads, so `/hora` and `/hora-plan` never answer it differently.
 
-**`/hora` does not ask before running this check, or before acting on an ordinary result.** It stops and asks once the check turns up something it cannot resolve on its own.
+**`/hora` does not ask before this check or an ordinary result.** It asks only when the check turns up something it cannot resolve.
 
-**Step 1 is not "write the spec for them".** `/hora-spec` writes nothing without somebody reading it first, and a run that reaches step 1 with nobody there to answer stops there.
+**Step 1 never writes the spec for them.** `/hora-spec` writes nothing without somebody reading it, and a run with nobody there to answer stops there.
 
 **Step 3 runs even when the feature list already exists.** A spec keeps moving while implementation is under way. Only once `/hora-plan`'s reconciliation shows no difference does a version move on.
 

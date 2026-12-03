@@ -114,7 +114,7 @@ Changes that do not appear in a contract (wording fixes, internal refactors) are
 
 Also detect: skipped versions (`1.0.0` → `1.5.0`; report only, non-blocking), and versions that go backwards or repeat (blocking).
 
-A version number becomes three directory names and a tag in `release.yml`, so **questions about versioning are `blocking: yes`.**
+A version number becomes three directory names and a tag, made by `release.yml` or by the commands in `../hora/references/commits.md`, so **questions about versioning are `blocking: yes`.**
 
 ### How much may be added to a version
 
@@ -131,7 +131,7 @@ A version is an attribute of the spec, not of the code. **app's merge into main 
 | **not released** | additions, changes and deletions are all accepted. The version number does not change |
 | **released** | leave it alone. Do it in the next version |
 
-An unreleased version has no users, so changing a contract breaks nobody. What happens is rework, not broken compatibility. **A spec change or a withdrawn feature just before release is entirely normal, and this must not be closed off.**
+An unreleased version has no users, so changing a contract breaks nobody. **A spec change or a withdrawn feature just before release is entirely normal, so never close it off.**
 
 While unreleased, a migration can be rebuilt with `db:refresh`, so editing the existing migration directly is fine. Once released, add a new migration that undoes it.
 
