@@ -309,13 +309,21 @@ describe('InstalledPackage', () => {
         relativePath: 'node_modules/@openreachtech/hora-nodist/package.json',
         hash: { version: '1.0.0' },
       })
+      fixture.writeText({
+        relativePath: 'node_modules/@openreachtech/.DS_Store',
+        text: '',
+      })
+      fixture.writeText({
+        relativePath: 'node_modules/@openreachtech/.hora-staging/dist/README.md',
+        text: '',
+      })
     })
 
     afterAll(() => {
       fixture.remove()
     })
 
-    describe('should list the packages with a dist directory, sorted by name', () => {
+    describe('should list every entry holding a package.json, sorted by name', () => {
       test('should be the names of the installed packages', () => {
         const received = InstalledPackage.collectAll({ workingDirectoryPath: fixture.rootPath })
           .map(it => it.name)
@@ -324,6 +332,7 @@ describe('InstalledPackage', () => {
           .toEqual([
             '@openreachtech/hora-alpha',
             '@openreachtech/hora-beta',
+            '@openreachtech/hora-nodist',
           ])
       })
     })
@@ -364,7 +373,7 @@ describe('InstalledPackage', () => {
 })
 
 describe('InstalledPackage', () => {
-  describe('.hasDistribution()', () => {
+  describe('.hasManifest()', () => {
     const fixture = ResolveProjectFixture.create()
 
     beforeAll(() => {
@@ -373,13 +382,17 @@ describe('InstalledPackage', () => {
         relativePath: 'node_modules/@openreachtech/hora-nodist/package.json',
         hash: { version: '1.0.0' },
       })
+      fixture.writeText({
+        relativePath: 'node_modules/@openreachtech/hora-nomanifest/dist/README.md',
+        text: '',
+      })
     })
 
     afterAll(() => {
       fixture.remove()
     })
 
-    describe('should tell whether the package holds a dist directory', () => {
+    describe('should tell whether the entry holds a package.json', () => {
       const cases = [
         {
           input: { directoryName: 'hora-alpha' },
@@ -387,6 +400,10 @@ describe('InstalledPackage', () => {
         },
         {
           input: { directoryName: 'hora-nodist' },
+          expected: true,
+        },
+        {
+          input: { directoryName: 'hora-nomanifest' },
           expected: false,
         },
         {
@@ -396,7 +413,7 @@ describe('InstalledPackage', () => {
       ]
 
       test.each(cases)('directoryName: $input.directoryName', ({ input, expected }) => {
-        const received = InstalledPackage.hasDistribution({
+        const received = InstalledPackage.hasManifest({
           workingDirectoryPath: fixture.rootPath,
           directoryName: input.directoryName,
         })
