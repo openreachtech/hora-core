@@ -180,10 +180,11 @@ export default class HeavyCommandRunner {
 
     const npmRun = NpmRunArguments.create({ words: this.command })
       .parse()
-    const { rootPath, directory } = npmRun?.prefix
+    const { rootPath, directory, workingDirectory } = npmRun?.prefix
       ? {
         rootPath: process.cwd(),
         directory: '.',
+        workingDirectory: '.',
       }
       : PackageLocator.createOnFileSystem({ cwd: process.cwd() })
         .locate()
@@ -194,10 +195,14 @@ export default class HeavyCommandRunner {
       readFile: filePath => PackageLocator.readTextFile(resolvePath(rootPath, filePath)),
       listDirectory: (directoryPath, options) => PackageLocator.listSubdirectories(resolvePath(rootPath, directoryPath), options),
       rootPath,
+      workingDirectory,
     })
     const inspector = directory === '.'
       ? root
-      : root.createMember(directory)
+      : root.createMember({
+        directory,
+        workingDirectory,
+      })
 
     return inspector.inspectInvocation(this.command)
   }

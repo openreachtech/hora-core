@@ -82,7 +82,7 @@ export default class PackageLocator {
   /**
    * Find the package npm runs in from the working directory, and the workspace root above it, as npm 11 does.
    *
-   * @returns {{ rootPath: string, directory: string }} Root, and the package directory relative to it.
+   * @returns {{ rootPath: string, directory: string, workingDirectory: string }} Root, and the package and working directories relative to it.
    */
   locate () {
     const ancestors = this.listAncestors()
@@ -93,6 +93,7 @@ export default class PackageLocator {
       return {
         rootPath: this.cwd,
         directory: '.',
+        workingDirectory: '.',
       }
     }
 
@@ -103,15 +104,39 @@ export default class PackageLocator {
         packagePath: localPath,
       }))
 
-    return rootPath
-      ? {
-        rootPath,
-        directory: relative(rootPath, localPath),
-      }
-      : {
-        rootPath: localPath,
-        directory: '.',
-      }
+    const packageRootPath = rootPath ?? localPath
+
+    return {
+      rootPath: packageRootPath,
+      directory: this.constructor.toRelativeDirectory({
+        from: packageRootPath,
+        to: localPath,
+      }),
+      workingDirectory: this.constructor.toRelativeDirectory({
+        from: packageRootPath,
+        to: this.cwd,
+      }),
+    }
+  }
+
+  /**
+   * Express a directory relative to another, with `.` for the same one.
+   *
+   * @param {{
+   *   from: string
+   *   to: string
+   * }} params - Parameters.
+   * @returns {string} Relative directory.
+   */
+  static toRelativeDirectory ({
+    from,
+    to,
+  }) {
+    const relativePath = relative(from, to)
+
+    return relativePath === ''
+      ? '.'
+      : relativePath
   }
 
   /**

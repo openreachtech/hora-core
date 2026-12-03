@@ -7,6 +7,7 @@ import PackageTestScript from '../../../../kit/skills/hora-fast/scripts/PackageT
  *   scripts: Record<string, string>
  *   workspaces?: Array<string>
  *   files: Record<string, string>
+ *   rootPath?: string
  * }} params - Parameters.
  * @returns {PackageTestScript} Root package.
  */
@@ -14,10 +15,12 @@ function createRoot ({
   scripts,
   workspaces = [],
   files,
+  rootPath,
 }) {
   return PackageTestScript.create({
     scripts,
     workspaces,
+    rootPath,
     readFile: filePath => files[filePath] ?? null,
     listDirectory: directoryPath => {
       const prefix = directoryPath === '.'
@@ -235,12 +238,25 @@ describe('PackageTestScript', () => {
           files: {},
           expected: { runsJest: true, blocker: expect.stringContaining('npm run preenv') },
         },
+        {
+          title: '-C on the root above the working directory, with a workspace filter relative to it',
+          command: 'npm -C ../.. -w ../core test',
+          rootPath: '/work/app/packages/docs',
+          scripts: { test: 'vitest run' },
+          files: {
+            '../../package.json': JSON.stringify({ workspaces: ['packages/*'], scripts: { test: 'true' } }),
+            '../../packages/core/package.json': JSON.stringify({ name: 'core', scripts: { test: 'jest' } }),
+            '../../packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'vitest run' } }),
+          },
+          expected: { runsJest: true, blocker: null },
+        },
       ]
 
-      test.each(cases)('should read it as npm runs it: $title', ({ command, scripts, files, expected }) => {
+      test.each(cases)('should read it as npm runs it: $title', ({ command, rootPath, scripts, files, expected }) => {
         const received = createRoot({
           scripts,
           files,
+          rootPath,
         })
           .inspectInvocation(command.split(' '))
 
@@ -249,6 +265,7 @@ describe('PackageTestScript', () => {
       })
     })
   })
+
   describe('#createMember()', () => {
     const cases = [
       {
@@ -263,19 +280,40 @@ describe('PackageTestScript', () => {
         command: 'npm test -w ../core -iwr',
         expected: { runsJest: true, blocker: expect.stringContaining('-i') },
       },
+      {
+        command: 'npm test --workspaces',
+        expected: { runsJest: false, blocker: null },
+      },
+      {
+        command: 'npm -w ../../core test',
+        workingDirectory: 'packages/docs/src',
+        expected: { runsJest: true, blocker: null },
+      },
     ]
 
-    test.each(cases)('should run as npm does inside the workspace: $command', ({ command, expected }) => {
+    test.each(cases)('should run as npm does inside the workspace: $command', ({ command, workingDirectory, expected }) => {
       const received = createRoot({
         scripts: { test: 'jest -i' },
         workspaces: ['packages/*'],
         files: WORKSPACE_FILES,
       })
-        .createMember('packages/docs')
+        .createMember({
+          directory: 'packages/docs',
+          workingDirectory,
+        })
         .inspectInvocation(command.split(' '))
 
       expect(received)
         .toEqual(expected)
+    })
+  })
+
+  describe('.parseManifest()', () => {
+    test('should read a manifest saved with a byte order mark, as npm does', () => {
+      const received = PackageTestScript.parseManifest('\uFEFF{"scripts":{"test":"jest"}}')
+
+      expect(received)
+        .toEqual({ scripts: { test: 'jest' } })
     })
   })
 })

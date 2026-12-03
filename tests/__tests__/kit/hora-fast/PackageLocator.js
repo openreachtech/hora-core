@@ -49,7 +49,7 @@ describe('PackageLocator', () => {
         title: 'a package with no workspace root above it',
         cwd: '/work/app',
         files: { '/work/app/package.json': MANIFEST },
-        expected: { rootPath: '/work/app', directory: '.' },
+        expected: { rootPath: '/work/app', directory: '.', workingDirectory: '.' },
       },
       {
         title: 'a workspace of the package above it',
@@ -58,7 +58,7 @@ describe('PackageLocator', () => {
           '/work/app/package.json': ROOT_MANIFEST,
           '/work/app/packages/core/package.json': MANIFEST,
         },
-        expected: { rootPath: '/work/app', directory: 'packages/core' },
+        expected: { rootPath: '/work/app', directory: 'packages/core', workingDirectory: 'packages/core' },
       },
       {
         title: 'a folder inside a workspace, holding no package.json',
@@ -68,7 +68,7 @@ describe('PackageLocator', () => {
           '/work/app/packages/core/package.json': MANIFEST,
           '/work/app/packages/core/src/index.js': '',
         },
-        expected: { rootPath: '/work/app', directory: 'packages/core' },
+        expected: { rootPath: '/work/app', directory: 'packages/core', workingDirectory: 'packages/core/src' },
       },
       {
         title: 'a package the workspaces above it leave out',
@@ -77,13 +77,13 @@ describe('PackageLocator', () => {
           '/work/app/package.json': ROOT_MANIFEST,
           '/work/app/tools/lint/package.json': MANIFEST,
         },
-        expected: { rootPath: '/work/app/tools/lint', directory: '.' },
+        expected: { rootPath: '/work/app/tools/lint', directory: '.', workingDirectory: '.' },
       },
       {
         title: 'a folder with no package anywhere above it',
         cwd: '/work/notes',
         files: { '/work/notes/a.txt': '' },
-        expected: { rootPath: '/work/notes', directory: '.' },
+        expected: { rootPath: '/work/notes', directory: '.', workingDirectory: '.' },
       },
     ]
 

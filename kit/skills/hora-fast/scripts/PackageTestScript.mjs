@@ -40,6 +40,7 @@ export default class PackageTestScript {
    *   listDirectory?: (directoryPath: string, options: { includesLinks: boolean }) => Array<string> | null
    *   rootPath?: string
    *   directory?: string
+   *   workingDirectory?: string
    *   root?: PackageTestScript | null
    * }} params - Parameters.
    */
@@ -50,6 +51,7 @@ export default class PackageTestScript {
     listDirectory = () => null,
     rootPath = '/',
     directory = '.',
+    workingDirectory = directory,
     root = null,
   }) {
     this.scripts = scripts
@@ -58,6 +60,7 @@ export default class PackageTestScript {
     this.listDirectory = listDirectory
     this.rootPath = rootPath
     this.directory = directory
+    this.workingDirectory = workingDirectory
     this.root = root ?? this
   }
 
@@ -71,6 +74,7 @@ export default class PackageTestScript {
    *   listDirectory?: (directoryPath: string, options: { includesLinks: boolean }) => Array<string> | null
    *   rootPath?: string
    *   directory?: string
+   *   workingDirectory?: string
    *   root?: PackageTestScript | null
    * }} params - Parameters.
    * @returns {PackageTestScript} Instance of this class.
@@ -82,6 +86,7 @@ export default class PackageTestScript {
     listDirectory,
     rootPath,
     directory,
+    workingDirectory,
     root,
   }) {
     return new this({
@@ -91,6 +96,7 @@ export default class PackageTestScript {
       listDirectory,
       rootPath,
       directory,
+      workingDirectory,
       root,
     })
   }
@@ -485,7 +491,8 @@ export default class PackageTestScript {
         })
     }
 
-    const selectsWorkspaces = npmRun.workspaceNames.length > 0 || npmRun.allWorkspaces
+    const selectsWorkspaces = npmRun.workspaceNames.length > 0
+      || (npmRun.allWorkspaces && this.root === this)
     const placedPackages = [
       ...(npmRun.includesRoot
         ? [this.root]
@@ -503,7 +510,7 @@ export default class PackageTestScript {
     const workspacePackages = selectsWorkspaces
       ? reader.select({
         ...npmRun,
-        relativeFrom: this.directory,
+        relativeFrom: this.workingDirectory,
       })
       : []
 
@@ -535,10 +542,16 @@ export default class PackageTestScript {
   /**
    * Read a workspace of this root as the package npm runs in.
    *
-   * @param {string} directory - Workspace directory, relative to the root.
+   * @param {{
+   *   directory: string
+   *   workingDirectory?: string
+   * }} params - Workspace directory, and the directory npm starts in, both relative to the root.
    * @returns {PackageTestScript} Workspace package.
    */
-  createMember (directory) {
+  createMember ({
+    directory,
+    workingDirectory = directory,
+  }) {
     const manifest = this.constructor.parseManifest(this.readFile(join(directory, 'package.json')))
 
     return this.constructor.create({
@@ -548,6 +561,7 @@ export default class PackageTestScript {
       listDirectory: this.listDirectory,
       rootPath: this.rootPath,
       directory,
+      workingDirectory,
       root: this,
     })
   }
@@ -564,14 +578,29 @@ export default class PackageTestScript {
       : join(this.directory, prefix)
     const readFile = filePath => this.readFile(join(directory, filePath))
     const manifest = this.constructor.parseManifest(readFile('package.json'))
+    const rootPath = posix.resolve(this.root.rootPath, directory)
+    const workingPath = posix.relative(rootPath, posix.join(this.root.rootPath, this.workingDirectory))
 
     return this.constructor.create({
       scripts: manifest.scripts ?? {},
       workspaces: manifest.workspaces ?? [],
       readFile,
       listDirectory: (directoryPath, options) => this.listDirectory(join(directory, directoryPath), options),
-      rootPath: posix.resolve(this.root.rootPath, directory),
+      rootPath,
+      workingDirectory: this.constructor.resolveWorkingDirectory(workingPath),
     })
+  }
+
+  /**
+   * Resolve where npm matches `--workspace` paths from: the working directory, or the prefix when it lies outside.
+   *
+   * @param {string} workingPath - Working directory, relative to the prefix.
+   * @returns {string} Directory, relative to the prefix.
+   */
+  static resolveWorkingDirectory (workingPath) {
+    return workingPath === '' || workingPath.startsWith('..')
+      ? '.'
+      : workingPath
   }
 
   /**
@@ -582,7 +611,7 @@ export default class PackageTestScript {
    */
   static parseManifest (text) {
     try {
-      return JSON.parse(text ?? '{}') ?? {}
+      return JSON.parse((text ?? '{}').replace(/^\uFEFF/u, '')) ?? {}
     } catch {
       return {}
     }
