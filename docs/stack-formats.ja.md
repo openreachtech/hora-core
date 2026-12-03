@@ -1,4 +1,4 @@
-<!-- English: [stack-formats.md](./stack-formats.md) — 片方を直したら、同じコミットでもう片方も直してください -->
+<!-- English: [stack-formats.md](./stack-formats.md)。片方を直したら、同じコミットでもう片方も直してください -->
 
 # 技術スタックの書式
 
