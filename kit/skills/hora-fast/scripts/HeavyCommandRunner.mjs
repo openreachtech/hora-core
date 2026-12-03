@@ -1,17 +1,18 @@
 import {
+  execFileSync,
   spawn,
 } from 'node:child_process'
 import {
   appendFileSync,
   closeSync,
   openSync,
-  readFileSync,
   writeFileSync,
 } from 'node:fs'
 import os from 'node:os'
 import {
   basename,
   join,
+  resolve as resolvePath,
 } from 'node:path'
 import {
   setTimeout as sleep,
@@ -19,7 +20,12 @@ import {
 
 import HeavyCommandQueue from './HeavyCommandQueue.mjs'
 import JestWorkerPlanner from './JestWorkerPlanner.mjs'
-import PackageTestScript from './PackageTestScript.mjs'
+import NpmRunArguments from './NpmRunArguments.mjs'
+import PackageLocator from './PackageLocator.mjs'
+import PackageManifest from './PackageManifest.mjs'
+import PackageTestScript, {
+  NODE_OPTIONS_CONFIG_BLOCKER,
+} from './PackageTestScript.mjs'
 import ProcessIdentity from './ProcessIdentity.mjs'
 import ResidentMemorySnapshot from './ResidentMemorySnapshot.mjs'
 
@@ -27,18 +33,8 @@ const MEBIBYTE = 1024 * 1024
 const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
-const IDLE_LIMIT_DIVISOR = 2
 const GROUP_POLL_MILLISECONDS = 200
 const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
-const TEST_SUBCOMMANDS = [
-  'test',
-  't',
-  'tst',
-]
-const RUN_SUBCOMMANDS = [
-  'run',
-  'run-script',
-]
 
 export default class HeavyCommandRunner {
   /**
@@ -146,20 +142,6 @@ export default class HeavyCommandRunner {
   }
 
   /**
-   * Check whether the command is `npm test` or `npm run test`.
-   *
-   * @returns {boolean} true when it is.
-   */
-  isPackageTestCommand () {
-    const [program, subcommand, scriptName] = this.command
-    const isTestScript = TEST_SUBCOMMANDS.includes(subcommand)
-      || (RUN_SUBCOMMANDS.includes(subcommand) && scriptName === 'test')
-
-    return basename(program) === 'npm'
-      && isTestScript
-  }
-
-  /**
    * Find where jest sits in the command, as `jest ...` or `npx jest ...`.
    *
    * @returns {number} Index of the jest token, or -1.
@@ -187,45 +169,148 @@ export default class HeavyCommandRunner {
   }
 
   /**
-   * Inspect the test script of the package in the working directory, when the command is `npm test`.
+   * Inspect the test script of the package in the working directory once, when the command is `npm test`.
    *
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectPackageTestScript () {
-    if (!this.isPackageTestCommand()) {
+    if (!this.packageInspection) {
+      this.packageInspection = this.readPackageInspection()
+    }
+
+    return this.packageInspection
+  }
+
+  /**
+   * Read the test script of the package npm runs in, and the npm config that reaches it.
+   *
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
+   */
+  readPackageInspection () {
+    if (basename(this.command[0]) !== 'npm') {
       return {
         runsJest: false,
         blocker: null,
       }
     }
 
-    return PackageTestScript.create({
-      scripts: this.readPackageScripts(),
-      readFile: filePath => this.constructor.readTextFile(join(process.cwd(), filePath)),
+    const npmRun = NpmRunArguments.create({ words: this.command })
+      .parse()
+    const disablesWorkspaces = NpmRunArguments.disablesWorkspaces(this.command)
+    const { rootPath, directory, workingDirectory, unreadablePattern } = npmRun?.prefix
+      ? {
+        rootPath: process.cwd(),
+        directory: '.',
+        workingDirectory: '.',
+        unreadablePattern: null,
+      }
+      : PackageLocator.createOnFileSystem({ cwd: process.cwd() })
+        .locate({ crossesWorkspaces: !disablesWorkspaces })
+
+    if (unreadablePattern !== null && npmRun?.scriptName === 'test') {
+      return {
+        runsJest: true,
+        blocker: PackageTestScript.describeUnreadablePattern(unreadablePattern),
+      }
+    }
+
+    const manifest = PackageManifest.parse(PackageLocator.readTextFile(join(rootPath, 'package.json')))
+    const root = PackageTestScript.create({
+      scripts: manifest.scripts,
+      workspaces: manifest.workspaces,
+      readFile: filePath => PackageLocator.readTextFile(resolvePath(rootPath, filePath)),
+      listDirectory: (directoryPath, options) => PackageLocator.listSubdirectories(resolvePath(rootPath, directoryPath), options),
+      rootPath,
+      workingDirectory,
+      isPrefixed: disablesWorkspaces,
     })
-      .inspect()
+    const inspector = directory === '.'
+      ? root
+      : root.createMember({
+        directory,
+        workingDirectory,
+      })
+
+    const inspection = inspector.inspectInvocation(this.command, { environment: process.env })
+    const skipsConfig = !inspection.runsJest
+      || inspection.blocker !== null
+      || npmRun.nodeOptions !== null
+
+    return skipsConfig
+      ? inspection
+      : {
+        runsJest: true,
+        blocker: this.findConfiguredNodeOptionsBlocker(npmRun.prefix ?? rootPath),
+      }
   }
 
   /**
-   * Read the scripts of the package in the working directory.
+   * Remove the workspace selection npm config get refuses with ENOWORKSPACES.
    *
-   * @returns {Record<string, string>} Scripts, or empty when there are none.
+   * @param {Record<string, string | undefined>} environment - Environment.
+   * @returns {Record<string, string | undefined>} Environment without it.
    */
-  readPackageScripts () {
-    return JSON.parse(this.constructor.readTextFile(join(process.cwd(), 'package.json')) ?? '{}')
-      .scripts
-      ?? {}
+  static dropWorkspaceConfig (environment) {
+    return Object.fromEntries(
+      Object.entries(environment)
+        .filter(([key]) => !/^npm_config_workspaces?$/iu.test(key))
+    )
   }
 
   /**
-   * Read a text file that may not exist.
+   * Ask npm for the node-options its config files and environment set, and name what drops the heap cap.
    *
-   * @param {string} filePath - File to read.
-   * @returns {string | null} Its content, or null when unreadable.
+   * @param {string} prefix - Package npm reads its project config from.
+   * @returns {string | null} The blocker, or null when npm keeps the heap cap.
    */
-  static readTextFile (filePath) {
+  findConfiguredNodeOptionsBlocker (prefix) {
+    const configFileArgs = NpmRunArguments.readTokens(this.command.slice(1))
+      .filter(it => ['userconfig', 'globalconfig'].includes(it.option?.key))
+      .map(({ option }) => `--${option.key}=${option.value}`)
+    const configured = this.constructor.readCommandOutput({
+      command: 'npm',
+      args: ['config', 'get', 'node-options', `--prefix=${prefix}`, ...configFileArgs],
+      env: {
+        ...this.constructor.dropWorkspaceConfig(process.env),
+        NODE_OPTIONS: this.appendHeapOption(),
+      },
+    })
+
+    if (configured === null) {
+      return 'npm config get node-options failed, so run-heavy.mjs cannot tell whether npm keeps the heap cap'
+    }
+
+    const heapCaps = [...configured.matchAll(/--max[-_]old[-_]space[-_]size=(\d+)/gu)]
+    const keepsHeapCap = ['', 'null', 'undefined'].includes(configured)
+      || heapCaps.at(-1)?.[1] === String(this.readHeapCapMebibytes())
+
+    return keepsHeapCap
+      ? null
+      : NODE_OPTIONS_CONFIG_BLOCKER
+  }
+
+  /**
+   * Run a short command and read its output, empty when it fails.
+   *
+   * @param {{
+   *   command: string
+   *   args: Array<string>
+   *   env: Record<string, string | undefined>
+   * }} params - Parameters.
+   * @returns {string | null} Trimmed output, or null when the command fails.
+   */
+  static readCommandOutput ({
+    command,
+    args,
+    env,
+  }) {
     try {
-      return readFileSync(filePath, 'utf8')
+      return execFileSync(command, args, {
+        encoding: 'utf8',
+        env,
+        stdio: ['ignore', 'pipe', 'ignore'],
+      })
+        .trim()
     } catch {
       return null
     }
@@ -469,22 +554,22 @@ export default class HeavyCommandRunner {
       processObject: process,
       osObject: os,
     })
-    const workerCount = JestWorkerPlanner.create({
+    const isJest = this.isJest()
+    const { workerCount, idleLimitMebibytes } = JestWorkerPlanner.create({
       cpuCount,
       availableBytes,
       workerMemoryMegabytes: this.workerMemoryMegabytes,
+      capsHeap: isJest,
     })
       .plan()
-    const idleLimitMegabytes = Math.floor(this.workerMemoryMegabytes / IDLE_LIMIT_DIVISOR)
-    const isJest = this.isJest()
     const jestLimitsText = isJest
-      ? `recycled above: ${idleLimitMegabytes}MB; heap cap: ${this.workerMemoryMegabytes}MB; `
+      ? `recycled above: ${idleLimitMebibytes}MiB; heap cap: ${this.readHeapCapMebibytes()}MiB; `
       : ''
     const configuration = `# workers: ${workerCount}; per-worker memory: ${this.workerMemoryMegabytes}MB; ${jestLimitsText}available: ${Math.round(availableBytes / MEBIBYTE)}MB; cpus: ${cpuCount}`
     const args = isJest
       ? this.withJestFlags([
         `--maxWorkers=${workerCount}`,
-        `--workerIdleMemoryLimit=${idleLimitMegabytes}MB`,
+        `--workerIdleMemoryLimit=${idleLimitMebibytes}MiB`,
       ])
       : this.command
     const heapLimitHash = isJest
@@ -503,13 +588,28 @@ export default class HeavyCommandRunner {
   }
 
   /**
+   * Read the heap cap of one jest worker, which leaves the figure free above the idle limit.
+   *
+   * @returns {number} Heap cap in MiB.
+   */
+  readHeapCapMebibytes () {
+    return JestWorkerPlanner.create({
+      cpuCount: 1,
+      availableBytes: 0,
+      workerMemoryMegabytes: this.workerMemoryMegabytes,
+      capsHeap: true,
+    })
+      .plan()
+      .heapCapMebibytes
+  }
+
+  /**
    * Add the per-worker heap cap to the NODE_OPTIONS already set.
-   * A worker recycles only after a file, so it recycles at half the cap and the next file still fits.
    *
    * @returns {string} NODE_OPTIONS for the launch.
    */
   appendHeapOption () {
-    const heapOption = `--max-old-space-size=${this.workerMemoryMegabytes}`
+    const heapOption = `--max-old-space-size=${this.readHeapCapMebibytes()}`
 
     if (!process.env.NODE_OPTIONS) {
       return heapOption
