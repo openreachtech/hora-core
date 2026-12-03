@@ -163,6 +163,36 @@ describe('StackResolveCommand', () => {
       })
     })
 
+    describe('with a package upgraded after its installer last ran', () => {
+      test('should name the install command and keep the previous file', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.installPackage({
+          directoryName: 'hora-skills-sample-extra',
+          version: '1.1.0',
+          recordVersion: '1.0.0',
+          skillNames: ['sample-extra'],
+        })
+        fixture.writeText({
+          relativePath: resolvedRelativePath,
+          text: 'previous\n',
+        })
+
+        const resolve = () => runResolve({ fixture })
+
+        expect(resolve)
+          .toThrow('@openreachtech/hora-skills-sample-extra is 1.1.0, and its installer last ran for 1.0.0. Run `hora-skills-sample-extra install` again.')
+
+        const text = fixture.readText({ relativePath: resolvedRelativePath })
+
+        fixture.remove()
+
+        expect(text)
+          .toBe('previous\n')
+      })
+    })
+
     describe('with origins that cannot make one stack', () => {
       const cases = [
         {

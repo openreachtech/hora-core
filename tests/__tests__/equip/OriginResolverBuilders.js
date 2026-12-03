@@ -339,6 +339,16 @@ describe('OriginResolver', () => {
         },
         {
           input: {
+            template,
+            repository: 'none-such/web-boilerplate',
+          },
+          expected: {
+            repository: 'none-such/web-boilerplate',
+            tags: '>=1.0.0 <2.0.0',
+          },
+        },
+        {
+          input: {
             template: null,
             repository: 'other/web-boilerplate',
           },
