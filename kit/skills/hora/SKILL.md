@@ -47,7 +47,7 @@ Read `references/structure.md` before anything else — the repository layout, w
 
 ## Whether hora can start at all
 
-**The procedures `/hora` orders are not in this repository**, and `/hora` never puts them in place itself. They arrive as skills of their own, alongside these, and this is the one thing to confirm before deciding anything else.
+**`/hora` never puts in place what it orders.** The stack and the skills arrive by install, and this is the one thing to confirm before deciding anything else.
 
 ```
 After resolve, does .hora/stack/resolved.json list at least one origin?
@@ -61,13 +61,13 @@ Is /hora-setup under .claude/skills/ too?
                                       rerunning
 ```
 
-**`/hora-setup` is asked for here because it is not in this package either.** What it does is one stack from beginning to end — which repositories exist, what fills them, what to read once they arrived — so it is written by the boilerplate that knows that stack, and equipped from there. `/hora` orders it like the rest, and a project whose boilerplate has not put it in place cannot get past step 2.
+**`/hora-setup` ships in this package**, and `hora-core install` equips it with the rest. A project that has not installed since it arrived holds no copy, and step 2 cannot pass without one.
 
-**Nothing here checks the hora skills themselves.** `/hora` is one of them, so a session that reached this line has already proved they are equipped. Only the other package's state cannot be known from the inside, and that is all this section asks.
+**Nothing here checks the other hora skills.** `/hora` is one of them, so a session that reached this line has proved they are equipped. Only the stack and `/hora-setup` can be missing unseen, and that is all this section asks.
 
 **A partial set is not a failure.** Which skills a repository equips is its own decision, and a checkpoint that finds nothing covering its work says so and carries on (`references/structure.md`, "How the match is made"). Only the empty case stops, because there nothing is covered at all. **A project with only `docs/stack/` passes**, because resolve folds its rows in.
 
-**How they are equipped is not this file's business.** Say what is missing, not what command to run — the route differs by repository, and naming one of them here would be wrong wherever the other is used.
+**How they are equipped is not this file's business.** Say what is missing, not what command to run, because the route differs by repository.
 
 ---
 
@@ -93,8 +93,13 @@ With that settled, do this every time — a fresh start and a restart alike.
                                               to read and /hora-plan nothing to
                                               verify
 
-2. Are all declared repositories present, per the current spec's layout?
-                                              if any is missing  → /hora-setup
+2. Are all declared repositories present, per the current spec's layout, each
+   with a .hora/tree/<repository>.md record?
+                                              if a repository or its record is
+                                              missing or stale → /hora-setup
+                                              (stale: ../hora-setup/SKILL.md,
+                                              "Record what was read, and what
+                                              it was read at")
 
 3. Always run /hora-plan. It fixes the version, and reconciles the feature
    list against specs/ on every re-entry
@@ -273,7 +278,7 @@ Remaining: #payroll #bonus #year-end
 | `../hora-spec/references/stages.md` | stage 0, then the seven stages, and each one's exit condition |
 | `../hora-spec/references/investigation.md` | what stage 0 reads, and the line between a fact and an intent |
 | `../hora-spec/references/principles.md` | the thinking a spec is written with |
-| `/hora-setup`, as the project's boilerplate ships it | code setup |
+| `../hora-setup/SKILL.md` | code setup |
 | `../hora-plan/SKILL.md` | the planner |
 | `../hora-build/SKILL.md` | one feature through the checkpoints |
 | `../hora-build/references/checkpoints.md` | the eighteen checkpoints themselves |
