@@ -1,6 +1,8 @@
 import {
   basename,
+  isAbsolute,
   join,
+  posix,
 } from 'node:path'
 
 import JestLaunch from './JestLaunch.mjs'
@@ -15,6 +17,9 @@ const SHELL_PROGRAMS = [
   'zsh',
 ]
 const MAX_DEPTH = 3
+const BUILT_IN_SCRIPTS = {
+  env: 'env',
+}
 const NO_JEST = {
   runsJest: false,
   blocker: null,
@@ -32,7 +37,8 @@ export default class PackageTestScript {
    *   scripts: Record<string, string>
    *   workspaces?: Array<string> | { packages?: Array<string> }
    *   readFile: (filePath: string) => string | null
-   *   listDirectory?: (directoryPath: string) => Array<string> | null
+   *   listDirectory?: (directoryPath: string, options: { includesLinks: boolean }) => Array<string> | null
+   *   rootPath?: string
    *   directory?: string
    *   root?: PackageTestScript | null
    * }} params - Parameters.
@@ -42,6 +48,7 @@ export default class PackageTestScript {
     workspaces = [],
     readFile,
     listDirectory = () => null,
+    rootPath = '/',
     directory = '.',
     root = null,
   }) {
@@ -49,6 +56,7 @@ export default class PackageTestScript {
     this.workspaces = workspaces
     this.readFile = readFile
     this.listDirectory = listDirectory
+    this.rootPath = rootPath
     this.directory = directory
     this.root = root ?? this
   }
@@ -60,7 +68,8 @@ export default class PackageTestScript {
    *   scripts: Record<string, string>
    *   workspaces?: Array<string> | { packages?: Array<string> }
    *   readFile: (filePath: string) => string | null
-   *   listDirectory?: (directoryPath: string) => Array<string> | null
+   *   listDirectory?: (directoryPath: string, options: { includesLinks: boolean }) => Array<string> | null
+   *   rootPath?: string
    *   directory?: string
    *   root?: PackageTestScript | null
    * }} params - Parameters.
@@ -71,6 +80,7 @@ export default class PackageTestScript {
     workspaces,
     readFile,
     listDirectory,
+    rootPath,
     directory,
     root,
   }) {
@@ -79,6 +89,7 @@ export default class PackageTestScript {
       workspaces,
       readFile,
       listDirectory,
+      rootPath,
       directory,
       root,
     })
@@ -106,6 +117,7 @@ export default class PackageTestScript {
       text: this.scripts[it],
       owner: this,
       depth: 0,
+      ignoresScripts,
     }))
 
     if (reachedHook) {
@@ -119,6 +131,7 @@ export default class PackageTestScript {
     const result = this.inspectText({
       text,
       depth: 0,
+      ignoresScripts,
     })
     const isOpenEnded = result.runsJest
       && result.blocker === null
@@ -141,12 +154,14 @@ export default class PackageTestScript {
    * @param {{
    *   text: string
    *   depth: number
+   *   ignoresScripts?: boolean
    * }} params - Parameters.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectText ({
     text,
     depth,
+    ignoresScripts = false,
   }) {
     const commands = ShellScript.create({ text })
       .listCommands()
@@ -155,6 +170,7 @@ export default class PackageTestScript {
       isLast: index === commands.length - 1,
       earlierNodeOptions: ShellScript.collectNodeOptionsAssignments(commands.slice(0, index)),
       depth,
+      ignoresScripts,
     }))
 
     return findings.find(it => it.blocker !== null)
@@ -170,6 +186,7 @@ export default class PackageTestScript {
    *   isLast: boolean
    *   earlierNodeOptions: Array<string>
    *   depth: number
+   *   ignoresScripts: boolean
    * }} params - Parameters.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
@@ -178,6 +195,7 @@ export default class PackageTestScript {
     isLast,
     earlierNodeOptions,
     depth,
+    ignoresScripts,
   }) {
     const { assignments, words } = ShellScript.separateProgram(command.words)
     const launch = words.length === 0
@@ -202,6 +220,7 @@ export default class PackageTestScript {
       ? this.inspectIndirection({
         words,
         depth,
+        ignoresScripts,
       })
       : NO_JEST
     const mentionsJest = command.words.some(it => JEST_MENTION_PATTERN.test(it))
@@ -219,14 +238,19 @@ export default class PackageTestScript {
    * @param {{
    *   words: Array<string>
    *   depth: number
+   *   ignoresScripts: boolean
    * }} params - Parameters.
    * @returns {{ runsJest: boolean, blocker: string | null }} Result.
    */
   inspectIndirection ({
     words,
     depth,
+    ignoresScripts,
   }) {
-    const reached = this.listIndirectTargets(words)
+    const reached = this.listIndirectTargets({
+      words,
+      ignoresScripts,
+    })
       .find(target => target.blocker || this.constructor.reachesJest({
         ...target,
         depth,
@@ -250,6 +274,7 @@ export default class PackageTestScript {
    *   text: string | undefined | null
    *   owner: PackageTestScript
    *   depth: number
+   *   ignoresScripts: boolean
    * }} params - Parameters.
    * @returns {boolean} true when it does.
    */
@@ -257,6 +282,7 @@ export default class PackageTestScript {
     text,
     owner,
     depth,
+    ignoresScripts,
   }) {
     if (typeof text !== 'string') {
       return false
@@ -265,6 +291,7 @@ export default class PackageTestScript {
     return owner.inspectText({
       text,
       depth: depth + 1,
+      ignoresScripts,
     })
       .runsJest
   }
@@ -272,15 +299,22 @@ export default class PackageTestScript {
   /**
    * List what a command runs indirectly: a shell file, or the npm scripts of this package or of its workspaces.
    *
-   * @param {Array<string>} words - Command words, program first.
+   * @param {{
+   *   words: Array<string>
+   *   ignoresScripts: boolean
+   * }} params - Parameters, with whether an outer npm passed down `--ignore-scripts`.
    * @returns {Array<{
    *   through?: string
    *   text?: string | null
    *   owner?: PackageTestScript
+   *   ignoresScripts?: boolean
    *   blocker?: string
    * }>} Targets, where one holding a blocker stands for what cannot be read.
    */
-  listIndirectTargets (words) {
+  listIndirectTargets ({
+    words,
+    ignoresScripts,
+  }) {
     const shellFile = this.constructor.findShellFile(words)
 
     if (shellFile) {
@@ -289,12 +323,13 @@ export default class PackageTestScript {
           through: shellFile,
           text: this.readFile(join(this.directory, shellFile.replace(/^\.\//u, ''))),
           owner: this,
+          ignoresScripts,
         },
       ]
     }
 
     const npmRun = NpmRunArguments.create({ words })
-      .parse()
+      .parse({ inheritedIgnoreScripts: ignoresScripts })
 
     if (npmRun === null) {
       return []
@@ -302,18 +337,26 @@ export default class PackageTestScript {
 
     const { scriptName } = npmRun
     const { packages, unreadablePattern } = this.selectPackages(npmRun)
-    const targets = packages.flatMap(({ owner, directory }) => this.constructor.listRunScriptNames({
-      scripts: owner.scripts,
-      scriptName,
-      ignoresScripts: npmRun.ignoresScripts,
+    const targets = packages.flatMap(({ owner, directory }) => {
+      const scripts = {
+        ...BUILT_IN_SCRIPTS,
+        ...owner.scripts,
+      }
+
+      return this.constructor.listRunScriptNames({
+        scripts,
+        scriptName,
+        ignoresScripts: npmRun.ignoresScripts,
+      })
+        .map(name => ({
+          through: directory === null
+            ? `npm run ${name}`
+            : `npm run ${name} in the workspace ${directory}`,
+          text: scripts[name],
+          owner,
+          ignoresScripts: npmRun.ignoresScripts,
+        }))
     })
-      .map(name => ({
-        through: directory === null
-          ? `npm run ${name}`
-          : `npm run ${name} in the workspace ${directory}`,
-        text: owner.scripts[name],
-        owner,
-      })))
 
     return unreadablePattern === null
       ? targets
@@ -334,6 +377,29 @@ export default class PackageTestScript {
       return NO_JEST
     }
 
+    const result = this.inspectSelection(npmRun)
+
+    return result.runsJest && result.blocker === null && npmRun.nodeOptions !== null
+      ? {
+        runsJest: true,
+        blocker: 'the command passes --node-options, which replaces NODE_OPTIONS and drops the heap cap run-heavy.mjs adds',
+      }
+      : result
+  }
+
+  /**
+   * Inspect the test script of each package an `npm test` selects.
+   *
+   * @param {{
+   *   workspaceNames: Array<string>
+   *   allWorkspaces: boolean
+   *   includesRoot: boolean
+   *   ignoresScripts: boolean
+   *   prefix: string | null
+   * }} npmRun - The run.
+   * @returns {{ runsJest: boolean, blocker: string | null }} Result.
+   */
+  inspectSelection (npmRun) {
     const { packages, unreadablePattern } = this.selectPackages(npmRun)
 
     if (unreadablePattern !== null) {
@@ -403,6 +469,7 @@ export default class PackageTestScript {
    *   workspaceNames: Array<string>
    *   allWorkspaces: boolean
    *   includesRoot: boolean
+   *   prefix: string | null
    * }} npmRun - The run.
    * @returns {{
    *   packages: Array<{ owner: PackageTestScript, directory: string | null }>
@@ -410,6 +477,14 @@ export default class PackageTestScript {
    * }} Packages, with directory null for one run in place.
    */
   selectPackages (npmRun) {
+    if (npmRun.prefix !== null) {
+      return this.createPackageAt(npmRun.prefix)
+        .selectPackages({
+          ...npmRun,
+          prefix: null,
+        })
+    }
+
     const selectsWorkspaces = npmRun.workspaceNames.length > 0 || npmRun.allWorkspaces
     const placedPackages = [
       ...(npmRun.includesRoot
@@ -421,6 +496,7 @@ export default class PackageTestScript {
     ]
     const reader = PackageWorkspaces.create({
       workspaces: this.root.workspaces,
+      rootPath: this.root.rootPath,
       readFile: this.readFile,
       listDirectory: this.listDirectory,
     })
@@ -443,6 +519,7 @@ export default class PackageTestScript {
             workspaces: this.root.workspaces,
             readFile: this.readFile,
             listDirectory: this.listDirectory,
+            rootPath: this.root.rootPath,
             directory,
             root: this.root,
           }),
@@ -452,6 +529,42 @@ export default class PackageTestScript {
       unreadablePattern: selectsWorkspaces
         ? reader.findUnreadablePattern()
         : null,
+    }
+  }
+
+  /**
+   * Read the package `--prefix` names as a root of its own, as npm does.
+   *
+   * @param {string} prefix - Prefix as the command gives it.
+   * @returns {PackageTestScript} Package.
+   */
+  createPackageAt (prefix) {
+    const directory = isAbsolute(prefix)
+      ? prefix
+      : join(this.directory, prefix)
+    const readFile = filePath => this.readFile(join(directory, filePath))
+    const manifest = this.constructor.parseManifest(readFile('package.json'))
+
+    return this.constructor.create({
+      scripts: manifest.scripts ?? {},
+      workspaces: manifest.workspaces ?? [],
+      readFile,
+      listDirectory: (directoryPath, options) => this.listDirectory(join(directory, directoryPath), options),
+      rootPath: posix.resolve(this.root.rootPath, directory),
+    })
+  }
+
+  /**
+   * Parse a `package.json` that may be missing or malformed.
+   *
+   * @param {string | null} text - File content.
+   * @returns {{ scripts?: Record<string, string>, workspaces?: Array<string> | { packages?: Array<string> } }} Manifest, empty when unreadable.
+   */
+  static parseManifest (text) {
+    try {
+      return JSON.parse(text ?? '{}') ?? {}
+    } catch {
+      return {}
     }
   }
 

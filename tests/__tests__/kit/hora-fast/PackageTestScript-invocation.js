@@ -190,5 +190,63 @@ describe('PackageTestScript', () => {
           .toContain('packages/@(a|b)')
       })
     })
+
+    describe('when the command carries npm settings', () => {
+      const cases = [
+        {
+          title: '-C on a package whose test script sets its own worker count',
+          command: 'npm -C packages/core test',
+          scripts: { test: 'true' },
+          files: { 'packages/core/package.json': JSON.stringify({ scripts: { test: 'jest --maxWorkers=1' } }) },
+          expected: { runsJest: true, blocker: expect.stringContaining('--maxWorkers') },
+        },
+        {
+          title: '-C on a package whose test script runs jest plainly',
+          command: 'npm -C packages/core test',
+          scripts: { test: 'jest -i' },
+          files: { 'packages/core/package.json': JSON.stringify({ scripts: { test: 'jest' } }) },
+          expected: { runsJest: true, blocker: null },
+        },
+        {
+          title: 'a nested npm run with --prefix',
+          command: 'npm test',
+          scripts: { test: 'npm --prefix packages/core run unit' },
+          files: { 'packages/core/package.json': JSON.stringify({ scripts: { unit: 'jest' } }) },
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run unit') },
+        },
+        {
+          title: '--node-options, which replaces NODE_OPTIONS',
+          command: 'npm --node-options=--enable-source-maps test',
+          scripts: { test: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('--node-options') },
+        },
+        {
+          title: '--ignore-scripts, which a nested npm inherits',
+          command: 'npm test --ignore-scripts',
+          scripts: { test: 'npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: false, blocker: null },
+        },
+        {
+          title: 'the pre script of the env script npm provides',
+          command: 'npm test',
+          scripts: { test: 'npm run env', preenv: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preenv') },
+        },
+      ]
+
+      test.each(cases)('should read it as npm runs it: $title', ({ command, scripts, files, expected }) => {
+        const received = createRoot({
+          scripts,
+          files,
+        })
+          .inspectInvocation(command.split(' '))
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
   })
 })
