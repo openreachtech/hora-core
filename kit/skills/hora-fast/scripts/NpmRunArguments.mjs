@@ -217,15 +217,22 @@ export default class NpmRunArguments {
   /**
    * Read the script an `npm run` or `npm test` runs, and the workspaces it selects.
    *
+   * @param {{
+   *   inheritedIgnoreScripts?: boolean
+   * }} [params] - Parameters, with whether an outer npm passed down `--ignore-scripts`.
    * @returns {{
    *   scriptName: string
    *   workspaceNames: Array<string>
    *   allWorkspaces: boolean
    *   includesRoot: boolean
    *   ignoresScripts: boolean
+   *   prefix: string | null
+   *   nodeOptions: string | null
    * } | null} The run, or null when the command runs no script.
    */
-  parse () {
+  parse ({
+    inheritedIgnoreScripts = false,
+  } = {}) {
     if (basename(this.words[0]) !== 'npm') {
       return null
     }
@@ -260,6 +267,15 @@ export default class NpmRunArguments {
       ignoresScripts: this.constructor.readLastFlag({
         options,
         key: 'ignore-scripts',
+        fallback: inheritedIgnoreScripts,
+      }),
+      prefix: this.constructor.readLastValue({
+        options,
+        key: 'prefix',
+      }),
+      nodeOptions: this.constructor.readLastValue({
+        options,
+        key: 'node-options',
       }),
     }
   }
@@ -380,16 +396,38 @@ export default class NpmRunArguments {
    * @param {{
    *   options: Array<{ key: string, value: string }>
    *   key: string
+   *   fallback?: boolean
    * }} params - Parameters.
-   * @returns {boolean} The value, false when the option is absent.
+   * @returns {boolean} The value, the fallback when the option is absent.
    */
   static readLastFlag ({
     options,
     key,
+    fallback = false,
   }) {
     const last = options.findLast(it => it.key === key)
 
-    return Boolean(last) && !FALSE_WORDS.includes(last.value)
+    return last
+      ? !FALSE_WORDS.includes(last.value)
+      : fallback
+  }
+
+  /**
+   * Read the last non-empty value of an option.
+   *
+   * @param {{
+   *   options: Array<{ key: string, value: string }>
+   *   key: string
+   * }} params - Parameters.
+   * @returns {string | null} The value, or null when the option is absent.
+   */
+  static readLastValue ({
+    options,
+    key,
+  }) {
+    return options.findLast(it => it.key === key && it.value !== '')
+      ?.value
+      ?? null
   }
 
   /**
