@@ -395,6 +395,17 @@ describe('PackageTestScript', () => {
           .toEqual({ runsJest: true, blocker: expect.stringContaining('npm run unit in the workspace packages/core') })
       })
 
+      test('should leave --node-options whose heap cap comes before the inherited NODE_OPTIONS', () => {
+        const received = createRoot({
+          scripts: { test: 'jest' },
+          files: {},
+        })
+          .inspectInvocation(['npm', ['--node-options=--max-old-space-size=4096 $', '{NODE_OPTIONS}'].join(''), 'test'])
+
+        expect(received)
+          .toEqual({ runsJest: true, blocker: null })
+      })
+
       test('should leave --node-options that keeps NODE_OPTIONS', () => {
         const received = createRoot({
           scripts: { test: 'jest' },

@@ -106,8 +106,8 @@ export default class JestLaunch {
   }) {
     const ownFlag = this.jestArgs.map(it => it.split('=')[0])
       .find(it => OWN_LIMIT_FLAGS.includes(it))
-    const setsOwnHeap = [...this.nodeFlags, ...nodeOptionsAssignments]
-      .some(it => HEAP_FLAG_PATTERN.test(it))
+    const setsOwnHeap = this.nodeFlags.some(it => HEAP_FLAG_PATTERN.test(it))
+      || nodeOptionsAssignments.some(it => this.constructor.setsHeapAfterInherited(it))
     const replacesNodeOptions = nodeOptionsAssignments
       .some(it => !INHERITED_NODE_OPTIONS_PATTERN.test(it))
 
@@ -139,7 +139,7 @@ export default class JestLaunch {
   }
 
   /**
-   * Check whether an npm `node-options` value replaces NODE_OPTIONS, or sets a heap cap over the one it keeps.
+   * Check whether an npm `node-options` value replaces NODE_OPTIONS, or sets a heap cap after the one it keeps.
    *
    * @param {string | null} value - Value, null when unset.
    * @returns {boolean} true when it does.
@@ -147,6 +147,21 @@ export default class JestLaunch {
   static replacesNodeOptions (value) {
     return value !== null
       && value !== ''
-      && (!INHERITED_NODE_OPTIONS_PATTERN.test(value) || HEAP_FLAG_PATTERN.test(value))
+      && (!INHERITED_NODE_OPTIONS_PATTERN.test(value) || this.setsHeapAfterInherited(value))
+  }
+
+  /**
+   * Check whether a NODE_OPTIONS value sets a heap cap after the inherited NODE_OPTIONS, which holds the cap added.
+   *
+   * @param {string} value - Value.
+   * @returns {boolean} true when the last heap cap comes after the last inherited NODE_OPTIONS.
+   */
+  static setsHeapAfterInherited (value) {
+    const lastIndexOf = pattern => [...value.matchAll(new RegExp(pattern.source, 'gu'))]
+      .at(-1)
+      ?.index
+      ?? -1
+
+    return lastIndexOf(HEAP_FLAG_PATTERN) > lastIndexOf(INHERITED_NODE_OPTIONS_PATTERN)
   }
 }

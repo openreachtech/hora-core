@@ -7,6 +7,7 @@ import {
 import {
   dirname,
   join,
+  posix,
   relative,
 } from 'node:path'
 
@@ -76,6 +77,32 @@ export default class PackageLocator {
       readFile: filePath => this.readTextFile(filePath),
       exists: filePath => existsSync(filePath),
       listDirectory: (directoryPath, options) => this.listSubdirectories(directoryPath, options),
+    })
+  }
+
+  /**
+   * Factory method over a reader of paths relative to the working directory, such as a package `--prefix` names.
+   *
+   * @param {{
+   *   cwd: string
+   *   readFile: (filePath: string) => string | null
+   *   listDirectory: (directoryPath: string, options: { includesLinks: boolean }) => Array<string> | null
+   * }} params - Parameters.
+   * @returns {PackageLocator} Instance of this class.
+   */
+  static createOverReader ({
+    cwd,
+    readFile,
+    listDirectory,
+  }) {
+    const toRelative = absolutePath => posix.relative(cwd, absolutePath)
+
+    return this.create({
+      cwd,
+      readFile: filePath => readFile(toRelative(filePath)),
+      exists: filePath => readFile(toRelative(filePath)) !== null
+        || listDirectory(toRelative(filePath), { includesLinks: false }) !== null,
+      listDirectory: (directoryPath, options) => listDirectory(toRelative(directoryPath), options),
     })
   }
 

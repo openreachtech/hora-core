@@ -63,6 +63,11 @@ describe('PackageTestScript', () => {
           files: {},
         },
         {
+          title: 'a heap cap of its own before the inherited NODE_OPTIONS',
+          scripts: { test: 'NODE_OPTIONS="--max-old-space-size=4096 $NODE_OPTIONS" jest' },
+          files: {},
+        },
+        {
           title: 'a quoted pattern holding a pipe',
           scripts: { test: "jest -t 'create|update'" },
           files: {},

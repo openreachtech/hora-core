@@ -640,16 +640,13 @@ export default class PackageTestScript {
    * @returns {PackageTestScript} The package, as a workspace of that root when one holds it.
    */
   relocate () {
-    const toRelative = absolutePath => posix.relative(this.rootPath, absolutePath)
-    const located = PackageLocator.create({
+    const located = PackageLocator.createOverReader({
       cwd: this.rootPath,
-      readFile: filePath => this.readFile(toRelative(filePath)),
-      exists: filePath => this.readFile(toRelative(filePath)) !== null
-        || this.listDirectory(toRelative(filePath), { includesLinks: false }) !== null,
-      listDirectory: (directoryPath, options) => this.listDirectory(toRelative(directoryPath), options),
+      readFile: this.readFile,
+      listDirectory: this.listDirectory,
     })
       .locate()
-    const fromRoot = filePath => toRelative(posix.join(located.rootPath, filePath))
+    const fromRoot = filePath => posix.relative(this.rootPath, posix.join(located.rootPath, filePath))
     const manifest = PackageManifest.parse(this.readFile(fromRoot('package.json')))
 
     const root = this.constructor.create({
