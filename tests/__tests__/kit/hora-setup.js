@@ -117,8 +117,16 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /Where the file has no format line or an older one[^\n]*copy every existing section unchanged, marked or not/u,
       },
       {
-        name: 'adds only the format line and the missing sections on a format upgrade',
-        pattern: /Add only the format line and the sections[^\n]*lacks[^\n]*say so/u,
+        name: 'adds the format, template and digest lines and the missing sections on a format upgrade',
+        pattern: /Add only the format line, the `template:` and `stack digest:` lines[^\n]*the sections the file lacks/u,
+      },
+      {
+        name: 'marks every section carried over by a format upgrade as kept by hand',
+        pattern: /Put `<!-- kept by hand -->` under every section carried over/u,
+      },
+      {
+        name: 'fails the digest when find cannot read a directory of the first loop pass',
+        pattern: /find "\$d" -type f -print0 \|\| exit 1/u,
       },
       {
         name: 'asks a person for the commands of an adopted row, per asking.md',
