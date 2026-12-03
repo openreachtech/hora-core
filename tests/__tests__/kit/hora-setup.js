@@ -73,6 +73,18 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /\n## Directory layout\n[\s\S]*\n## Environment\n/u,
       },
       {
+        name: 'takes the digest with a NUL-safe pipeline',
+        pattern: /-print0[\s\S]*sort -z[\s\S]*xargs -0 shasum/u,
+      },
+      {
+        name: 'fails the digest pipeline on any unreadable file',
+        pattern: /set -o pipefail/u,
+      },
+      {
+        name: 'stops and writes no digest where a file cannot be read',
+        pattern: /unreadable[^\n]*stop[^\n]*no digest/iu,
+      },
+      {
         name: 'is rewritten when the format line is absent or another',
         pattern: /no format line, or another/u,
       },

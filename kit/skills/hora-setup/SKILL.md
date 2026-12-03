@@ -201,11 +201,16 @@ Write it to `.hora/tree/<repository>.md`. **The first line is the format line**,
 
 **`## Environment` copies the origin page's "What the environment needs", row for row, as written.** Where the page has no such section, it reads `none`. **Nothing in it is run here**: a run that relies on the environment (`/hora-accept`, or whatever checks a run before it starts) runs each check first, and the command that provides it once where the check fails.
 
-**The stack digest** is the SHA-256 of the paths and contents of every file under `docs/stack/` and `.hora/stack/`, taken in sorted path order. Where neither directory exists, the digest line reads `none`. One way to take it:
+**The stack digest** is the SHA-256 of the paths and contents of every file under `docs/stack/` and `.hora/stack/`, taken in sorted path order. Where neither directory exists, the digest line reads `none`. One way to take it, safe for names with spaces:
 
 ```
-find docs/stack .hora/stack -type f 2>/dev/null | LC_ALL=C sort | xargs shasum -a 256 | shasum -a 256
+set -o pipefail
+for d in docs/stack .hora/stack; do
+  if [ -d "$d" ]; then find "$d" -type f -print0; fi
+done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 ```
+
+**A nonzero exit means a file was unreadable. Stop and report the file, and write no digest**, because a digest over the files that could be read would hide a change in the one that could not.
 
 **Re-read and rewrite the file when any of these holds**, and otherwise trust what is recorded:
 
