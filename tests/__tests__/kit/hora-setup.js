@@ -1,0 +1,152 @@
+import {
+  readFileSync,
+} from 'node:fs'
+import {
+  fileURLToPath,
+} from 'node:url'
+
+const readKitFile = relativePath => readFileSync(
+  fileURLToPath(new URL(`../../../kit/skills/hora-setup/${relativePath}`, import.meta.url)),
+  'utf8'
+)
+
+describe('kit/skills/hora-setup/SKILL.md', () => {
+  const text = readKitFile('SKILL.md')
+
+  describe('frontmatter', () => {
+    test('should name the skill hora-setup', () => {
+      expect(text)
+        .toMatch(/^---\nname: hora-setup\ndescription: [^\n]+\n---\n/u)
+    })
+  })
+
+  describe('template of a row', () => {
+    const cases = [
+      {
+        name: 'comes from the resolved stack',
+        pattern: /`\.hora\/stack\/resolved\.json`[\s\S]*`origins\[\]\.template`/u,
+      },
+      {
+        name: 'is the newest tag of the repository inside the tags range',
+        pattern: /newest tag of `repository` inside the `tags` range/u,
+      },
+      {
+        name: 'records the tag taken',
+        pattern: /<!-- template: <repository> <tag taken>/u,
+      },
+      {
+        name: 'is null for a row that adopts an existing repository',
+        pattern: /`template: null`[\s\S]*adopts an existing repository/u,
+      },
+      {
+        name: 'stops and asks when an adopted row has no Directory',
+        pattern: /`template: null` means[^\n]*`Directory`[^\n]*stop and ask/u,
+      },
+    ]
+
+    test.each(cases)('$name', ({ pattern }) => {
+      expect(text)
+        .toMatch(pattern)
+    })
+  })
+
+  describe('record in .hora/tree/<repository>.md', () => {
+    const cases = [
+      {
+        name: 'starts with the format line',
+        pattern: /```markdown\n<!-- tree-format: 2 -->\n# /u,
+      },
+      {
+        name: 'holds the fixed section How to check',
+        pattern: /\n## How to check\n/u,
+      },
+      {
+        name: 'holds the fixed section Dependency files',
+        pattern: /\n## Dependency files\n/u,
+      },
+      {
+        name: 'holds the fixed section Internal packages',
+        pattern: /\n## Internal packages\n/u,
+      },
+      {
+        name: 'keeps the directory and environment sections',
+        pattern: /\n## Directory layout\n[\s\S]*\n## Environment\n/u,
+      },
+      {
+        name: 'is rewritten when the format line is absent or another',
+        pattern: /no format line, or another/u,
+      },
+      {
+        name: 'is rewritten when docs/stack/ or .hora/stack/ change, by content',
+        pattern: /`docs\/stack\/` or `\.hora\/stack\/`[^\n]*by content, never by time/u,
+      },
+      {
+        name: 'keeps a section a person edited',
+        pattern: /<!-- kept by hand -->/u,
+      },
+      {
+        name: 'leaves the commands of an adopted row to a person',
+        pattern: /adopted row[^\n]*a person writes the commands/u,
+      },
+    ]
+
+    test.each(cases)('$name', ({ pattern }) => {
+      expect(text)
+        .toMatch(pattern)
+    })
+  })
+
+  describe('source priority', () => {
+    test('should rank the repository, docs/stack/, .hora/stack/, and call .hora/tree/ a copy', () => {
+      expect(text)
+        .toMatch(/1\. The real repository[\s\S]*2\. `docs\/stack\/`[\s\S]*3\. `\.hora\/stack\/`[\s\S]*`\.hora\/tree\/` is a copy, never a source/u)
+    })
+  })
+
+  describe('text', () => {
+    test('should hold no em dash', () => {
+      expect(text)
+        .not.toContain('—')
+    })
+
+    test('should stay under the size of a file the commit hook accepts', () => {
+      expect(Buffer.byteLength(text))
+        .toBeLessThan(20000)
+    })
+  })
+})
+
+describe('kit/skills/hora-setup/references/handbook.md', () => {
+  const text = readKitFile('references/handbook.md')
+
+  describe('entry point', () => {
+    test('should treat docs/stack/README.md as an optional override', () => {
+      expect(text)
+        .toMatch(/`docs\/stack\/README\.md`[^\n]*optional/u)
+    })
+
+    test('should not stop a run for a missing docs/stack/README.md', () => {
+      expect(text)
+        .not.toMatch(/entry point[^\n]*is missing[^\n]*stop and ask/iu)
+    })
+  })
+
+  describe('where the pages come from', () => {
+    test('should read each page from origins[].pages of the resolved stack', () => {
+      expect(text)
+        .toMatch(/`\.hora\/stack\/resolved\.json`[\s\S]*`origins\[\]\.pages`/u)
+    })
+  })
+
+  describe('text', () => {
+    test('should hold no em dash', () => {
+      expect(text)
+        .not.toContain('—')
+    })
+
+    test('should stay under the size of a file the commit hook accepts', () => {
+      expect(Buffer.byteLength(text))
+        .toBeLessThan(20000)
+    })
+  })
+})
