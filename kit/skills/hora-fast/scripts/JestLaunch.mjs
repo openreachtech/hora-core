@@ -2,7 +2,7 @@ import {
   basename,
 } from 'node:path'
 
-const INHERITED_NODE_OPTIONS_PATTERN = /(?<!\\)\$\{?NODE_OPTIONS\b/u
+const INHERITED_NODE_OPTIONS_PATTERN = /(?<!\\)\$(?:NODE_OPTIONS\b|\{NODE_OPTIONS(?:\}|:?-))/u
 const NPM_INHERITED_NODE_OPTIONS_PATTERN = /(?<!\\)\$\{NODE_OPTIONS\??\}/u
 const HEAP_FLAG_PATTERN = /--max[-_]old[-_]space[-_]size/u
 const JEST_BINARY_PATTERN = /^(?:jest|(?:.*\/)?node_modules\/(?:\.bin\/jest|jest\/bin\/jest\.js))$/u

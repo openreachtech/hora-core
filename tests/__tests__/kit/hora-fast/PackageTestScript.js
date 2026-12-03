@@ -309,6 +309,18 @@ describe('PackageTestScript', () => {
           expected: 'NODE_OPTIONS',
         },
         {
+          title: 'NODE_OPTIONS replaced by a parameter expansion that only tests the inherited value',
+          scripts: { test: ['NODE_OPTIONS="$', '{NODE_OPTIONS:+--enable-source-maps}" jest'].join('') },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
+          title: 'NODE_OPTIONS unexported before jest',
+          scripts: { test: 'export -n NODE_OPTIONS; jest' },
+          files: {},
+          expected: 'NODE_OPTIONS',
+        },
+        {
           title: 'a heap size node sets with underscores',
           scripts: { test: 'node --max_old_space_size=512 node_modules/jest/bin/jest.js' },
           files: {},

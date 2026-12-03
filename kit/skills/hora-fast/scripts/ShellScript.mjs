@@ -176,9 +176,24 @@ export default class ShellScript {
     }
 
     if (words[0] === 'export' && words[1] === '-n') {
+      const names = words.slice(2)
+        .map(it => nameOf(it))
+      const isNamed = word => names.includes(nameOf(word))
+
       return {
         ...collected,
-        exportedNames: collected.exportedNames.filter(it => !words.includes(it)),
+        assignments: [
+          ...collected.assignments.filter(it => !isNamed(it)),
+          ...names.filter(it => collected.exportedNames.includes(it))
+            .map(it => `${it}=`),
+        ],
+        pending: [
+          ...collected.pending,
+          ...collected.assignments.filter(it => isNamed(it)),
+          ...words.slice(2)
+            .filter(it => ASSIGNMENT_PATTERN.test(it)),
+        ],
+        exportedNames: collected.exportedNames.filter(it => !names.includes(it)),
       }
     }
 
@@ -207,6 +222,12 @@ export default class ShellScript {
       ...collected,
       assignments: [...collected.assignments, ...assigned.filter(it => isExported(it))],
       pending: [...collected.pending, ...assigned.filter(it => !isExported(it))],
+      exportedNames: collected.exportsAll
+        ? [
+          ...collected.exportedNames,
+          ...assigned.map(it => nameOf(it)),
+        ]
+        : collected.exportedNames,
     }
   }
 

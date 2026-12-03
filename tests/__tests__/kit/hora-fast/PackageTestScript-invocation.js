@@ -338,6 +338,20 @@ describe('PackageTestScript', () => {
           expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
         },
         {
+          title: 'an exported assignment that export -n takes back',
+          command: 'npm test',
+          scripts: { test: 'export npm_config_ignore_scripts=true; export -n npm_config_ignore_scripts; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
+        },
+        {
+          title: 'a variable set -a exported, assigned again after set +a',
+          command: 'npm test',
+          scripts: { test: 'set -a; npm_config_ignore_scripts=false; set +a; npm_config_ignore_scripts=true; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: false, blocker: null },
+        },
+        {
           title: 'a shell assignment without export to a variable npm exports',
           command: 'npm test --ignore-scripts',
           scripts: { test: 'npm_config_ignore_scripts=false; npm run unit', unit: 'true', preunit: 'jest' },
