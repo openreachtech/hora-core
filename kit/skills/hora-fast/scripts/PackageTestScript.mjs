@@ -38,7 +38,8 @@ export default class PackageTestScript {
    *   workingDirectory?: string
    *   root?: PackageTestScript | null
    *   isPrefixed?: boolean
-   * }} params - Parameters.
+   *   unreadablePattern?: string | null
+   * }} params - Parameters, with a root pattern a nested npm here would meet and this class cannot expand.
    */
   constructor ({
     scripts,
@@ -50,6 +51,7 @@ export default class PackageTestScript {
     workingDirectory = directory,
     root = null,
     isPrefixed = false,
+    unreadablePattern = null,
   }) {
     this.scripts = scripts
     this.workspaces = workspaces
@@ -60,6 +62,7 @@ export default class PackageTestScript {
     this.workingDirectory = workingDirectory
     this.root = root ?? this
     this.isPrefixed = isPrefixed
+    this.unreadablePattern = unreadablePattern
   }
 
   /**
@@ -75,6 +78,7 @@ export default class PackageTestScript {
    *   workingDirectory?: string
    *   root?: PackageTestScript | null
    *   isPrefixed?: boolean
+   *   unreadablePattern?: string | null
    * }} params - Parameters.
    * @returns {PackageTestScript} Instance of this class.
    */
@@ -88,6 +92,7 @@ export default class PackageTestScript {
     workingDirectory,
     root,
     isPrefixed,
+    unreadablePattern,
   }) {
     return new this({
       scripts,
@@ -99,6 +104,7 @@ export default class PackageTestScript {
       workingDirectory,
       root,
       isPrefixed,
+      unreadablePattern,
     })
   }
 
@@ -175,7 +181,10 @@ export default class PackageTestScript {
     const findings = commands.map((command, index) => this.inspectCommand({
       command,
       isLast: index === commands.length - 1,
-      earlierAssignments: ShellScript.collectAssignments(commands.slice(0, index)),
+      earlierAssignments: ShellScript.collectAssignments({
+        commands: commands.slice(0, index),
+        exportedNames: ['NODE_OPTIONS', ...Object.keys(environment)],
+      }),
       depth,
       environment,
     }))
@@ -516,6 +525,9 @@ export default class PackageTestScript {
         currentDirectory: this.workingDirectory,
       })
       : []
+    const workspacePattern = selectsWorkspaces
+      ? reader.findUnreadablePattern()
+      : null
 
     return {
       packages: [
@@ -536,9 +548,7 @@ export default class PackageTestScript {
           directory,
         })),
       ],
-      unreadablePattern: selectsWorkspaces
-        ? reader.findUnreadablePattern()
-        : null,
+      unreadablePattern: this.unreadablePattern ?? workspacePattern,
     }
   }
 
@@ -630,16 +640,13 @@ export default class PackageTestScript {
    * @returns {PackageTestScript} The package, as a workspace of that root when one holds it.
    */
   relocate () {
-    const toRelative = absolutePath => posix.relative(this.rootPath, absolutePath)
-    const located = PackageLocator.create({
+    const located = PackageLocator.createOverReader({
       cwd: this.rootPath,
-      readFile: filePath => this.readFile(toRelative(filePath)),
-      exists: filePath => this.readFile(toRelative(filePath)) !== null
-        || this.listDirectory(toRelative(filePath), { includesLinks: false }) !== null,
-      listDirectory: (directoryPath, options) => this.listDirectory(toRelative(directoryPath), options),
+      readFile: this.readFile,
+      listDirectory: this.listDirectory,
     })
       .locate()
-    const fromRoot = filePath => toRelative(posix.join(located.rootPath, filePath))
+    const fromRoot = filePath => posix.relative(this.rootPath, posix.join(located.rootPath, filePath))
     const manifest = PackageManifest.parse(this.readFile(fromRoot('package.json')))
 
     const root = this.constructor.create({
@@ -648,6 +655,7 @@ export default class PackageTestScript {
       readFile: filePath => this.readFile(fromRoot(filePath)),
       listDirectory: (directoryPath, options) => this.listDirectory(fromRoot(directoryPath), options),
       rootPath: located.rootPath,
+      unreadablePattern: located.unreadablePattern,
     })
 
     return located.directory === '.'

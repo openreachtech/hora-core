@@ -160,4 +160,39 @@ describe('NpmRunArguments', () => {
       })
     })
   })
+
+  describe('.disablesWorkspaces()', () => {
+    const cases = [
+      { command: 'npm test --no-workspaces', expected: true },
+      { command: 'npm test --workspaces=false', expected: true },
+      { command: 'npm test', expected: false },
+      { command: 'npm test --no-workspaces --workspaces', expected: false },
+      { command: 'npm test -- --no-workspaces', expected: false },
+    ]
+
+    test.each(cases)('should tell whether the command line turns workspaces off: $command', ({ command, expected }) => {
+      const received = NpmRunArguments.disablesWorkspaces(command.split(' '))
+
+      expect(received)
+        .toBe(expected)
+    })
+  })
+
+  describe('.exportEnvironment()', () => {
+    const cases = [
+      { title: 'with --ignore-scripts', environment: {}, ignoresScripts: true, expected: { npm_config_ignore_scripts: 'true' } },
+      { title: 'without it, from an environment lacking the variable', environment: { HOME: '/home' }, ignoresScripts: false, expected: { HOME: '/home' } },
+      { title: 'without it, from an environment holding the variable', environment: { npm_config_ignore_scripts: 'true' }, ignoresScripts: false, expected: { npm_config_ignore_scripts: '' } },
+    ]
+
+    test.each(cases)('should export ignore-scripts as npm does: $title', ({ environment, ignoresScripts, expected }) => {
+      const received = NpmRunArguments.exportEnvironment({
+        environment,
+        ignoresScripts,
+      })
+
+      expect(received)
+        .toEqual(expected)
+    })
+  })
 })

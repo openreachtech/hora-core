@@ -108,6 +108,23 @@ describe('PackageLocator', () => {
     })
   })
 
+  describe('#locate() with crossesWorkspaces false', () => {
+    test('should stay at the nearest package, without reading the root pattern', () => {
+      const received = createLocator({
+        cwd: '/work/app/packages/a/src',
+        files: {
+          '/work/app/package.json': JSON.stringify({ workspaces: ['packages/@(a|b)'] }),
+          '/work/app/packages/a/package.json': MANIFEST,
+          '/work/app/packages/a/src/index.js': '',
+        },
+      })
+        .locate({ crossesWorkspaces: false })
+
+      expect(received)
+        .toEqual({ rootPath: '/work/app/packages/a', directory: '.', workingDirectory: 'src', unreadablePattern: null })
+    })
+  })
+
   describe('.listSubdirectories()', () => {
     const sandbox = {
       rootPath: '',

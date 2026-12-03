@@ -283,6 +283,82 @@ describe('PackageTestScript', () => {
           expected: { runsJest: true, blocker: expect.stringContaining('npm run unit in the workspace packages/core') },
         },
         {
+          title: 'a nested npm under -C, whose workspace root holds a pattern it cannot expand',
+          command: 'npm -C packages/docs test',
+          scripts: { test: 'true' },
+          files: {
+            'package.json': JSON.stringify({ workspaces: ['packages/@(core|docs)'] }),
+            'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'npm run unit', unit: 'jest' } }),
+          },
+          expected: { runsJest: true, blocker: expect.stringContaining('packages/@(core|docs)') },
+        },
+        {
+          title: '-C with no nested npm, whose workspace root holds a pattern it cannot expand',
+          command: 'npm -C packages/docs test',
+          scripts: { test: 'true' },
+          files: {
+            'package.json': JSON.stringify({ workspaces: ['packages/@(core|docs)'] }),
+            'packages/docs/package.json': JSON.stringify({ name: 'docs', scripts: { test: 'jest' } }),
+          },
+          expected: { runsJest: true, blocker: null },
+        },
+        {
+          title: 'a shell assignment without export before a nested npm',
+          command: 'npm test',
+          scripts: { test: 'npm_config_ignore_scripts=true; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
+        },
+        {
+          title: 'an exported shell assignment before a nested npm',
+          command: 'npm test',
+          scripts: { test: 'export npm_config_ignore_scripts=true; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: false, blocker: null },
+        },
+        {
+          title: 'a shell assignment exported by a later export',
+          command: 'npm test',
+          scripts: { test: 'npm_config_ignore_scripts=true; export npm_config_ignore_scripts; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: false, blocker: null },
+        },
+        {
+          title: 'a shell assignment after set -a',
+          command: 'npm test',
+          scripts: { test: 'set -a; npm_config_ignore_scripts=true; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: false, blocker: null },
+        },
+        {
+          title: 'a shell assignment after export -n',
+          command: 'npm test',
+          scripts: { test: 'export -n npm_config_ignore_scripts; npm_config_ignore_scripts=true; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
+        },
+        {
+          title: 'an exported assignment that export -n takes back',
+          command: 'npm test',
+          scripts: { test: 'export npm_config_ignore_scripts=true; export -n npm_config_ignore_scripts; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
+        },
+        {
+          title: 'a variable set -a exported, assigned again after set +a',
+          command: 'npm test',
+          scripts: { test: 'set -a; npm_config_ignore_scripts=false; set +a; npm_config_ignore_scripts=true; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: false, blocker: null },
+        },
+        {
+          title: 'a shell assignment without export to a variable npm exports',
+          command: 'npm test --ignore-scripts',
+          scripts: { test: 'npm_config_ignore_scripts=false; npm run unit', unit: 'true', preunit: 'jest' },
+          files: {},
+          expected: { runsJest: true, blocker: expect.stringContaining('npm run preunit') },
+        },
+        {
           title: '--prefix from the parent folder, with a filter relative to that folder',
           command: 'npm --prefix app -w app/packages test',
           rootPath: '/work',
@@ -331,6 +407,31 @@ describe('PackageTestScript', () => {
 
         expect(received)
           .toEqual({ runsJest: true, blocker: expect.stringContaining('npm run unit in the workspace packages/core') })
+      })
+
+      test('should leave --node-options whose heap cap comes before the inherited NODE_OPTIONS', () => {
+        const received = createRoot({
+          scripts: { test: 'jest' },
+          files: {},
+        })
+          .inspectInvocation(['npm', ['--node-options=--max-old-space-size=4096 $', '{NODE_OPTIONS}'].join(''), 'test'])
+
+        expect(received)
+          .toEqual({ runsJest: true, blocker: null })
+      })
+
+      test.each([
+        { title: 'a bare $NODE_OPTIONS, which npm leaves unexpanded', value: '--max-old-space-size=8192 $NODE_OPTIONS' },
+        { title: 'an escaped NODE_OPTIONS, which npm leaves unexpanded', value: ['--enable-source-maps \\$', '{NODE_OPTIONS}'].join('') },
+      ])('should refuse --node-options holding $title', ({ value }) => {
+        const received = createRoot({
+          scripts: { test: 'jest' },
+          files: {},
+        })
+          .inspectInvocation(['npm', `--node-options=${value}`, 'test'])
+
+        expect(received)
+          .toEqual({ runsJest: true, blocker: expect.stringContaining('node-options') })
       })
 
       test('should leave --node-options that keeps NODE_OPTIONS', () => {
