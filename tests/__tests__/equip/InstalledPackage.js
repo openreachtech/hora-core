@@ -105,18 +105,22 @@ describe('InstalledPackage', () => {
 
   describe('#collectEquipProblems()', () => {
     const cases = [
-      { input: { isEquipped: true }, expected: [] },
+      { input: { isEquipped: true, version: '1.0.0', recordVersion: '1.0.0' }, expected: [] },
       {
-        input: { isEquipped: false },
+        input: { isEquipped: false, version: '1.0.0', recordVersion: '1.0.0' },
         expected: ["@openreachtech/hora-sample-pack is installed but not equipped. Add `hora-sample-pack install` to the project's install step and run it."],
+      },
+      {
+        input: { isEquipped: true, version: '1.1.0', recordVersion: '1.0.0' },
+        expected: ['@openreachtech/hora-sample-pack is 1.1.0, and its installer last ran for 1.0.0. Run `hora-sample-pack install` again.'],
       },
     ]
 
-    test.each(cases)('isEquipped: $input.isEquipped', ({ input, expected }) => {
+    test.each(cases)('isEquipped: $input.isEquipped, version: $input.version, recordVersion: $input.recordVersion', ({ input, expected }) => {
       fixture.installPackage({
         directoryName: 'hora-sample-pack',
         skillNames: ['a-skill'],
-        isEquipped: input.isEquipped,
+        ...input,
       })
 
       const received = findPackage({ directoryName: 'hora-sample-pack' })

@@ -48,6 +48,7 @@ describe('PackageDeclaration', () => {
         { input: { hash: { ...originHash, constructor: 1 } }, expected: ['has the unknown key constructor'] },
         { input: { hash: { ...originHash, horaKit: '' } }, expected: ['has an invalid horaKit'] },
         { input: { hash: { ...originHash, template: { repository: 'acme/api-template' } } }, expected: ['has an invalid template'] },
+        { input: { hash: { ...originHash, template: { repository: 'acme/api-template', tags: '~1.0.0' } } }, expected: ['has an invalid template'] },
         { input: { hash: { ...originHash, serves: ['graphql@1', 'graphql@1'] } }, expected: ['has an invalid serves'] },
         { input: { hash: { ...originHash, defaultProtocol: 'action-call@1' } }, expected: ['has the defaultProtocol action-call@1, which its backend role does not offer'] },
         { input: { hash: { schemaVersion: 1, kind: 'protocol', horaKit: '>=1.0.0' } }, expected: ['lacks protocols', 'lacks skillProtocols'] },

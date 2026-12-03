@@ -106,15 +106,22 @@ describe('ResolvedOrigins', () => {
         .toEqual({ repository: 'other/web-boilerplate', tags: '>=1.0.0 <2.0.0' })
     })
 
-    test('should keep the declared template when the boilerplate cell is not a repository', () => {
+    const noTemplateCases = [
+      { input: { Boilerplate: 'none' }, expected: null },
+      { input: { Boilerplate: 'None. Adopted only' }, expected: null },
+      { input: { Boilerplate: '-' }, expected: { repository: 'acme/web-template', tags: '>=1.0.0 <2.0.0' } },
+      { input: { Boilerplate: 'nonexistent-thing' }, expected: { repository: 'acme/web-template', tags: '>=1.0.0 <2.0.0' } },
+    ]
+
+    test.each(noTemplateCases)('should read a boilerplate cell of $input.Boilerplate as a template of $expected', ({ input, expected }) => {
       const received = buildOrigins({
-        catalogRows: [{ name: 'acme-web', cells: { Origin: 'acme-web', Boilerplate: 'none' } }],
+        catalogRows: [{ name: 'acme-web', cells: { Origin: 'acme-web', ...input } }],
       })
         .build()
         .find(it => it.name === 'acme-web')
 
       expect(received.template)
-        .toEqual({ repository: 'acme/web-template', tags: '>=1.0.0 <2.0.0' })
+        .toEqual(expected)
     })
 
     test('should make an origin of a row without a declaration', () => {

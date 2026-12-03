@@ -132,6 +132,7 @@ export default class ResolveProjectFixture {
    *   pageHash?: Record<string, string>
    *   isEquipped?: boolean
    *   recordName?: string | null
+   *   recordVersion?: string
    * }} params - Parameters.
    * @returns {void}
    */
@@ -146,6 +147,7 @@ export default class ResolveProjectFixture {
     pageHash = {},
     isEquipped = true,
     recordName = directoryName,
+    recordVersion = version,
   }) {
     const packageRelativePath = path.join(
       'node_modules',
@@ -194,6 +196,7 @@ export default class ResolveProjectFixture {
       this.writeEquipRecord({
         recordName,
         entryNames: skillNames,
+        version: recordVersion,
       })
     }
   }
@@ -205,6 +208,7 @@ export default class ResolveProjectFixture {
    *   recordName: string
    *   entryNames: Array<string>
    *   key?: string
+   *   version?: string
    * }} params - Parameters.
    * @returns {void}
    */
@@ -212,11 +216,12 @@ export default class ResolveProjectFixture {
     recordName,
     entryNames,
     key = 'skillNames',
+    version = '1.0.0',
   }) {
     this.writeJson({
       relativePath: path.join('.hora', `${recordName}.json`),
       hash: {
-        version: '1.0.0',
+        version,
         installations: {
           '.claude/skills': {
             [key]: entryNames,

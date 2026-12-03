@@ -52,6 +52,15 @@ describe('CatalogTable', () => {
       },
       {
         input: {
+          text: '| Origin | Role |\n|---|---|\n| acme-api | a \\| b |\n| acme-web | tail \\| |\n',
+        },
+        expected: [
+          { name: 'acme-api', cells: { Origin: 'acme-api', Role: 'a | b' } },
+          { name: 'acme-web', cells: { Origin: 'acme-web', Role: 'tail |' } },
+        ],
+      },
+      {
+        input: {
           text: '',
         },
         expected: [],

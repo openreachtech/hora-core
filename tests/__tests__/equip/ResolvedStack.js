@@ -91,6 +91,14 @@ describe('ResolvedStack', () => {
         expected: ['More than one backend origin is installed (acme-api, acme-other). Name the one to use in hora.stack.json'],
       },
       {
+        input: { stackHash: null, origins: [apiOrigin, { ...webOrigin, consumes: ['rest@1'] }] },
+        expected: ['graphql@1 is not consumed by acme-web, a frontend'],
+      },
+      {
+        input: { stackHash: null, origins: [{ ...apiOrigin, defaultProtocol: null, serves: [] }, webOrigin] },
+        expected: [],
+      },
+      {
         input: { stackHash, origins: [apiOrigin, webOrigin] },
         expected: [],
       },
