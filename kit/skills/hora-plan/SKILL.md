@@ -121,10 +121,10 @@ A version number becomes three directory names and a tag, made by `release.yml` 
 **The line is not the kind of change but whether the version has been released.** Judge by **the tag in the hora repository**.
 
 ```bash
-git fetch --tags && git tag -l '<version>'    # empty = not released
+git ls-remote --tags origin refs/tags/<version>   # empty = not released
 ```
 
-A version is an attribute of the spec, not of the code. **app's merge into main comes after every declared repository's merge into main**, so app's tag is evidence that all of them have been released.
+A version is an attribute of the spec, not of the code. **app's merge into main comes after every declared repository's merge into main**, so app's tag shows all of them are released.
 
 | State of the version | Treatment |
 |---|---|
