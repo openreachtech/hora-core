@@ -20,9 +20,9 @@ hora-core also ships `/hora-setup` itself now.
 
 ### 1. Delete the project's own `/hora-setup`
 
-Delete `kit/skills/hora-setup/` from the hora repository before the install step. **A project copy takes the place of the shipped skill, so the shipped `/hora-setup` never runs while the copy exists.** `resolve` does not stop on it. It prints a warning that names the path.
+**Before you delete anything, copy any change made under `kit/skills/hora-setup/` or `.claude/skills/hora-setup/` to a copy of your own outside both, because this step deletes the first and step 3's run deletes the second.** Then delete `kit/skills/hora-setup/` from the hora repository, before the install step. **A project copy takes the place of the shipped skill, so the shipped `/hora-setup` never runs while the copy exists.** `resolve` does not stop on it. It prints a warning that names the path.
 
-`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. **Before you delete anything, copy any change made under `kit/skills/hora-setup/` or `.claude/skills/hora-setup/` to a copy of your own outside both, because this step deletes the first and step 3's run deletes the second.** A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
+`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
 
 ### 2. Raise the add-ons and the origin packages
 
@@ -36,7 +36,7 @@ In the same edit, raise each origin package to a release that declares its origi
 
 Set `@openreachtech/hora` to `1.0.0` in `package.json`, beside the versions step 2 raised, and run `npm install` with no arguments, which re-runs the project's `postinstall`. Each installer records the version it last ran for, and `resolve` stops on a package whose version differs, with a message that names the installer to run again.
 
-Naming the package on the command line, as in `npm install @openreachtech/hora@1.0.0`, does not re-run `postinstall`. Follow it with `npm run hora:init`, which runs every installer, the origin packages' included.
+Naming the package on the command line, as in `npm install @openreachtech/hora@1.0.0`, does not re-run `postinstall`. Follow it with the command that runs every installer, the origin packages' included, which is `npm run hora:init` in a project made from the boilerplate and whatever the project's own `postinstall` runs otherwise.
 
 ### 4. Ignore `.hora/stack/`
 
@@ -74,7 +74,7 @@ A project whose `hora:init` script lists the installers one by one should add `h
 
 ## Check the result
 
-If step 4 or step 7 changed the `hora:init` script, run `npm run hora:init` first. Then run this at the root of the hora repository:
+If step 4 or step 7 changed the init script, run it first. Then run this at the root of the hora repository:
 
 ```sh
 npx --no hora-core resolve

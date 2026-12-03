@@ -20,9 +20,9 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 ### 1. プロジェクト自前の `/hora-setup` を削除する
 
-インストールの手順より前に、hora リポジトリの `kit/skills/hora-setup/` を削除します。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
+**何かを削除する前に、`kit/skills/hora-setup/` と `.claude/skills/hora-setup/` の中で加えた変更を、その両方の外にある自分のコピーへ写してください。この手順が前者を削除し、手順3の回が後者を削除するからです。**そのうえで、インストールの手順より前に、hora リポジトリの `kit/skills/hora-setup/` を削除します。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
 
-`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。**何かを削除する前に、`kit/skills/hora-setup/` と `.claude/skills/hora-setup/` の中で加えた変更を、その両方の外にある自分のコピーへ写してください。この手順が前者を削除し、手順3の回が後者を削除するからです。** `kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
+`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。`kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
 
 ### 2. add-on と origin パッケージを上げる
 
@@ -36,7 +36,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 手順2で上げた版と並べて、`package.json` の `@openreachtech/hora` を `1.0.0` にし、引数なしで `npm install` を走らせます。これでプロジェクトの `postinstall` が再実行されます。各インストーラーは最後に走ったときの版を記録していて、版が違うパッケージがあると `resolve` は止まり、走らせ直すインストーラーの名前をメッセージに示します。
 
-`npm install @openreachtech/hora@1.0.0` のようにコマンドラインでパッケージを名指しすると、`postinstall` は再実行されません。そのあとで `npm run hora:init` を走らせてください。origin パッケージのものも含め、すべてのインストーラーが走ります。
+`npm install @openreachtech/hora@1.0.0` のようにコマンドラインでパッケージを名指しすると、`postinstall` は再実行されません。そのあとで、origin パッケージのものも含めてすべてのインストーラーを走らせるコマンドを実行してください。boilerplate から作ったプロジェクトなら `npm run hora:init`、そうでなければプロジェクト自身の `postinstall` が走らせるものです。
 
 ### 4. `.hora/stack/` を無視する
 
@@ -74,7 +74,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 ## 結果を確かめる
 
-手順4か手順7で `hora:init` スクリプトを変えたなら、先に `npm run hora:init` を走らせます。そのあと hora リポジトリのルートで、次を走らせます。
+手順4か手順7で初期化スクリプトを変えたなら、先にそれを走らせます。そのあと hora リポジトリのルートで、次を走らせます。
 
 ```sh
 npx --no hora-core resolve
