@@ -72,6 +72,13 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
     })
   })
 
+  describe('existing row directory', () => {
+    test('should count as fetched only when it is its own repository, else stop and ask', () => {
+      expect(text)
+        .toMatch(/already exists, skip steps 1 to 4[^\n]*`git -C <dir> rev-parse --show-toplevel` prints the directory itself[^\n]*stop and ask/u)
+    })
+  })
+
   describe('record in .hora/tree/<repository>.md', () => {
     const cases = [
       {
