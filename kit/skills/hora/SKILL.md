@@ -98,8 +98,7 @@ With that settled, do this every time — a fresh start and a restart alike.
                                               if a repository or its record is
                                               missing or stale → /hora-setup
                                               (stale: ../hora-setup/SKILL.md,
-                                              "Record what was read, and what
-                                              it was read at")
+                                              "When a tree record is stale")
 
 3. Always run /hora-plan. It fixes the version, and reconciles the feature
    list against specs/ on every re-entry
