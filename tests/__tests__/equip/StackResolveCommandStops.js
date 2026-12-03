@@ -214,7 +214,7 @@ describe('StackResolveCommand', () => {
         const resolve = () => runResolve({ fixture })
 
         expect(resolve)
-          .toThrow('@openreachtech/hora-skills-sample-extra is recorded as equipped, but .claude/skills/sample-extra is missing. Run `hora-skills-sample-extra install` again.')
+          .toThrow('@openreachtech/hora-skills-sample-extra is recorded as equipped, but .claude/skills/sample-extra is missing. Run `hora-skills-sample-extra install` again, with the same `--dir` if one was given.')
 
         const text = fixture.readText({ relativePath: resolvedRelativePath })
 

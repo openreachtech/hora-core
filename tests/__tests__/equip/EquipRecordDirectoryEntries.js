@@ -128,6 +128,14 @@ describe('EquipRecordDirectory', () => {
         {
           input: {
             installations: {
+              [`${fixture.rootPath}/.claude/skills`]: { skillNames: ['alpha'] },
+            },
+          },
+          expected: [],
+        },
+        {
+          input: {
+            installations: {
               '.claude/skills': { skillNames: [] },
             },
           },

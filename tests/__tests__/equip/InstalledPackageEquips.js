@@ -104,11 +104,11 @@ describe('InstalledPackage', () => {
         },
         {
           input: { recordedVersion: '1.0.0', missingPaths: ['.claude/skills/alpha', '.claude/skills/beta'] },
-          expected: ['@openreachtech/hora-alpha is recorded as equipped, but .claude/skills/alpha is missing. Run `hora-alpha install` again.'],
+          expected: ['@openreachtech/hora-alpha is recorded as equipped, but .claude/skills/alpha is missing. Run `hora-alpha install` again, with the same `--dir` if one was given.'],
         },
         {
           input: { recordedVersion: null, missingPaths: ['.claude/agents/alpha.md'] },
-          expected: ['@openreachtech/hora-alpha is recorded as equipped, but .claude/agents/alpha.md is missing. Run `hora-alpha install` again.'],
+          expected: ['@openreachtech/hora-alpha is recorded as equipped, but .claude/agents/alpha.md is missing. Run `hora-alpha install` again, with the same `--dir` if one was given.'],
         },
         {
           input: { recordedVersion: '0.9.0', missingPaths: ['.claude/skills/alpha'] },
