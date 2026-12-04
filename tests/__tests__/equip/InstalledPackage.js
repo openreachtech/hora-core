@@ -4,6 +4,7 @@ import path from 'node:path'
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
 import JsonFile from '../../../lib/equip/JsonFile.js'
 import PackageDeclaration from '../../../lib/equip/PackageDeclaration.js'
+import PackageScopeLocator from '../../../lib/equip/PackageScopeLocator.js'
 import ValueValidator from '../../../lib/equip/ValueValidator.js'
 import VersionRange from '../../../lib/equip/VersionRange.js'
 
@@ -14,6 +15,7 @@ describe('InstalledPackage', () => {
     const params = {
       workingDirectoryPath: '/tmp/alpha-0001',
       directoryName: 'hora-alpha',
+      directoryPath: '/tmp/alpha-0001/node_modules/@openreachtech/hora-alpha',
       packageHash: { version: '1.0.0' },
       declaration: null,
       isDeclarationReadable: true,
@@ -99,6 +101,7 @@ describe('InstalledPackage', () => {
           .toHaveBeenCalledWith(expect.objectContaining({
             workingDirectoryPath: fixture.rootPath,
             directoryName: input.directoryName,
+            directoryPath: path.join(fixture.rootPath, 'node_modules/@openreachtech', input.directoryName),
             declaration: null,
             isDeclarationReadable: true,
             skillNames: [],
@@ -143,6 +146,19 @@ describe('InstalledPackage', () => {
 
         expect(received)
           .toBe(JsonFile) // same reference
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
+  describe('.get:PackageScopeLocatorCtor', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = InstalledPackage.PackageScopeLocatorCtor
+
+        expect(received)
+          .toBe(PackageScopeLocator) // same reference
       })
     })
   })
@@ -254,6 +270,21 @@ describe('InstalledPackage', () => {
 })
 
 describe('InstalledPackage', () => {
+  describe('.createPackageScopeLocator()', () => {
+    describe('should create the locator of the working directory', () => {
+      test('should equal the locator made by its constructor', () => {
+        const input = { workingDirectoryPath: '/tmp/alpha-0001' }
+
+        const received = InstalledPackage.createPackageScopeLocator(input)
+
+        expect(received)
+          .toStrictEqual(PackageScopeLocator.create(input))
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
   describe('.createPackageDeclaration()', () => {
     describe('should create the declaration of the content', () => {
       test('should equal the declaration made by its constructor', () => {
@@ -343,83 +374,6 @@ describe('InstalledPackage', () => {
 
         expect(received)
           .toEqual([])
-      })
-    })
-  })
-})
-
-describe('InstalledPackage', () => {
-  describe('.buildScopePath()', () => {
-    describe('should be the scope directory of the working directory', () => {
-      const cases = [
-        {
-          input: { workingDirectoryPath: '/tmp/alpha-0001' },
-          expected: '/tmp/alpha-0001/node_modules/@openreachtech',
-        },
-        {
-          input: { workingDirectoryPath: '/tmp/beta-0002' },
-          expected: '/tmp/beta-0002/node_modules/@openreachtech',
-        },
-      ]
-
-      test.each(cases)('workingDirectoryPath: $input.workingDirectoryPath', ({ input, expected }) => {
-        const received = InstalledPackage.buildScopePath(input)
-
-        expect(received)
-          .toBe(expected)
-      })
-    })
-  })
-})
-
-describe('InstalledPackage', () => {
-  describe('.hasManifest()', () => {
-    const fixture = ResolveProjectFixture.create()
-
-    beforeAll(() => {
-      fixture.installPackage({ directoryName: 'hora-alpha' })
-      fixture.writeJson({
-        relativePath: 'node_modules/@openreachtech/hora-nodist/package.json',
-        hash: { version: '1.0.0' },
-      })
-      fixture.writeText({
-        relativePath: 'node_modules/@openreachtech/hora-nomanifest/dist/README.md',
-        text: '',
-      })
-    })
-
-    afterAll(() => {
-      fixture.remove()
-    })
-
-    describe('should tell whether the entry holds a package.json', () => {
-      const cases = [
-        {
-          input: { directoryName: 'hora-alpha' },
-          expected: true,
-        },
-        {
-          input: { directoryName: 'hora-nodist' },
-          expected: true,
-        },
-        {
-          input: { directoryName: 'hora-nomanifest' },
-          expected: false,
-        },
-        {
-          input: { directoryName: 'hora-missing' },
-          expected: false,
-        },
-      ]
-
-      test.each(cases)('directoryName: $input.directoryName', ({ input, expected }) => {
-        const received = InstalledPackage.hasManifest({
-          workingDirectoryPath: fixture.rootPath,
-          directoryName: input.directoryName,
-        })
-
-        expect(received)
-          .toBe(expected)
       })
     })
   })
