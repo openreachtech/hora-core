@@ -115,6 +115,13 @@ describe('release tag command', () => {
         .toMatch(/missing ref alone passes nothing/u)
     })
 
+    test('should pass a row whose branch is gone only when its accepted tip is on origin/main', () => {
+      expect(commits)
+        .toMatch(/exits 2 \(a human deleted the branch after the PR merged\) and `git -C <myproject>-<row> merge-base --is-ancestor <tip> origin\/main` exits 0/u)
+      expect(commits)
+        .toMatch(/`tips:` line of the newest `\.hora\/acceptance\/<version>\/_sweep\.md` block/u)
+    })
+
     test('should state that hora-core never merges or tags by itself', () => {
       expect(commits)
         .toMatch(/never merges and never tags/u)
