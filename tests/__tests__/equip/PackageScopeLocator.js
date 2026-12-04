@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import JsonFile from '../../../lib/equip/JsonFile.js'
 import PackageScopeLocator from '../../../lib/equip/PackageScopeLocator.js'
 
 import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
@@ -8,6 +9,7 @@ import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
 describe('PackageScopeLocator', () => {
   describe('constructor', () => {
     const params = {
+      workingDirectoryPath: '/tmp/alpha-0001',
       scopePaths: ['/tmp/alpha-0001/node_modules/@openreachtech'],
     }
 
@@ -53,6 +55,8 @@ describe('PackageScopeLocator', () => {
 
         expect(received)
           .toBeInstanceOf(PackageScopeLocator)
+        expect(received.workingDirectoryPath)
+          .toBe(path.resolve(input.workingDirectoryPath))
         expect(received.scopePaths)
           .toEqual(expected)
       })
@@ -72,6 +76,25 @@ describe('PackageScopeLocator', () => {
     test('should be fixed value', () => {
       expect(PackageScopeLocator.path)
         .toBe(path) // same reference
+    })
+  })
+
+  describe('.get:JsonFileCtor', () => {
+    test('should be fixed value', () => {
+      expect(PackageScopeLocator.JsonFileCtor)
+        .toBe(JsonFile) // same reference
+    })
+  })
+
+  describe('.get:dependencyFieldNames', () => {
+    test('should be fixed value', () => {
+      expect(PackageScopeLocator.dependencyFieldNames)
+        .toEqual([
+          'dependencies',
+          'devDependencies',
+          'optionalDependencies',
+          'peerDependencies',
+        ])
     })
   })
 })
@@ -135,6 +158,98 @@ describe('PackageScopeLocator', () => {
       test.each(cases)('relativePath: $input.relativePath', ({ input, expected }) => {
         const received = PackageScopeLocator.readEntryNames({
           scopePath: fixture.buildPath(input),
+        })
+
+        expect(received.toSorted())
+          .toEqual(expected)
+      })
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('.readEntryNames()', () => {
+    class PermissionError extends Error {
+      code = 'EACCES'
+    }
+
+    class DeniedPackageScopeLocator extends PackageScopeLocator {
+      static get fs () {
+        return {
+          ...fs,
+          readdirSync: () => {
+            throw new PermissionError('EACCES: permission denied, scandir')
+          },
+        }
+      }
+    }
+
+    test('should throw an error other than a missing directory', () => {
+      const receivedRead = () => DeniedPackageScopeLocator.readEntryNames({
+        scopePath: '/tmp/alpha-0001/node_modules/@openreachtech',
+      })
+
+      expect(receivedRead)
+        .toThrow('EACCES')
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('.readDeclaredDirectoryNames()', () => {
+    const fixture = ResolveProjectFixture.create()
+
+    beforeAll(() => {
+      fixture.writeJson({
+        relativePath: 'declared/package.json',
+        hash: {
+          dependencies: {
+            '@openreachtech/hora-alpha': '^1.0.0',
+            'left-pad': '^1.0.0',
+          },
+          devDependencies: { '@openreachtech/hora-beta': '^1.0.0' },
+          optionalDependencies: { '@openreachtech/hora-gamma': '^1.0.0' },
+          peerDependencies: { '@openreachtech/hora-delta': '^1.0.0' },
+          bundleDependencies: ['@openreachtech/hora-epsilon'],
+        },
+      })
+      fixture.writeText({
+        relativePath: 'broken/package.json',
+        text: '{',
+      })
+      fixture.writeJson({
+        relativePath: 'scalar/package.json',
+        hash: 'sample-app',
+      })
+    })
+
+    afterAll(() => {
+      fixture.remove()
+    })
+
+    describe('should name every package of the scope the manifest depends on, else none', () => {
+      const cases = [
+        {
+          input: { relativePath: 'declared' },
+          expected: ['hora-alpha', 'hora-beta', 'hora-delta', 'hora-gamma'],
+        },
+        {
+          input: { relativePath: 'broken' },
+          expected: [],
+        },
+        {
+          input: { relativePath: 'scalar' },
+          expected: [],
+        },
+        {
+          input: { relativePath: 'missing' },
+          expected: [],
+        },
+      ]
+
+      test.each(cases)('relativePath: $input.relativePath', ({ input, expected }) => {
+        const received = PackageScopeLocator.readDeclaredDirectoryNames({
+          workingDirectoryPath: fixture.buildPath(input),
         })
 
         expect(received.toSorted())
@@ -234,6 +349,15 @@ describe('PackageScopeLocator', () => {
   beforeAll(() => {
     fixture.installPackage({ directoryName: 'hora-beta' })
     fixture.installPackage({ directoryName: 'hora-alpha' })
+    fixture.installPackage({ directoryName: 'hora-gamma' })
+    fixture.writeJson({
+      relativePath: `${memberRelativePath}/package.json`,
+      hash: { dependencies: { '@openreachtech/hora-beta': '^1.0.0' } },
+    })
+    fixture.writeJson({
+      relativePath: `${memberRelativePath}/node_modules/@openreachtech/hora-zeta/package.json`,
+      hash: { version: '1.0.0' },
+    })
     fixture.writeJson({
       relativePath: `${memberRelativePath}/node_modules/@openreachtech/hora-alpha/package.json`,
       hash: { version: '2.0.0' },
@@ -253,17 +377,20 @@ describe('PackageScopeLocator', () => {
   })
 
   describe('#collectDirectoryNames()', () => {
-    test('should list each package of any scope once, sorted', () => {
+    test('should list each own package, and each declared one of a parent scope, once, sorted', () => {
       const locator = PackageScopeLocator.create({ workingDirectoryPath: memberPath })
 
       const received = locator.collectDirectoryNames()
 
       expect(received)
-        .toEqual(['hora-alpha', 'hora-beta'])
+        .toEqual(['hora-alpha', 'hora-beta', 'hora-zeta'])
     })
 
     test('should be empty without any scope directory', () => {
-      const locator = new PackageScopeLocator({ scopePaths: ['/tmp/missing-0001/node_modules/@openreachtech'] })
+      const locator = new PackageScopeLocator({
+        workingDirectoryPath: '/tmp/missing-0001',
+        scopePaths: ['/tmp/missing-0001/node_modules/@openreachtech'],
+      })
 
       const received = locator.collectDirectoryNames()
 

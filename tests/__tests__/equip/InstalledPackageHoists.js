@@ -16,6 +16,14 @@ describe('InstalledPackage', () => {
       beforeAll(() => {
         fixture.installPackage({ directoryName: 'hora-alpha', version: '1.0.0' })
         fixture.installPackage({ directoryName: 'hora-beta', version: '1.0.0' })
+        fixture.installPackage({ directoryName: 'hora-delta', version: '1.0.0' })
+        fixture.writeJson({
+          relativePath: `${memberRelativePath}/package.json`,
+          hash: {
+            dependencies: { '@openreachtech/hora-alpha': '^1.0.0' },
+            optionalDependencies: { '@openreachtech/hora-beta': '^1.0.0' },
+          },
+        })
         fixture.writeJson({
           relativePath: `${memberRelativePath}/node_modules/@openreachtech/hora-alpha/package.json`,
           hash: { version: '2.0.0' },
@@ -34,7 +42,7 @@ describe('InstalledPackage', () => {
         fixture.remove()
       })
 
-      describe('should list each package once, the nearest copy winning, sorted by name', () => {
+      describe('should list each own or declared package once, the nearest copy winning, sorted by name', () => {
         test('should be the names and versions of the nearest packages', () => {
           const received = InstalledPackage.collectAll({ workingDirectoryPath: memberPath })
             .map(it => [it.name, it.version])
@@ -68,14 +76,17 @@ describe('InstalledPackage', () => {
           directoryName: 'hora-alpha',
           skillNames: ['alpha-skill'],
         })
-        fs.mkdirSync(memberPath, { recursive: true })
+        fixture.writeJson({
+          relativePath: `${memberRelativePath}/package.json`,
+          hash: { devDependencies: { '@openreachtech/hora-alpha': '^1.0.0' } },
+        })
       })
 
       afterAll(() => {
         fixture.remove()
       })
 
-      test('should read the skills of the hoisted package', () => {
+      test('should read the skills of the declared hoisted package', () => {
         const received = InstalledPackage.collectAll({ workingDirectoryPath: memberPath })
           .map(it => [it.name, it.skillNames])
 
@@ -83,6 +94,27 @@ describe('InstalledPackage', () => {
           .toEqual([
             ['@openreachtech/hora-alpha', ['alpha-skill']],
           ])
+      })
+    })
+
+    describe('in a workspace member without a package.json', () => {
+      const fixture = ResolveProjectFixture.create()
+      const memberPath = fixture.buildPath({ relativePath: memberRelativePath })
+
+      beforeAll(() => {
+        fixture.installPackage({ directoryName: 'hora-alpha' })
+        fs.mkdirSync(memberPath, { recursive: true })
+      })
+
+      afterAll(() => {
+        fixture.remove()
+      })
+
+      test('should leave the hoisted package out', () => {
+        const received = InstalledPackage.collectAll({ workingDirectoryPath: memberPath })
+
+        expect(received)
+          .toEqual([])
       })
     })
   })
@@ -142,6 +174,10 @@ describe('InstalledPackage', () => {
         directoryName: 'hora-alpha',
         skillNames: ['alpha-skill'],
         isEquipped: false,
+      })
+      fixture.writeJson({
+        relativePath: `${memberRelativePath}/package.json`,
+        hash: { dependencies: { '@openreachtech/hora-alpha': '^1.0.0' } },
       })
       fixture.writeJson({
         relativePath: `${memberRelativePath}/.hora/hora-alpha.json`,
