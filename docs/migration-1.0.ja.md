@@ -4,7 +4,7 @@
 
 *[English](./migration-1.0.md)*
 
-すでに hora-core 0.x で動いているプロジェクトは、7つの手順で 1.0.0 に移れます。**`specs/` は何も変わらず、`.hora/` が過去の実行について持つ記録も変わりません。** 各手順は、何をするかと、飛ばしたときに何が止まるかを述べます。最後の節で、1つのコマンドで結果を確かめます。
+すでに hora-core 0.x で動いているプロジェクトは、7つの手順で 1.0.0 に移れます。**`specs/` は何も変わらず、`.hora/` が過去の実行について持つ記録も変わりません。** 各手順は、何をするかと、飛ばしたときに何が止まるかを述べます。最後の節で、2つのコマンドで結果を確かめます。
 
 ---
 
@@ -20,9 +20,9 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 ### 1. プロジェクト自前の `/hora-setup` を削除する
 
-**何かを削除する前に、`kit/skills/hora-setup/` と `.claude/skills/hora-setup/` の中で加えた変更を、その両方の外にある自分のコピーへ写してください。この手順が前者を削除し、手順3の回が後者を削除するからです。**そのうえで、インストールの手順より前に、hora リポジトリの `kit/skills/hora-setup/` を削除します。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
+**何かを削除する前に、`kit/skills/hora-setup/` と `.claude/skills/hora-setup/` の中で加えた変更を、その両方の外にある自分のコピーへ写してください。この手順が前者を削除し、手順3の回か、それ以降の `hora-core uninstall` が後者を削除するからです。**そのうえで、インストールの手順より前に、hora リポジトリの `kit/skills/hora-setup/` を削除します。**プロジェクトのコピーは配布された skill の場所を取るので、コピーがあるあいだ、配布された `/hora-setup` は走りません。** `resolve` はこれで止まらず、パスを示す警告を出します。
 
-`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。`kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
+`hora-core install` は、キットをコピーする前に、自分が配布する skill と同じ名前のものをすべて取り除きます。そのため、残っていた `.claude/skills/hora-setup` は手順3の回で配布された skill に置き換わります。`hora-core uninstall` も同じものを取り除き、何もコピーし直さないので、hora-core が入れたものだけでなく、プロジェクトが書いた `.claude/skills/hora-setup` も削除します。`kit/skills/hora-setup/` が無く、`.claude/skills/hora-setup/` を書き換えたこともないプロジェクトは、ここでは何もしません。
 
 ### 2. add-on と origin パッケージを上げる
 
@@ -81,6 +81,14 @@ npx --no hora-core resolve
 ```
 
 終了コードは 0 で、`Wrote .hora/stack/resolved.json` と表示されます。2回目は `.hora/stack/resolved.json is up to date` です。それ以外の終了では理由が表示され、前のファイルはそのまま残ります。
+
+**終了コードが 0 なだけでは足りません。`resolve` は origin が1つも見つからなくても成功し、空の `origins` を書くからです。** origin は、origin を宣言するインストール済みのパッケージと、`docs/stack/README.md` の各行から作られるので、一覧が空になるのはそのどちらも無いときだけです。パッケージを手順2のとおりに上げていなくても、行があればその origin は一覧に残ります。そのため、一覧に名前があっても、パッケージが新しいことの証明にはなりません。見つかった origin を、次のコマンドで並べてください。
+
+```sh
+node -p "require('./.hora/stack/resolved.json').origins.map(it => it.name).join('\n')"
+```
+
+プロジェクトが土台にする origin（backend と各 frontend）が、すべてこの一覧に載っていなければなりません。`/hora` も、何かを決める前に、この一覧と `/hora-setup` を確かめます。一覧が空なら止まり、`.claude/skills/hora-setup/` が無くても止まります。これは手順3の回が置くものです。
 
 ---
 

@@ -20,7 +20,7 @@ Every hora skill that touches git follows this file. **Every git operation runs 
 
 ## Per-change branches
 
-Six kinds of change each get their own branch, cut from `release/<version>`'s current tip and merged back into it. **These branch names are deliberately descriptive**, unlike the merge message, because the name is what a reader scans `git branch` for while the work is in flight.
+Six kinds of change each get their own branch, cut from `release/<version>`'s current tip and merged back into it. **These branch names are deliberately descriptive**, unlike the merge message, because a reader scans `git branch` for the name while the work is in flight.
 
 | Kind | Name | Example |
 |---|---|---|
@@ -118,13 +118,13 @@ spec: 1.0.0#attendance
 git merge-base --is-ancestor origin/main release/<version>   # 0 = nothing new landed / 1 = it did
 ```
 
-A `1` means `origin/main` holds a commit `release/<version>` does not — ordinarily only possible through a `hotfix/*` merge.
+A `1` means `origin/main` holds a commit `release/<version>` does not, which only a `hotfix/*` merge ordinarily does.
 
 **If this check runs while `feature/<feature-id>` holds uncommitted work, commit that work first, as a single commit.** Use `saving-YYYYMMDD-HHii` as the message (today's date and the current time) — one save point, left undivided.
 
-**A commit, not a stash.** The branch itself is about to be rebased, and a stash sits outside the branch: the work would have to be popped back afterwards, onto a base it was not taken from. A commit travels with the branch and comes out of the rebase already on the new base.
+**A commit, not a stash.** A stash sits outside the branch about to be rebased, so the work would come back onto a base it was not taken from. A commit travels with the branch and lands on the new base.
 
-**Once the rebase lands, `git reset --soft` that commit away and continue.** `--soft` keeps every change staged, as if the commit had never happened.
+**Once the rebase lands, `git reset --soft` that commit away and continue.** `--soft` keeps every change staged.
 
 ### The catch-up procedure
 
@@ -183,26 +183,26 @@ Never hand-resolve a conflict textually. Redo means reproducing the same intent 
 
 **app (the hora repository) may be merged into main only after every declared repository has been merged into main.**
 
-app's merge is what releases the version: `release.yml` creates the tag, or a person does (below), and that tag means the version has been released. Because of this order, judging a release comes down to **checking a single tag on app.**
+app's merge releases the version, which `release.yml` or a person (below) then tags, so judging a release is **checking a single tag on app.**
 
-Check per declared row, against the row's own `origin/release/<version>` branch, **never the local branch** (a stale or missing one picks the wrong answer) and **not `HEAD`**, which may already sit on a later version's branch.
+Check per declared row, against the row's own `origin/release/<version>` branch, **never the local branch** (a stale or missing one misleads) and **not `HEAD`**, which may sit on a later version's branch.
 
 ```bash
 git -C <myproject>-<row> fetch origin --prune
 git -C <myproject>-<row> merge-base --is-ancestor origin/release/<version> origin/main   # 0 = merged / 1 = not yet
 ```
 
-If even one returns `1`, **app must not be merged.** State that explicitly in the closing report. A repository with no remote configured has not been pushed yet, so report it as such. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2 (a human deleted the branch after the PR merged). A missing ref alone passes nothing: a single-branch clone lacks it, so fetch it first.
+If even one returns `1`, **app must not be merged.** Say so in the closing report, and call a repository with no remote unpushed. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2 (a human deleted the branch after the PR merged) and `git -C <myproject>-<row> merge-base --is-ancestor <tip> origin/main` exits 0, `<tip>` being the row's entry on the `tips:` line of the newest `.hora/acceptance/<version>/_sweep.md` block, read in the hora repository with `git show origin/release/<version>:<path>`, or `git show origin/main:<path>` once that branch is gone, never from the working tree. A marker does not count, since a branch merged early and then extended keeps one. A missing ref alone passes nothing (a single-branch clone lacks it until fetched).
 
 ### Tagging a merged version
 
-**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all three hold, it prints two commands for a person to run:
+**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all three hold, it prints two commands for a person:
 
-1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`, or, where `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2, its `Release <version>` marker is on `origin/main`
+1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`, or, where its `ls-remote` exits 2, the `Release <version>` marker is on `origin/main`
 2. every declared row passes the check above
 3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
 
-**A squash-merged release never passes condition 1**, because squashing leaves the tip outside the history of `main`. A person tags it by hand, and nothing is printed.
+**A squash-merged release never passes condition 1**, because squashing leaves the tip off `main`. A person tags it by hand, and nothing is printed.
 
 The tag goes on **the first-parent merge of `origin/main` that brought the tip in**: its second parent contains the tip and its first parent does not. A later merge, a hotfix cut from `main`, has the tip in both parents.
 
@@ -214,7 +214,7 @@ git rev-list --first-parent --merges --reverse origin/main | while read -r merge
 done
 ```
 
-**Where the branch is gone, `tip` is its opening marker on `origin/main`** instead, and the loop finds the merge that brought it in. The subject must equal `Release <version>`, since a line in a body proves nothing, and `--no-merges` skips a merge that repeats it. No marker, or a marker that changes a file, fails condition 1.
+**Where the branch is gone, `tip` is its opening marker on `origin/main`**, and the loop finds the merge that brought it in. The subject must equal `Release <version>`, since a line in a body proves nothing, and `--no-merges` skips a merge that repeats it. No marker, or a marker that changes a file, fails condition 1.
 
 ```bash
 tip=$(git log origin/main --no-merges --format='%H %s' | awk -v s='Release <version>' '{ h = $1; sub(/^[^ ]+ /, "") } $0 == s { m = h } END { print m }')
@@ -225,8 +225,8 @@ test -n "$tip" && test -z "$(git diff-tree --no-commit-id --name-only -r "$tip")
 git tag <version> <merge commit> && git push origin refs/tags/<version>   # <version> as x.y.z, as release.yml writes it
 ```
 
-**The `&&` keeps a local tag of that name, made earlier on another commit, from being pushed.** When `git tag` refuses, show where the local tag points and ask before `git tag -d <version>`.
+**The `&&` keeps an older local tag of that name from being pushed.** When `git tag` refuses, show where the local tag points and ask before `git tag -d <version>`.
 
-**Never tag the tip of `origin/main`**: a hotfix may sit on it, and the tag would claim a fix the release never held. **When the loop prints nothing** although condition 1 holds, the release was fast-forwarded: the tip sits on the first-parent line and no merge brought it in. Print no command and ask which commit to tag.
+**Never tag the tip of `origin/main`**: a hotfix may sit on it, and the tag would claim a fix the release never held. **When the loop prints nothing** although condition 1 holds, the release was fast-forwarded: the tip sits on the first-parent line. Print no command and ask which commit to tag.
 
-**Then stop.** Until the tag exists `/hora-plan` reads the version as unreleased and accepts additions to it. Where `release.yml` should have made the tag, a missing one is a failed run to look at first.
+**Then stop.** Until the tag exists `/hora-plan` reads the version as unreleased and accepts additions to it. Where `release.yml` should have tagged, a missing tag is a failed run to look at first.

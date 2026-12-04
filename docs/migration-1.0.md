@@ -4,7 +4,7 @@
 
 *[日本語](./migration-1.0.ja.md)*
 
-A project that already runs on hora-core 0.x moves to 1.0.0 in seven steps. **Nothing in `specs/` changes, and neither do the records `.hora/` keeps of past runs.** Each step says what to do and what stops when it is skipped, and the last section checks the result with one command.
+A project that already runs on hora-core 0.x moves to 1.0.0 in seven steps. **Nothing in `specs/` changes, and neither do the records `.hora/` keeps of past runs.** Each step says what to do and what stops when it is skipped, and the last section checks the result with two commands.
 
 ---
 
@@ -20,9 +20,9 @@ hora-core also ships `/hora-setup` itself now.
 
 ### 1. Delete the project's own `/hora-setup`
 
-**Before you delete anything, copy any change made under `kit/skills/hora-setup/` or `.claude/skills/hora-setup/` to a copy of your own outside both, because this step deletes the first and step 3's run deletes the second.** Then delete `kit/skills/hora-setup/` from the hora repository, before the install step. **A project copy takes the place of the shipped skill, so the shipped `/hora-setup` never runs while the copy exists.** `resolve` does not stop on it. It prints a warning that names the path.
+**Before you delete anything, copy any change made under `kit/skills/hora-setup/` or `.claude/skills/hora-setup/` to a copy of your own outside both, because this step deletes the first, and step 3's run or any later `hora-core uninstall` deletes the second.** Then delete `kit/skills/hora-setup/` from the hora repository, before the install step. **A project copy takes the place of the shipped skill, so the shipped `/hora-setup` never runs while the copy exists.** `resolve` does not stop on it. It prints a warning that names the path.
 
-`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
+`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. `hora-core uninstall` removes the same entries and copies nothing back, so it deletes a `.claude/skills/hora-setup` the project wrote as well, not only the one hora-core installed. A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
 
 ### 2. Raise the add-ons and the origin packages
 
@@ -81,6 +81,14 @@ npx --no hora-core resolve
 ```
 
 It exits with zero and prints `Wrote .hora/stack/resolved.json`, or `.hora/stack/resolved.json is up to date` on a second run. Any other exit prints the reasons, and the previous file stays in place.
+
+**A zero exit is not enough, because `resolve` also succeeds when it finds no origin, and then writes an empty `origins`.** It takes an origin from each installed package that declares one and from each row of `docs/stack/README.md`, so the list is empty only when neither exists. A row keeps its origin on the list even when its package was never raised as step 2 says, so a name on the list does not prove that the package is current. List the origins it found with this command.
+
+```sh
+node -p "require('./.hora/stack/resolved.json').origins.map(it => it.name).join('\n')"
+```
+
+Every origin the project builds on must be on that list, the backend and each frontend. `/hora` checks this list and `/hora-setup` before it decides anything else. It stops when the list is empty, and it stops when `.claude/skills/hora-setup/` is missing, which the run of step 3 places.
 
 ---
 
