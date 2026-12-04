@@ -1,10 +1,32 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import JsonFile from '../../../lib/equip/JsonFile.js'
 import PackageScopeLocator from '../../../lib/equip/PackageScopeLocator.js'
 
 import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
+
+/**
+ * Stat a path, throwing an error for one under a denied directory.
+ *
+ * @param {{
+ *   deniedPath: string
+ *   targetPath: string
+ *   error: Error
+ * }} params - Parameters.
+ * @returns {fs.Stats} Stats of the path outside the denied directory.
+ * @throws {Error} The given error, for a path under the denied directory.
+ */
+const statOutside = ({
+  deniedPath,
+  targetPath,
+  error,
+}) => {
+  if (targetPath.startsWith(deniedPath)) {
+    throw error
+  }
+
+  return fs.statSync(targetPath)
+}
 
 describe('PackageScopeLocator', () => {
   describe('constructor', () => {
@@ -76,13 +98,6 @@ describe('PackageScopeLocator', () => {
     test('should be fixed value', () => {
       expect(PackageScopeLocator.path)
         .toBe(path) // same reference
-    })
-  })
-
-  describe('.get:JsonFileCtor', () => {
-    test('should be fixed value', () => {
-      expect(PackageScopeLocator.JsonFileCtor)
-        .toBe(JsonFile) // same reference
     })
   })
 
@@ -234,10 +249,6 @@ describe('PackageScopeLocator', () => {
           expected: ['hora-alpha', 'hora-beta', 'hora-delta', 'hora-gamma'],
         },
         {
-          input: { relativePath: 'broken' },
-          expected: [],
-        },
-        {
           input: { relativePath: 'scalar' },
           expected: [],
         },
@@ -254,6 +265,49 @@ describe('PackageScopeLocator', () => {
 
         expect(received.toSorted())
           .toEqual(expected)
+      })
+    })
+
+    describe('should throw when the package.json exists but cannot be read', () => {
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class DeniedPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            readFileSync: () => {
+              throw new PermissionError('EACCES: permission denied, open')
+            },
+          }
+        }
+      }
+
+      const cases = [
+        {
+          input: {
+            LocatorCtor: PackageScopeLocator,
+            relativePath: 'broken',
+          },
+          expected: 'broken/package.json',
+        },
+        {
+          input: {
+            LocatorCtor: DeniedPackageScopeLocator,
+            relativePath: 'declared',
+          },
+          expected: 'EACCES',
+        },
+      ]
+
+      test.each(cases)('relativePath: $input.relativePath', ({ input, expected }) => {
+        const receivedRead = () => input.LocatorCtor.readDeclaredDirectoryNames({
+          workingDirectoryPath: fixture.buildPath(input),
+        })
+
+        expect(receivedRead)
+          .toThrow(expected)
       })
     })
   })
@@ -483,6 +537,60 @@ describe('PackageScopeLocator', () => {
 
         expect(received)
           .toBe(expected)
+      })
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('#collectDirectoryNames()', () => {
+    describe('with a declared package of the own scope, beside an unreadable parent copy', () => {
+      const memberRelativePath = 'packages/sample-app'
+      const fixture = ResolveProjectFixture.create()
+      const rootScopePath = fixture.buildPath({ relativePath: 'node_modules/@openreachtech' })
+
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class ParentDeniedPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: targetPath => statOutside({
+              deniedPath: rootScopePath,
+              targetPath,
+              error: new PermissionError('EACCES: permission denied, stat'),
+            }),
+          }
+        }
+      }
+
+      beforeAll(() => {
+        fixture.installPackage({ directoryName: 'hora-alpha' })
+        fixture.writeJson({
+          relativePath: `${memberRelativePath}/package.json`,
+          hash: { dependencies: { '@openreachtech/hora-alpha': '^1.0.0' } },
+        })
+        fixture.writeJson({
+          relativePath: `${memberRelativePath}/node_modules/@openreachtech/hora-alpha/package.json`,
+          hash: { version: '2.0.0' },
+        })
+      })
+
+      afterAll(() => {
+        fixture.remove()
+      })
+
+      test('should list the own copy without checking the parent one', () => {
+        const locator = ParentDeniedPackageScopeLocator.create({
+          workingDirectoryPath: fixture.buildPath({ relativePath: memberRelativePath }),
+        })
+
+        const received = locator.collectDirectoryNames()
+
+        expect(received)
+          .toEqual(['hora-alpha'])
       })
     })
   })

@@ -238,5 +238,78 @@ describe('StackResolveCommand', () => {
         fixture.remove()
       })
     })
+
+    describe('with a member package.json that cannot be read', () => {
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class DeniedPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            readFileSync: () => {
+              throw new PermissionError('EACCES: permission denied, open')
+            },
+          }
+        }
+      }
+
+      class DeniedInstalledPackage extends InstalledPackage {
+        static get PackageScopeLocatorCtor () {
+          return DeniedPackageScopeLocator
+        }
+      }
+
+      class DeniedStackResolveCommand extends StackResolveCommand {
+        static get InstalledPackageCtor () {
+          return DeniedInstalledPackage
+        }
+      }
+
+      test('should stop with the read error and write nothing', () => {
+        const fixture = createWorkspaceFixture()
+        const resolvedFile = {
+          writeResolved: jest.fn(),
+        }
+
+        const receivedRun = () => runMemberResolve({
+          fixture,
+          CommandCtor: DeniedStackResolveCommand,
+          resolvedFile,
+        })
+
+        expect(receivedRun)
+          .toThrow('EACCES')
+        expect(resolvedFile.writeResolved)
+          .not.toHaveBeenCalled()
+
+        fixture.remove()
+      })
+
+      test('should stop on invalid JSON and write nothing', () => {
+        const fixture = createWorkspaceFixture()
+        const resolvedFile = {
+          writeResolved: jest.fn(),
+        }
+
+        fixture.writeText({
+          relativePath: `${memberRelativePath}/package.json`,
+          text: '{',
+        })
+
+        const receivedRun = () => runMemberResolve({
+          fixture,
+          resolvedFile,
+        })
+
+        expect(receivedRun)
+          .toThrow('package.json')
+        expect(resolvedFile.writeResolved)
+          .not.toHaveBeenCalled()
+
+        fixture.remove()
+      })
+    })
   })
 })
