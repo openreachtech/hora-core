@@ -314,6 +314,66 @@ describe('PackageScopeLocator', () => {
 })
 
 describe('PackageScopeLocator', () => {
+  describe('.isMissingError()', () => {
+    describe('should tell a missing path from other errors', () => {
+      const cases = [
+        {
+          input: { error: { code: 'ENOENT' } },
+          expected: true,
+        },
+        {
+          input: { error: { code: 'ENOTDIR' } },
+          expected: true,
+        },
+        {
+          input: { error: { code: 'EACCES' } },
+          expected: false,
+        },
+        {
+          input: { error: null },
+          expected: false,
+        },
+      ]
+
+      test.each(cases)('error: $input.error', ({ input, expected }) => {
+        const received = PackageScopeLocator.isMissingError(input)
+
+        expect(received)
+          .toBe(expected)
+      })
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('.hasManifest()', () => {
+    class PermissionError extends Error {
+      code = 'EACCES'
+    }
+
+    class DeniedPackageScopeLocator extends PackageScopeLocator {
+      static get fs () {
+        return {
+          ...fs,
+          statSync: () => {
+            throw new PermissionError('EACCES: permission denied, stat')
+          },
+        }
+      }
+    }
+
+    test('should throw an error other than a missing file', () => {
+      const receivedCheck = () => DeniedPackageScopeLocator.hasManifest({
+        directoryPath: '/tmp/alpha-0001/node_modules/@openreachtech/hora-alpha',
+      })
+
+      expect(receivedCheck)
+        .toThrow('EACCES')
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
   describe('#get:Ctor', () => {
     class AlphaPackageScopeLocator extends PackageScopeLocator {}
 

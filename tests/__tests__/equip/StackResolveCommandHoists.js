@@ -169,7 +169,56 @@ describe('StackResolveCommand', () => {
         }
       }
 
-      test('should stop with the error and write nothing', () => {
+      test('should stop with the readdir error and write nothing', () => {
+        const fixture = createWorkspaceFixture()
+        const resolvedFile = {
+          writeResolved: jest.fn(),
+        }
+
+        const receivedRun = () => runMemberResolve({
+          fixture,
+          CommandCtor: DeniedStackResolveCommand,
+          resolvedFile,
+        })
+
+        expect(receivedRun)
+          .toThrow('EACCES')
+        expect(resolvedFile.writeResolved)
+          .not.toHaveBeenCalled()
+
+        fixture.remove()
+      })
+    })
+
+    describe('with a declared hoisted package whose manifest cannot be checked', () => {
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class DeniedPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: () => {
+              throw new PermissionError('EACCES: permission denied, stat')
+            },
+          }
+        }
+      }
+
+      class DeniedInstalledPackage extends InstalledPackage {
+        static get PackageScopeLocatorCtor () {
+          return DeniedPackageScopeLocator
+        }
+      }
+
+      class DeniedStackResolveCommand extends StackResolveCommand {
+        static get InstalledPackageCtor () {
+          return DeniedInstalledPackage
+        }
+      }
+
+      test('should stop with the stat error and write nothing', () => {
         const fixture = createWorkspaceFixture()
         const resolvedFile = {
           writeResolved: jest.fn(),
