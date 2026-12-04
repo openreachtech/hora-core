@@ -4,7 +4,7 @@
 
 *[日本語](./migration-1.0.ja.md)*
 
-A project that already runs on hora-core 0.x moves to 1.0.0 in seven steps. **Nothing in `specs/` changes, and neither do the records `.hora/` keeps of past runs.** Each step says what to do and what stops when it is skipped, and the last section checks the result with one command.
+A project that already runs on hora-core 0.x moves to 1.0.0 in seven steps. **Nothing in `specs/` changes, and neither do the records `.hora/` keeps of past runs.** Each step says what to do and what stops when it is skipped, and the last section checks the result with two commands.
 
 ---
 
@@ -81,6 +81,14 @@ npx --no hora-core resolve
 ```
 
 It exits with zero and prints `Wrote .hora/stack/resolved.json`, or `.hora/stack/resolved.json is up to date` on a second run. Any other exit prints the reasons, and the previous file stays in place.
+
+**A zero exit is not enough, because `resolve` also succeeds when no origin is installed, and then writes an empty `origins`.** List the origins it found with this command.
+
+```sh
+node -p "require('./.hora/stack/resolved.json').origins.map(it => it.name).join('\n')"
+```
+
+Every origin the project builds on must be on that list, the backend and each frontend. `/hora` checks this list and `/hora-setup` before it decides anything else. It stops when the list is empty, and it stops when `.claude/skills/hora-setup/` is missing, which the run of step 3 places.
 
 ---
 

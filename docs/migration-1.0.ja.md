@@ -4,7 +4,7 @@
 
 *[English](./migration-1.0.md)*
 
-すでに hora-core 0.x で動いているプロジェクトは、7つの手順で 1.0.0 に移れます。**`specs/` は何も変わらず、`.hora/` が過去の実行について持つ記録も変わりません。** 各手順は、何をするかと、飛ばしたときに何が止まるかを述べます。最後の節で、1つのコマンドで結果を確かめます。
+すでに hora-core 0.x で動いているプロジェクトは、7つの手順で 1.0.0 に移れます。**`specs/` は何も変わらず、`.hora/` が過去の実行について持つ記録も変わりません。** 各手順は、何をするかと、飛ばしたときに何が止まるかを述べます。最後の節で、2つのコマンドで結果を確かめます。
 
 ---
 
@@ -81,6 +81,14 @@ npx --no hora-core resolve
 ```
 
 終了コードは 0 で、`Wrote .hora/stack/resolved.json` と表示されます。2回目は `.hora/stack/resolved.json is up to date` です。それ以外の終了では理由が表示され、前のファイルはそのまま残ります。
+
+**終了コードが 0 なだけでは足りません。origin が1つもインストールされていなくても `resolve` は成功し、空の `origins` を書くからです。** 見つかった origin を、次のコマンドで並べてください。
+
+```sh
+node -p "require('./.hora/stack/resolved.json').origins.map(it => it.name).join('\n')"
+```
+
+プロジェクトが土台にする origin（backend と各 frontend）が、すべてこの一覧に載っていなければなりません。`/hora` も、何かを決める前に、この一覧と `/hora-setup` を確かめます。一覧が空なら止まり、`.claude/skills/hora-setup/` が無くても止まります。これは手順3の回が置くものです。
 
 ---
 

@@ -41,16 +41,15 @@ Every command runs **at the root of the hora repository** (`<myproject>-app`).
 |---|---|
 | **Reads** | `specs/`, `.hora/`, and `git` state in every declared repository |
 | **Writes** | nothing directly — but **every branch, commit and merge in every repository is its own** |
-| **Stops when** | no implementation skill is equipped at all (below); a blocking question is unresolved; a decision it must not make on its own is needed; a hotfix catch-up hits something it cannot resolve |
+| **Stops when** | no stack is installed, or `/hora-setup` is missing (below); a blocking question is unresolved; a decision it must not make on its own is needed; a hotfix catch-up hits something it cannot resolve |
 | **Run it directly** | always. This is the normal entry point |
 
 ### What it does first, every time
 
 ```
-   is any skill under .claude/skills/ named hb- / hf- / hc-?
-                                              no → stop, and ask for the
-                                                   implementation skills to
-                                                   be equipped
+   after resolve, does .hora/stack/resolved.json list an origin,
+   and is /hora-setup under .claude/skills/?  no → stop, and ask for
+                                                   what is missing
 0. git fetch origin --prune, everywhere. Then: did a hotfix land on main?
 1. does the target version have a spec at all?  no → /hora-spec
 2. all declared repositories present, tree records current?  no → /hora-setup
