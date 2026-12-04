@@ -122,6 +122,11 @@ describe('release tag command', () => {
         .toMatch(/`tips:` line of the newest `\.hora\/acceptance\/<version>\/_sweep\.md` block/u)
     })
 
+    test('should read the accepted tip from the remote hora repository, never the working tree', () => {
+      expect(commits)
+        .toContain('read in the hora repository with `git show origin/release/<version>:<path>`, or `git show origin/main:<path>` once that branch is gone, never from the working tree')
+    })
+
     test('should state that hora-core never merges or tags by itself', () => {
       expect(commits)
         .toMatch(/never merges and never tags/u)
