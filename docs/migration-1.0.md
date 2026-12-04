@@ -20,9 +20,9 @@ hora-core also ships `/hora-setup` itself now.
 
 ### 1. Delete the project's own `/hora-setup`
 
-**Before you delete anything, copy any change made under `kit/skills/hora-setup/` or `.claude/skills/hora-setup/` to a copy of your own outside both, because this step deletes the first and step 3's run deletes the second.** Then delete `kit/skills/hora-setup/` from the hora repository, before the install step. **A project copy takes the place of the shipped skill, so the shipped `/hora-setup` never runs while the copy exists.** `resolve` does not stop on it. It prints a warning that names the path.
+**Before you delete anything, copy any change made under `kit/skills/hora-setup/` or `.claude/skills/hora-setup/` to a copy of your own outside both, because this step deletes the first, and step 3's run or any later `hora-core uninstall` deletes the second.** Then delete `kit/skills/hora-setup/` from the hora repository, before the install step. **A project copy takes the place of the shipped skill, so the shipped `/hora-setup` never runs while the copy exists.** `resolve` does not stop on it. It prints a warning that names the path.
 
-`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
+`hora-core install` removes whatever is named after a skill it distributes before it copies the kit, so the stale `.claude/skills/hora-setup` is replaced by the shipped skill on the run of step 3. `hora-core uninstall` removes the same entries and copies nothing back, so it deletes a `.claude/skills/hora-setup` the project wrote as well, not only the one hora-core installed. A project that has no `kit/skills/hora-setup/` and never edited `.claude/skills/hora-setup/` has nothing to do here.
 
 ### 2. Raise the add-ons and the origin packages
 
