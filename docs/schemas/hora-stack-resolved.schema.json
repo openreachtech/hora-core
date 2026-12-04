@@ -1,0 +1,168 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/openreachtech/hora-core/main/docs/schemas/hora-stack-resolved.schema.json",
+  "title": "Hora Kit resolved stack (.hora/stack/resolved.json)",
+  "description": "What hora-core resolve found: the stack in use, the installed packages, every origin with the pages to read for it, and the skills each row may match. Generated, never edited by hand.",
+  "type": "object",
+  "required": ["schemaVersion", "horaCore", "stack", "packages", "origins", "skills"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "horaCore": {
+      "description": "The version of the hora-core that wrote the file.",
+      "type": "string",
+      "minLength": 1
+    },
+    "stack": {
+      "type": "object",
+      "required": ["source", "topology", "layout", "backend", "frontends", "defaultProtocol"],
+      "properties": {
+        "source": {
+          "description": "hora.stack.json: read from the project's file. installed-origins: the file is absent, so every installed origin is selected.",
+          "enum": ["hora.stack.json", "installed-origins"]
+        },
+        "topology": { "enum": ["spa"] },
+        "layout": { "enum": ["multi-repo", "shared-repo", "monorepo"] },
+        "backend": {
+          "description": "The backend origin name, or null when no backend origin is installed.",
+          "oneOf": [{ "$ref": "#/$defs/originName" }, { "type": "null" }]
+        },
+        "frontends": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/originName" },
+          "uniqueItems": true
+        },
+        "defaultProtocol": {
+          "description": "The protocol a new server gets when the spec names none, or null when no origin declares one.",
+          "oneOf": [{ "$ref": "#/$defs/protocolId" }, { "type": "null" }]
+        }
+      },
+      "additionalProperties": false
+    },
+    "packages": {
+      "description": "Every installed @openreachtech package, sorted by name. The scope: line of a checkpoint record copies the versions from here.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "version", "kind"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "version": { "type": "string", "minLength": 1 },
+          "kind": {
+            "description": "The kind in the package's dist/hora-package.json, or null when the package has no declaration.",
+            "oneOf": [{ "enum": ["origin", "protocol", "language", "principles"] }, { "type": "null" }]
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "origins": {
+      "description": "Every origin, from the declarations and from the rows of docs/stack/README.md. A row there wins over a declaration of the same name, field by field.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/origin" }
+    },
+    "skills": {
+      "description": "Skill names the hora skills may match. Matching still goes by description; these lists only bound it.",
+      "type": "object",
+      "required": ["anyRow", "byOrigin"],
+      "properties": {
+        "anyRow": {
+          "description": "Skills usable on every row: language-free principles skills, packages without a declaration, and the project's own skills.",
+          "$ref": "#/$defs/skillNames"
+        },
+        "byOrigin": {
+          "description": "Per origin: its package's skills, the protocol skills whose mark is in its serves or consumes, and the principles skills marked with its language.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/originName" },
+          "additionalProperties": { "$ref": "#/$defs/skillNames" }
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "originName": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+    },
+    "protocolId": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*@[1-9][0-9]*$"
+    },
+    "skillNames": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 },
+      "uniqueItems": true
+    },
+    "pagePath": {
+      "description": "A path relative to the project root, or null when neither the package nor docs/stack/ has the page.",
+      "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+    },
+    "origin": {
+      "type": "object",
+      "required": ["name", "from", "package", "role", "language", "serves", "consumes", "defaultProtocol", "template", "pages"],
+      "properties": {
+        "name": { "$ref": "#/$defs/originName" },
+        "from": {
+          "description": "declaration: only a package declares it. docs/stack: only a row of docs/stack/README.md names it. both: a row overrides a declaration.",
+          "enum": ["declaration", "docs/stack", "both"]
+        },
+        "package": {
+          "description": "The package that declares the origin, or null for a row with no declaration.",
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "displayName": { "type": "string", "minLength": 1 },
+        "role": {
+          "oneOf": [{ "enum": ["backend", "frontend", "fullstack"] }, { "type": "null" }]
+        },
+        "language": {
+          "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
+        },
+        "serves": { "type": "array", "items": { "$ref": "#/$defs/protocolId" }, "uniqueItems": true },
+        "consumes": { "type": "array", "items": { "$ref": "#/$defs/protocolId" }, "uniqueItems": true },
+        "defaultProtocol": {
+          "oneOf": [{ "$ref": "#/$defs/protocolId" }, { "type": "null" }]
+        },
+        "template": {
+          "oneOf": [
+            {
+              "type": "object",
+              "required": ["repository", "tags"],
+              "properties": {
+                "repository": { "type": "string", "minLength": 1 },
+                "tags": { "type": "string", "minLength": 1 }
+              },
+              "additionalProperties": false
+            },
+            { "type": "null" }
+          ]
+        },
+        "requires": {
+          "type": "object",
+          "properties": {
+            "datastores": { "type": "array", "items": { "type": "string", "minLength": 1 }, "uniqueItems": true },
+            "jobs": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": false
+        },
+        "catalogRow": {
+          "description": "The cells of the origin's row in docs/stack/README.md, by column heading, when a row names it.",
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "pages": {
+          "description": "Where to read each handbook page. A file at the same path under docs/stack/ wins over the package's dist/stack/.",
+          "type": "object",
+          "required": ["origin", "middleware", "artifacts"],
+          "properties": {
+            "origin": { "$ref": "#/$defs/pagePath" },
+            "middleware": { "$ref": "#/$defs/pagePath" },
+            "artifacts": { "$ref": "#/$defs/pagePath" }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

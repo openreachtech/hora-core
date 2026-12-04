@@ -7,6 +7,7 @@ describe('CLI_COMMAND', () => {
         INSTALL: 'install',
         LIST: 'list',
         UNINSTALL: 'uninstall',
+        RESOLVE: 'resolve',
         HELP: 'help',
       }
 
@@ -38,6 +39,12 @@ describe('CLI_COMMAND', () => {
           command: CLI_COMMAND.UNINSTALL,
         },
         expected: 'uninstall',
+      },
+      {
+        input: {
+          command: CLI_COMMAND.RESOLVE,
+        },
+        expected: 'resolve',
       },
       {
         input: {

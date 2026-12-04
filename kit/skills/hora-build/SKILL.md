@@ -153,39 +153,36 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### Step 3 — matching a checkpoint to the skills that cover it
 
-**`references/checkpoints.md` names no package skill, and it never may** (`../hora/references/structure.md`, "No hora file ever names one of those skills"). So the match is made here, once per checkpoint, against what is actually equipped:
+**`references/checkpoints.md` names no package skill, and it never may** (`../hora/references/structure.md`, "No hora file ever names one of those skills"). So the match is made here, once per checkpoint, against what the checkpoint's list holds:
 
 ```
 1. Take the work the checkpoint's "Delegate to" row states
-2. Read the descriptions of the skills equipped under .claude/skills/
-3. Pick every one whose description covers that work, on the surface this
-   checkpoint's repository requires (hor- backend, hof- frontend, hoc- and hos- either)
+2. Take this checkpoint's skill list from .hora/stack/resolved.json
+   (../hora/references/structure.md, "How the match is made")
+3. Read the descriptions of those skills under .claude/skills/, and pick
+   every one that covers that work
 4. Take a digest of each one (below)
-5. Write the names, and the package and version those digests were derived
-   from, into the feature file against this checkpoint
+5. Write the names, the package and version those digests were derived
+   from, and the scope into the feature file against this checkpoint
 6. Hand the names and the digest paths to the agent, in its assignment
 ```
 
 ```markdown
-- [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from> -->
+- [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from>; scope: <the origins> + <name@version of every entry in packages> -->
 ```
 
 **The example above carries no real name on purpose.** This is a hora file, so the rule it states applies to it too.
 
-**Match on what a description says, never on what a name sounds like.**
-
 **Where a checkpoint's row says "every skill covering X" (12 and 15), read the descriptions exhaustively.** The package ships a family there — one skill per existing component, one per CSS convention — and a partial match builds a screen against four of eleven conventions with nothing saying so.
 
 **Record it even when nothing matched.** An empty list is the evidence that the gate ran without its conventions; no list at all is indistinguishable from a checkpoint nobody thought about. Report the gap by name in the closing report too.
-
-**Never let an agent do this matching.** An agent would pick differently on a rerun, and nothing downstream could say which set the first run used.
 
 ### A checkpoint line's run record
 
 A checkpoint line carries a second comment at its end, holding what running the checkpoint cost. The first comment stays exactly as it is: `/hora-plan` reads `<!-- n/a: … -->` by its text.
 
 ```markdown
-- [x] 6. Actual API  <!-- skills: …; digests: … --> <!-- cleared: 1; reopened-by: 9; agents: 4; agent-time: 840s; verify-time: 240s; wall-time: 1310s -->
+- [x] 6. Actual API  <!-- skills: …; digests: …; scope: … --> <!-- cleared: 1; reopened-by: 9; agents: 4; agent-time: 840s; verify-time: 240s; wall-time: 1310s -->
 ```
 
 | Field | Meaning |

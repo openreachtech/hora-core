@@ -1,12 +1,14 @@
 # What every hora skill assumes
 
-`/hora`, `/hora-fast`, `/hora-spec` (and its seven stage skills), `/hora-setup`, `/hora-plan`, `/hora-build`, `/hora-accept`, `/hora-hotfix`, `/hora-replace` and `/hora-addon` all stand on this file. **It is written once here and read by all of them** — a copy in a skill is what goes stale.
+`/hora`, `/hora-fast`, `/hora-spec` (and its seven stage skills), `/hora-setup`, `/hora-plan`, `/hora-build`, `/hora-accept`, `/hora-hotfix`, `/hora-replace` and `/hora-addon` all stand on this file. **It is written once here and read by all of them.** A copy in a skill is what goes stale.
 
 **Once a skill knows which version it is working on, it resolves the add-ons** (`../../hora-addon/SKILL.md`) — every hora skill, whatever started it, and again after a resume or a compacted context.
 
+**Every hora skill a person invokes runs `npx --no hora-core resolve` before it reads the stack**, and stops on a non-zero exit with its reason. A skill another starts does not rerun it.
+
 **The skill a person invokes begins the run as `How to begin a run`, later in this file, says, once it has resolved the add-ons.** A skill that another skill starts is inside that run, and begins none of its own.
 
-**Whenever a skill ends a run — stopped, paused or finished — it closes the run as `How to close a run`, later in this file, says.**
+**Whenever a skill ends a run (stopped, paused or finished), it closes the run as `How to close a run`, later in this file, says.**
 
 ---
 
@@ -21,66 +23,63 @@
 | which repositories exist, and what fills them | Hora Kit | `/hora-setup` |
 | which version is being built, and which features it holds | Hora Kit | `/hora-plan` |
 | **the order of the checkpoints, and each one's exit condition** | Hora Kit | `/hora-build` |
-| **how to write, shape and review the work itself** — an operation, a table, a job, a screen, a test | **the `@openreachtech/hora-skills-ort-*` packages** | those packages' own skills |
-| **what an acceptance review looks at, and what it fails on** | **the `@openreachtech/hora-skills-ort-*` packages** | whichever of their skills covers that work |
-| **which boilerplate fills a declared row, what gets filled in, and what to read once it arrived** | **the stack handbook** | `docs/stack/` at the project root, shipped by the boilerplate (the stack handbook reference of `/hora-setup`, which the boilerplate ships) |
-| **the stack's structural facts** — its origins and their bounds, its middleware and defaults, its default API style, what an API kind produces | **the stack handbook** | whichever of its files covers that answer |
+| **how to write, shape and review the work itself**: an operation, a table, a job, a screen, a test | **the equipped skill packages** | those packages' own skills |
+| **what an acceptance review looks at, and what it fails on** | **the equipped skill packages** | whichever of their skills covers that work |
+| **which boilerplate fills a declared row, what gets filled in, and what to read once it arrived** | **the stack handbook** | the `origin` page in `origins[].pages` of `resolved.json` |
+| **the stack's structural facts**: its origins and their bounds, its middleware and defaults, its default protocol, what an API kind produces | **the stack handbook** | `.hora/stack/resolved.json` and the `origins[].pages` it names |
 
-**Never write a procedure, a convention or a pass/fail criterion into a hora skill when a skill in the `hora-skills-ort-*` packages already holds it.** State the work and delegate it. A copy disagrees with the original the first time the package is updated, and nothing announces that it has.
+**Never write a procedure, a convention or a pass/fail criterion into a hora skill when an equipped skill already holds it.** State the work and delegate it. A copy disagrees with the original the first time the package is updated, and nothing announces it.
 
-**The same holds for the stack.** Never write a stack's answer — a boilerplate's name, a framework, a middleware, a default — into a hora file. The stack handbook is where those answers live, found at its fixed place and read at run time; a hora file states the kind of answer it needs, and a missing answer is a stop-and-ask, never a guess.
+**The same holds for the stack.** Never write a stack's answer (a boilerplate's name, a framework, a middleware, a default) into a hora file. The stack handbook holds those answers, and `.hora/stack/resolved.json` is its contract: a page comes from `origins[].pages`, the default protocol from `stack.defaultProtocol`. A hora file states the kind of answer it needs, and a missing one (`null`) is a stop-and-ask, never a guess.
 
 ### No hora file ever names one of those skills
 
 **A skill's name belongs to the package, which is free to change it.** A renamed skill does not disagree with anything: the name stops matching, the gate runs without its convention, and the run reports a pass.
 
-| | |
-|---|---|
-| **a hora file** | **states the kind of work.** "the CSS conventions this project uses", "how a background job is written" |
-| **the equipped skills** | **state what they cover**, in their own `description:` |
-| **the match between the two** | **made at run time, never written down in advance** |
+**A hora file states the kind of work** ("the CSS conventions this project uses", "how a background job is written"), **the equipped skills state what they cover** in their own `description:`, and **the match is made at run time, never written down in advance.**
 
 **This applies to every hora file** — `checkpoints.md`, `stages.md`, an agent definition, a `docs/` page. A name written "just as an example" is the same copy.
 
-**Stack names are the same copy too.** A boilerplate, a framework, a database, a queue — written anywhere in a hora file, even as an example — is a fact the handbook already owns, and it goes stale the same silent way. Examples in hora files use roles (`backend`, `frontend-admin`) and kinds of work, never stacks.
+**Stack names are the same copy too.** A boilerplate, framework, database or queue, even as an example, is a fact the handbook owns and goes stale the same silent way. Examples use roles (`backend`, `frontend-admin`) and kinds of work, never stacks.
 
 **Skills Hora Kit itself ships may be named freely** — `/hora-spec`, `/hora-plan`, `/hora-build`, `/hora-accept`, `/hora-hotfix`, `/hora-replace`, `/hora-fast`, `/hora-addon`, `hora-implementer`, `hora-verifier`, `hora-digester`. They live in this repository, so a rename here is a rename everywhere.
 
 ### How the match is made
 
-**What sits under this repository's own `.claude/skills/` is what can be matched** — whatever is there at the time, however it was put there. Those are invocable through the ordinary `Skill` tool. A run entered through `/hora` stops before reaching any of this when nothing is equipped at all (`../SKILL.md`, "Whether hora can start at all"). A skill invoked directly does not, and matches against whatever it finds.
+**What sits under this repository's own `.claude/skills/` is what can be matched**, however it got there, and the `Skill` tool invokes it. A run entered through `/hora` stops before this when `resolved.json` lists no origin (`../SKILL.md`, "Whether hora can start at all"). A skill invoked directly matches whatever it finds.
 
 ```
 1. The checkpoint, stage or acceptance step states the kind of work
-2. The MAIN SESSION reads the equipped skills' own descriptions under
-   .claude/skills/, and picks the ones that cover that work, on the surface
-   the row being worked in requires
-3. It records which it picked, against the checkpoint, in .hora/
+2. The MAIN SESSION takes the skill list for that step from
+   .hora/stack/resolved.json (the table below), reads those skills' own
+   descriptions under .claude/skills/, and picks the ones that cover it
+3. It records which it picked, and the scope the list came from, against
+   the checkpoint, in .hora/
 4. It hands those names to the agent that runs the work, each with a digest
    of that skill (../../hora-build/SKILL.md, "Step 3 — the digest each
    matched skill is read through")
 ```
 
-**A digest is the one copy this rule admits.** It carries the version it was derived from, so it stops being read the moment that version moves, and it names its source. It reduces what an agent holds resident, and it decides nothing.
+**A digest is the one copy this rule admits.** It names its source and the version it came from, and stops being read when that version moves. It reduces what an agent holds resident and decides nothing.
 
 **Step 4's digest reaches a step that writes to a convention. A step whose skill *is* the criteria invokes that skill in full.** An agent writing code opens the skill the moment a question surfaces; a security audit or an acceptance review has no such moment, because the missing check is the one nobody thinks to ask about.
 
-**Step 2 is the main session's, never an agent's.** An agent that picked its own would pick differently on a rerun, and nothing would say which set the first run used.
+**Steps 2 and 3 are the main session's, never an agent's.** An agent picking its own picks differently on a rerun, and the record keeps a run reproducible and a rename visible in a diff.
 
-**Step 3 is what keeps this reproducible**, and it makes a package rename visible in a diff.
+**Match against what a description says, never what a name sounds like.** Two skills can differ by one word in the name and serve different surfaces.
 
-**Match against what a description says, never against what a name sounds like.** Two package skills can differ by one word in the name and serve different surfaces.
+**A list is the `skills.byOrigin` of each origin named, plus `skills.anyRow`.**
 
-**The prefix says which surface a skill serves**, and it is the one part of a name worth reading:
-
-| Prefix | Applies to |
+| Step | The list it reads |
 |---|---|
-| `hor-` | the backend repository |
-| `hof-` | a frontend repository |
-| `hoc-` | either |
-| `hos-` | either, and the work around them — explaining, documenting |
+| checkpoints 3 to 16, `/hora-accept` unit tests | the row's origin |
+| checkpoint 17 | the backend row's origin and that frontend row's origin |
+| checkpoints 1, 2 and 18, contract making, cross-row acceptance | every declared row's origin |
+| `/hora-spec` stages | every origin `resolved.json` lists |
 
-If nothing equipped covers the work, **say so and continue without it.** Guessing at a substitute is worse than proceeding and reporting the gap.
+**A checkpoint's record carries a `scope:` line**: the origins, then `name@version` of every entry in `packages`.
+
+If nothing equipped covers the work, **say so and continue without it.** A guessed substitute is worse than a reported gap.
 
 ---
 
@@ -112,9 +111,9 @@ The nesting is Claude Code's requirement, not git's: a session cannot write outs
 
 ## [wing] How to find the origin catalog
 
-**Read the stack handbook's entry point, `docs/stack/README.md` at the project root, and take the origins its catalog lists**, each with its boilerplate, its role and how many rows of it a layout may declare. Each one's document is `docs/stack/origins/<origin>.md`.
+**Read the `origins` in `.hora/stack/resolved.json` that its `stack` selects or that have no `role`, and take each one's boilerplate (`template`), `role` and how many rows of it a layout may declare** (`catalogRow`'s `How many`, else one backend and any number of frontends). Its document is `origins[].pages.origin`.
 
-**The origins this finds are the catalog every other step reads.** A value it does not find is not an origin, and a missing entry point is a stop-and-ask, never a guess.
+**They are the catalog all steps read.** A value outside it is not an origin, so a spec row naming one stops `/hora-plan`, and an empty catalog is a stop-and-ask, never a guess.
 
 ---
 
@@ -126,7 +125,7 @@ Every hora skill runs at the outer root, but **every command that acts on a repo
 cd myproject-backend && npx eslint app/... server/...
 ```
 
-**This is a rule about commands in general, not a list of three.** What decides it is whether the command reads or writes anything belonging to a repository: its config (`eslint.config.js`, `jest.config.js`, `jsconfig.json`, whatever else the row ships), its `package.json` and `node_modules/`, its `.env.development` and `docker-compose.development.yml`, its migrations, seeders and generated output, its own git history, its own source. Whatever `/hora-setup` turns up in the real tree — `./docker.sh`, a `test.sh`, a `db:*` npm script, an `e2e/docker/` stack — is covered from the moment it is found.
+**This is a rule about commands in general, not a list of three.** What decides it is whether the command reads or writes anything belonging to a repository: its config, its `package.json` and `node_modules/`, its environment files, its migrations, seeders and generated output, its own git history, its own source. Whatever `/hora-setup` turns up in the real tree (a shell script, an npm script, a container stack) is covered from the moment it is found.
 
 **`git -C <repository>` is the same rule spelled with git's own option**, and is the form these skills use. An option counts only where it relocates the working directory the way `cd` does.
 

@@ -4,9 +4,9 @@
 
 **Stage 0 is numbered 0 because it does not renumber anything.** It gathers what already exists so that the seven stages have something to correct instead of something to dictate. On a new project it passes in a sentence.
 
-**This file holds the order and the exit conditions. It holds no design rule.** How a table is shaped, how an API schema is named, where a background job belongs and what a screen must account for all live in the `@openreachtech/hora-skills-ort-*` packages (`../../hora/references/structure.md`, "The division of labor").
+**This file holds the order and the exit conditions. It holds no design rule.** How a table is shaped, how an API schema is named, where a background job belongs and what a screen must account for all live in the equipped skill packages (`../../hora/references/structure.md`, "The division of labor").
 
-**No stage below names a package skill, and none ever may.** Each **Delegate to** row says what has to be covered, and the main session matches that against the equipped skills' own descriptions when it enters the stage (`../../hora/references/structure.md`, "No hora file ever names one of those skills").
+**No stage below names a package skill, and none ever may.** Each **Delegate to** row says what has to be covered, and the main session matches that on entering the stage against `skills.byOrigin` of every origin `resolved.json` lists, plus `skills.anyRow` (`../../hora/references/structure.md`, "How the match is made").
 
 **`principles.md` is the other half of this file.** This one says what must be true before a stage is over; that one says what to weigh while getting there.
 
@@ -46,13 +46,13 @@ A stage is **a gate with one exit condition**, exactly like a checkpoint. Passin
 
 ### Every stage runs in the main session
 
-**None of them may be delegated to a subagent** — every one is a conversation. The mechanical parts of stage 0 and stage 7 are the one exception, and even there the findings come back to the main session to be settled.
+**None of them may be delegated to a subagent.** Every one is a conversation. The mechanical parts of stage 0 and stage 7 are the one exception, and even there the findings come back to the main session to be settled.
 
 ### Every stage reads before it asks
 
 **A stage that has evidence puts its reading up as a check, and only asks about what the evidence cannot settle.** Stage 0 establishes what exists at all; each stage below then reads its own section's evidence at its own depth.
 
-**Which form each thing goes out as is not a stylistic choice** — a fact read off the system is a check, a gap the stage noticed is a proposal, and something nobody has decided is a question (`../../hora/references/asking.md`).
+**Which form each thing goes out as is not a stylistic choice**: a fact read off the system is a check, a gap the stage noticed is a proposal, and something nobody has decided is a question (`../../hora/references/asking.md`).
 
 **Default to the question tool, with the likely answer first.**
 
@@ -78,7 +78,7 @@ A stage is **a gate with one exit condition**, exactly like a checkpoint. Passin
 | a use case the data model cannot represent, or that no operation can complete | **4** |
 | a use case with no screen path, or a screen with nothing behind it | **5** |
 | an operation with no stated caller | **6** |
-| a `_divergence.md` row with a blank `Routed to` | **the stage that owns its subject** — the rows above decide which (`investigation.md`) |
+| a `_divergence.md` row with a blank `Routed to` | **the stage that owns its subject**, which the rows above decide (`investigation.md`) |
 
 **`/hora-plan` and `/hora-build` use this table too.** A finding at checkpoint 2, 9, 11 or 18 that turns out to be a shortfall in the spec comes back to `/hora-spec`, at the stage this table names.
 
@@ -170,11 +170,11 @@ A stage is **a gate with one exit condition**, exactly like a checkpoint. Passin
 | **Not applicable when** | never. A version with no backend row still has to declare that |
 | **Carried over when** | **this version adds no table, no operation and no job.** Otherwise it runs **on the new ones alone**, reading the existing model as context. **A new repository row or a new server is never a carry-over** |
 | **Writes** | `Repository layout` and its server table, `Data model`, the API sections (one per protocol the server table declares), `Background jobs`, and `Key file map` where anything about placement is known — with the `<!-- acceptance -->` blocks those sections carry |
-| **Reads** | **deeply** — migrations, models, API schemas, REST routes, job definitions and the entry points. The whole existing data model and operation list can go out as one check per area |
+| **Reads** | **deeply**: migrations, models, API schemas, REST routes, job definitions and the entry points. The whole existing data model and operation list can go out as one check per area |
 
 **Walking the use cases is the exit condition, not a review step.** A data model that is internally tidy and cannot represent one stated use case passes every other check in this document. Stage 7 walks them again; this stage walks them first, while changing a table still costs a sentence.
 
-**An operation's kind is never inferred** — `/hora-build` branches on the value at three separate checkpoints. Ask, and write what was said.
+**An operation's kind is never inferred.** `/hora-build` branches on the value at three separate checkpoints. Ask, and write what was said.
 
 ---
 
@@ -185,10 +185,10 @@ A stage is **a gate with one exit condition**, exactly like a checkpoint. Passin
 | **Skill** | `/hora-spec-frontend` |
 | **Delegate to** | the skills covering the shared UI/UX project context file that the UI generator and the UI auditor both read; and the skills covering what a screen has to account for to be correct by construction — states, empties, failures, accessibility, tokens |
 | **Exit condition** | every use case names the screens it passes through, in order; every screen names the operations it calls; nothing on a screen lacks an operation behind it, and no operation is unreachable from every screen — **every one of those read over the screens this version specifies, a section carrying `<!-- baseline: inventoried -->` excepted, which exits with its inherited screens as one line each — the screen's name, who reaches it, and the feature it belongs to where a use case would be — no `Calls` table, no state list, neither block, and no screen section of its own** (`../../hora/references/spec-format.md`, "`baseline`") |
-| **Not applicable when** | **this version declares no frontend repository** — an API-only release for a phone app. State the reason, and say which consumer the API is for instead |
+| **Not applicable when** | **this version declares no frontend repository** (an API-only release for a phone app). State the reason, and say which consumer the API is for instead |
 | **Carried over when** | **where "Whether stage 5 may pass by carry-over", below, says yes.** Otherwise it runs on the screens this version adds alone — **and on every existing screen the new operations touch**, which is the part a diff hides |
 | **Writes** | `Screens` — each screen section's `<!-- usecases -->` and `<!-- acceptance -->` blocks included — and the per-screen use-case mapping |
-| **Reads** | **deeply** — the pages, the routes and which operations each screen calls. **What is absent is the finding**: the empty, failed, waiting and forbidden states a screen does not handle, each of which goes out as a proposal, never as a check |
+| **Reads** | **deeply**: the pages, the routes and which operations each screen calls. **What is absent is the finding**: the empty, failed, waiting and forbidden states a screen does not handle, each of which goes out as a proposal, never as a check |
 
 **Unreachable in either direction is a defect, and both directions are checked here.** An operation no screen calls is either a missing screen or a feature nobody wants; a button with no operation behind it is a screen designed against a backend that does not exist.
 
@@ -210,7 +210,7 @@ A stage is **a gate with one exit condition**, exactly like a checkpoint. Passin
 | **Not applicable when** | never. A release with no authentication at all still has to say that, and why |
 | **Carried over when** | **never, for anything this version adds.** Every new operation and every new screen states its caller and its refusal at the version that introduced it. Operations this version does not touch carry over untouched — that is the only part that is free |
 | **Writes** | the caller and permission of every operation, the security rows of `Non-functional requirements`, the reason recorded against the endpoint split — and the refusal criteria it adds to other stages' `<!-- acceptance -->` blocks, the one write into another stage's section any stage is allowed |
-| **Reads** | **deeply** — the auth filters, the role checks and the public-operation allowlists, to establish **who may call each operation today.** That is a fact and goes out as a check. **Who *should* be able to is a decision nobody has made yet**, and it goes out as a question, one per operation whose current answer surprises anybody |
+| **Reads** | **deeply**: the auth filters, the role checks and the public-operation allowlists, to establish **who may call each operation today.** That is a fact and goes out as a check. **Who *should* be able to is a decision nobody has made yet**, and it goes out as a question, one per operation whose current answer surprises anybody |
 
 **Authorization is the thing most often left unsaid, and the most expensive to add late.** An operation whose caller was never stated gets implemented with whatever filter its neighbours had.
 
@@ -236,7 +236,7 @@ A stage is **a gate with one exit condition**, exactly like a checkpoint. Passin
 
 **A shortfall found here is fixed by the stage that owns it, not patched in place.** Stage 7 does not write a use case; it sends the run back to stage 1 and says why.
 
-**Run the mechanical checks first, then the reading.** The mechanical ones are cheap and precise — a missing required section, an operation with no kind, a duplicate `id`, a feature with no acceptance criteria, a file nothing links to.
+**Run the mechanical checks first, then the reading.** The mechanical ones are cheap and precise: a missing required section, an operation with no kind, a duplicate `id`, a feature with no acceptance criteria, a file nothing links to.
 
 **A listed section is mechanical in both directions.** That it carries neither block raises nothing — that is what the declaration bought. That it carries *anything else* is a stop: a usecases block, an acceptance block, a screen section or a data-model table of its own means somebody specified a feature the document says nobody will verify.
 
@@ -248,8 +248,8 @@ A stage is **a gate with one exit condition**, exactly like a checkpoint. Passin
 
 | File | Content |
 |---|---|
-| `investigation.md` | **stage 0's authority** — what may be read, what reading never settles, `Sources` and `Annex`, `_assets.md` |
-| `../../hora/references/asking.md` | **a check, a proposal or a question** — and the question tool every stage defaults to |
+| `investigation.md` | **stage 0's authority**: what may be read, what reading never settles, `Sources` and `Annex`, `_assets.md` |
+| `../../hora/references/asking.md` | **a check, a proposal or a question**, and the question tool every stage defaults to |
 | `principles.md` | the thinking every stage applies, and the boundary against the package's design skills |
 | `../SKILL.md` | how a stage is run, the approval rule, the state file |
 | `../../hora/references/spec-format.md` | **the authority on the format** every stage writes into |

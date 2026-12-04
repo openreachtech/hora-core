@@ -1,0 +1,6 @@
+{
+  "schemaVersion": 1,
+  "kind": "protocol",
+  "protocols": ["action-call@1", "graphql@1", "json-rpc@1", "rest@1"],
+  "skillProtocols": {}
+}

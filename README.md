@@ -52,7 +52,7 @@ npx --no hora-core install
 
 **`--no` stops npx before it downloads**: the name is still resolved against the registry, but nothing is fetched, so neither the install script nor the bin of a stranger's package ever runs. Without it, a bin that is not installed becomes a fetch of whatever has been published under `hora-core`, an unscoped name this package does not hold.
 
-Where the package is not a dependency at all — a one-off, or a repository that is not yours to add a hook to — name it in full instead: `npx --package=@openreachtech/hora hora-core install`. What is fetched is then a scoped name nobody else can publish under, which is the guarantee the unscoped bin name never carried.
+Where the package is not a dependency at all, name it in full instead, as `npx --package=@openreachtech/hora hora-core install`. What is fetched is then a scoped name nobody else can publish under, which is the guarantee the unscoped bin name never carried. **That run places the kit and leaves no dependency behind, so the skills it placed start only where `npx` can find a compatible `hora-core` bin without fetching it.** Every hora skill a person invokes begins with `npx --no hora-core resolve`, and `--no` makes npx stop when it finds none. It looks in the repository's `node_modules/.bin`, in that of a parent directory and among global installs, so a bin found there may run in place of the version the kit came from. **Declaring the package as a dependency of the repository is the supported way**, because it puts `hora-core` in the repository's own `node_modules/.bin`. The lockfile, not the declaration, fixes its version, since npm saves a `^` range and a fresh install without a lockfile may take a newer minor release.
 
 ## Usage
 
@@ -101,7 +101,7 @@ npx --no hora-core install
 | :-- | :-- |
 | `hora-core install` | Install the kit, replacing what the previous run installed |
 | `hora-core list` | Print the entries the kit installs, installing nothing |
-| `hora-core uninstall` | Remove every entry this package installed, along with the manifest |
+| `hora-core uninstall` | Remove every entry this package installed, along with the manifest, and any entry of your own that carries the name of one it distributes |
 | `hora-core help` | Print the usage text |
 
 `--dir <path>` installs into a directory other than `.claude`.

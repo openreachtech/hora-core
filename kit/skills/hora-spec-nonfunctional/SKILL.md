@@ -13,7 +13,7 @@ Read `../hora/references/structure.md` and `../hora-spec/references/principles.m
 
 **Offer numbers as options, never as a blank.** "How many users?" produces a shrug; `200 / 2,000 / 20,000`, with today's row count named alongside, produces an answer in one exchange (`../hora/references/asking.md`).
 
-**Nothing in the `@openreachtech/hora-skills-ort-*` packages owns this stage, and nothing could.** No skill states what a project's user count or availability target should be. What is written below is which questions to ask; every answer is the requester's.
+**Nothing in the equipped skill packages owns this stage, and nothing could.** No skill states what a project's user count or availability target should be. What is written below is which questions to ask; every answer is the requester's.
 
 ---
 
@@ -119,7 +119,7 @@ which middleware the project needs, and at which server version
 | <object storage> | latest | `<its profile>` | S3-compatible object storage |
 ```
 
-- **Start from the stack handbook's default middleware table** (`docs/stack/middleware.md`) and declare what this project actually uses
+- **Start from the stack handbook's default middleware table** (the backend's `middleware` page) and declare what this project actually uses
 - **Write the server's version, not a driver's.** An npm dependency does not indicate the server version, and without it `/hora` has to guess
 - **The queue's store cannot be left out of a project with any background job** (the handbook's middleware rules). Where stage 3 already knows a job is coming, declare it now
 - **`profile` and `COMPOSE_PROFILES` are what `/hora-setup` derives from this table** — a middleware the table omits is one that never comes up, and acceptance stops rather than reviewing something that is not really running
@@ -152,4 +152,4 @@ The four numbers written, as numbers or as stated assumptions; availability, ret
 | `../hora-spec/references/stages.md` | this stage's exit condition |
 | `../hora-spec/references/principles.md` | "Scale is a number, or it is nothing" |
 | `../hora/references/spec-format.md` | "Non-functional requirements", "Manual verification" |
-| `/hora-setup`, as the project's boilerplate ships it | what it does with the middleware table |
+| `../hora-setup/SKILL.md` | what it does with the middleware table |

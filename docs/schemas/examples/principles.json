@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "kind": "principles",
+  "skillLanguages": {
+    "hoc-naming": "any",
+    "hoc-test-execution": "any",
+    "hoc-jest": "js-ts",
+    "hoc-eslint-config": "js-ts",
+    "hoc-test-cache": "js-ts"
+  }
+}
