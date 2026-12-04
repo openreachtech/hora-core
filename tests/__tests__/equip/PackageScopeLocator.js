@@ -232,6 +232,10 @@ describe('PackageScopeLocator', () => {
         relativePath: 'broken/package.json',
         text: '{',
       })
+      fixture.writeText({
+        relativePath: 'bom/package.json',
+        text: '\uFEFF{"dependencies":{"@openreachtech/hora-alpha":"^1.0.0"}}',
+      })
       fixture.writeJson({
         relativePath: 'scalar/package.json',
         hash: 'sample-app',
@@ -247,6 +251,10 @@ describe('PackageScopeLocator', () => {
         {
           input: { relativePath: 'declared' },
           expected: ['hora-alpha', 'hora-beta', 'hora-delta', 'hora-gamma'],
+        },
+        {
+          input: { relativePath: 'bom' },
+          expected: ['hora-alpha'],
         },
         {
           input: { relativePath: 'scalar' },
