@@ -183,22 +183,22 @@ Never hand-resolve a conflict textually. Redo means reproducing the same intent 
 
 **app (the hora repository) may be merged into main only after every declared repository has been merged into main.**
 
-app's merge is what releases the version: `release.yml` creates the tag, or a person does (below), and that tag means the version has been released. Because of this order, judging a release comes down to **checking a single tag on app.**
+app's merge releases the version, because `release.yml` or a person (below) then tags it. So judging a release comes down to **checking a single tag on app.**
 
-Check per declared row, against the row's own `origin/release/<version>` branch, **never the local branch** (a stale or missing one picks the wrong answer) and **not `HEAD`**, which may already sit on a later version's branch.
+Check per declared row, against the row's own `origin/release/<version>` branch, **never the local branch** (a stale or missing one misleads) and **not `HEAD`**, which may already sit on a later version's branch.
 
 ```bash
 git -C <myproject>-<row> fetch origin --prune
 git -C <myproject>-<row> merge-base --is-ancestor origin/release/<version> origin/main   # 0 = merged / 1 = not yet
 ```
 
-If even one returns `1`, **app must not be merged.** State that explicitly in the closing report. A repository with no remote configured has not been pushed yet, so report it as such. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2 (a human deleted the branch after the PR merged). A missing ref alone passes nothing: a single-branch clone lacks it, so fetch it first.
+If even one returns `1`, **app must not be merged.** Say so in the closing report, and report a repository with no remote as unpushed. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2 (a human deleted the branch after the PR merged) and the marker check below, run in the row's repository, finds its `Release <version>` marker on `origin/main`. Exit 2 alone passes nothing, as a never-pushed branch exits 2 too, and a missing ref alone passes nothing (a single-branch clone lacks it until fetched).
 
 ### Tagging a merged version
 
 **hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all three hold, it prints two commands for a person to run:
 
-1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`, or, where `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2, its `Release <version>` marker is on `origin/main`
+1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`, or, where that `ls-remote` exits 2, its `Release <version>` marker is on `origin/main`
 2. every declared row passes the check above
 3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
 
