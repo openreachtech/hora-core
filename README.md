@@ -101,7 +101,7 @@ npx --no hora-core install
 | :-- | :-- |
 | `hora-core install` | Install the kit, replacing what the previous run installed |
 | `hora-core list` | Print the entries the kit installs, installing nothing |
-| `hora-core uninstall` | Remove every entry this package installed, along with the manifest |
+| `hora-core uninstall` | Remove every entry this package installed, along with the manifest, and any entry of your own that carries the name of one it distributes |
 | `hora-core help` | Print the usage text |
 
 `--dir <path>` installs into a directory other than `.claude`.
