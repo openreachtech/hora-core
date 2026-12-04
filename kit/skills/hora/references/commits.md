@@ -198,7 +198,7 @@ If even one returns `1`, **app must not be merged.** Say so in the closing repor
 
 **hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all three hold, it prints two commands for a person to run:
 
-1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`, or, where that `ls-remote` exits 2, its `Release <version>` marker is on `origin/main`
+1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`, or, where its `ls-remote` exits 2, the `Release <version>` marker is on `origin/main`
 2. every declared row passes the check above
 3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
 
