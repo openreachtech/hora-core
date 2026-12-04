@@ -82,7 +82,7 @@ npx --no hora-core resolve
 
 終了コードは 0 で、`Wrote .hora/stack/resolved.json` と表示されます。2回目は `.hora/stack/resolved.json is up to date` です。それ以外の終了では理由が表示され、前のファイルはそのまま残ります。
 
-**終了コードが 0 なだけでは足りません。origin が1つもインストールされていなくても `resolve` は成功し、空の `origins` を書くからです。** 見つかった origin を、次のコマンドで並べてください。
+**終了コードが 0 なだけでは足りません。`resolve` は origin が1つも見つからなくても成功し、空の `origins` を書くからです。** origin は、origin を宣言するインストール済みのパッケージと、`docs/stack/README.md` の各行から作られるので、一覧が空になるのはそのどちらも無いときだけです。パッケージを手順2のとおりに上げていなくても、行があればその origin は一覧に残ります。そのため、一覧に名前があっても、パッケージが新しいことの証明にはなりません。見つかった origin を、次のコマンドで並べてください。
 
 ```sh
 node -p "require('./.hora/stack/resolved.json').origins.map(it => it.name).join('\n')"

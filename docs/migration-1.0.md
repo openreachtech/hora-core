@@ -82,7 +82,7 @@ npx --no hora-core resolve
 
 It exits with zero and prints `Wrote .hora/stack/resolved.json`, or `.hora/stack/resolved.json is up to date` on a second run. Any other exit prints the reasons, and the previous file stays in place.
 
-**A zero exit is not enough, because `resolve` also succeeds when no origin is installed, and then writes an empty `origins`.** List the origins it found with this command.
+**A zero exit is not enough, because `resolve` also succeeds when it finds no origin, and then writes an empty `origins`.** It takes an origin from each installed package that declares one and from each row of `docs/stack/README.md`, so the list is empty only when neither exists. A row keeps its origin on the list even when its package was never raised as step 2 says, so a name on the list does not prove that the package is current. List the origins it found with this command.
 
 ```sh
 node -p "require('./.hora/stack/resolved.json').origins.map(it => it.name).join('\n')"
