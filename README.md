@@ -52,7 +52,7 @@ npx --no hora-core install
 
 **`--no` stops npx before it downloads**: the name is still resolved against the registry, but nothing is fetched, so neither the install script nor the bin of a stranger's package ever runs. Without it, a bin that is not installed becomes a fetch of whatever has been published under `hora-core`, an unscoped name this package does not hold.
 
-Where the package is not a dependency at all — a one-off, or a repository that is not yours to add a hook to — name it in full instead: `npx --package=@openreachtech/hora hora-core install`. What is fetched is then a scoped name nobody else can publish under, which is the guarantee the unscoped bin name never carried.
+Where the package is not a dependency at all, name it in full instead, as `npx --package=@openreachtech/hora hora-core install`. What is fetched is then a scoped name nobody else can publish under, which is the guarantee the unscoped bin name never carried. **That run places the kit and leaves no dependency behind, so the skills it placed cannot start until the package is installed as a dependency of the repository.** Every hora skill a person invokes begins with `npx --no hora-core resolve`, which finds no local `hora-core` to run, refuses to fetch one, and stops the skill before it reads the stack.
 
 ## Usage
 
