@@ -42,11 +42,47 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         name: 'stops and asks when an adopted row has no Directory',
         pattern: /`template: null` means[^\n]*`Directory`[^\n]*stop and ask/u,
       },
+      {
+        name: 'names both fixes when an adopted row has no Directory',
+        pattern: /`template: null` means[^\n]*stop and ask[^\n]*raise the origin package to a release that declares a `template`[^\n]*declare a `Directory`/u,
+      },
     ]
 
     test.each(cases)('$name', ({ pattern }) => {
       expect(text)
         .toMatch(pattern)
+    })
+  })
+
+  describe('repository layout declaration', () => {
+    test('should read the layout from the entry point resolved with what it inherits', () => {
+      expect(text)
+        .toMatch(/repository layout is read from the entry point `specs\/<version>\/spec\.md`, resolved with the sections it inherits/u)
+    })
+
+    test('should not demand the layout be written in this version\'s entry point', () => {
+      expect(text)
+        .not
+        .toMatch(/must be written in the entry point/u)
+    })
+
+    test('should still refuse a layout written only in a feature file', () => {
+      expect(text)
+        .toMatch(/Written only in a feature file, it does not count as the declaration/u)
+    })
+  })
+
+  describe('stack layout', () => {
+    test('should stop and ask when the resolved layout is anything but multi-repo', () => {
+      expect(text)
+        .toMatch(/\| `stack\.layout` in `\.hora\/stack\/resolved\.json` is not `multi-repo` \| \*\*stop and ask/u)
+    })
+  })
+
+  describe('existing row directory', () => {
+    test('should count as fetched only when it is its own repository, else stop and ask', () => {
+      expect(text)
+        .toMatch(/already exists, skip steps 1 to 4[^\n]*`git -C <dir> rev-parse --show-toplevel` prints the directory itself[^\n]*stop and ask/u)
     })
   })
 

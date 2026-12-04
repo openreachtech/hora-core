@@ -39,7 +39,7 @@
       "additionalProperties": false
     },
     "packages": {
-      "description": "Every installed @openreachtech package with a dist/ directory, sorted by name. The scope: line of a checkpoint record copies the versions from here.",
+      "description": "Every installed @openreachtech package, sorted by name. The scope: line of a checkpoint record copies the versions from here.",
       "type": "array",
       "items": {
         "type": "object",

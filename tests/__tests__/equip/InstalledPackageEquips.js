@@ -55,6 +55,7 @@ describe('InstalledPackage', () => {
             equipRecordDirectory: {
               isEquipped: () => true,
               readRecordedVersion: () => '1.0.0',
+              collectMissingPaths: () => [],
             },
           },
           expected: [],
@@ -87,23 +88,35 @@ describe('InstalledPackage', () => {
 
 describe('InstalledPackage', () => {
   describe('#collectStaleRecordProblems()', () => {
-    describe('should name a record written for another version', () => {
+    describe('should name a record written for another version, or naming a removed entry', () => {
       const cases = [
         {
-          input: { recordedVersion: null },
+          input: { recordedVersion: null, missingPaths: [] },
           expected: [],
         },
         {
-          input: { recordedVersion: '1.0.0' },
+          input: { recordedVersion: '1.0.0', missingPaths: [] },
           expected: [],
         },
         {
-          input: { recordedVersion: '0.9.0' },
+          input: { recordedVersion: '0.9.0', missingPaths: [] },
+          expected: ['@openreachtech/hora-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `hora-alpha install` again.'],
+        },
+        {
+          input: { recordedVersion: '1.0.0', missingPaths: ['.claude/skills/alpha', '.claude/skills/beta'] },
+          expected: ['@openreachtech/hora-alpha is recorded as equipped, but .claude/skills/alpha is missing. Run `hora-alpha install` again, with the same `--dir` if one was given.'],
+        },
+        {
+          input: { recordedVersion: null, missingPaths: ['.claude/agents/alpha.md'] },
+          expected: ['@openreachtech/hora-alpha is recorded as equipped, but .claude/agents/alpha.md is missing. Run `hora-alpha install` again, with the same `--dir` if one was given.'],
+        },
+        {
+          input: { recordedVersion: '0.9.0', missingPaths: ['.claude/skills/alpha'] },
           expected: ['@openreachtech/hora-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `hora-alpha install` again.'],
         },
       ]
 
-      test.each(cases)('recordedVersion: $input.recordedVersion', ({ input, expected }) => {
+      test.each(cases)('recordedVersion: $input.recordedVersion, missingPaths: $input.missingPaths', ({ input, expected }) => {
         const installedPackage = new InstalledPackage({
           directoryName: 'hora-alpha',
           packageHash: { version: '1.0.0' },
@@ -112,6 +125,7 @@ describe('InstalledPackage', () => {
         const received = installedPackage.collectStaleRecordProblems({
           equipRecordDirectory: {
             readRecordedVersion: () => input.recordedVersion,
+            collectMissingPaths: () => input.missingPaths,
           },
           recordName: 'hora-alpha',
           binName: 'hora-alpha',

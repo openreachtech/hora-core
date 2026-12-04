@@ -1,4 +1,4 @@
-<!-- 日本語版: [stack-formats.ja.md](./stack-formats.ja.md) — 片方を直したら、同じコミットでもう片方も直してください -->
+<!-- 日本語版: [stack-formats.ja.md](./stack-formats.ja.md)。片方を直したら、同じコミットでもう片方も直してください -->
 
 # Stack formats
 
@@ -56,7 +56,7 @@ An origin package lists the language and protocol packs it needs in `peerDepende
 
 ## `hora.stack.json`
 
-A project keeps the file at the root of its hora repository. **It decides only what the project installs.** Which origin each row uses, and which protocol each server speaks, stay in the spec, and `/hora-plan` stops when the two disagree. A person or a tool that generates the project writes the file. No hora skill rewrites it.
+A project keeps the file at the root of its hora repository. **It decides only what the project installs.** Which origin each row uses, and which protocol each server speaks, stay in the spec. `resolve` checks the role of each origin it names, as the row's `Role` cell or the declaration gives it, and checks `defaultProtocol` against what the packages declare they serve and consume (below). A person or a tool that generates the project writes the file. No hora skill rewrites it.
 
 | Field | Meaning |
 |---|---|
@@ -91,7 +91,7 @@ The two later values are in the format now so that a file written today stays va
 | `packages` | every installed `@openreachtech` package with its version and its declared `kind`, or `null` without a declaration. A checkpoint's `scope:` line copies the versions from here |
 | `origins` | every origin, with its declaration fields, the row of `docs/stack/README.md` that names it, and the path of each handbook page |
 | `skills.anyRow` | skills every row may match: language-free principles skills, packages without a declaration, and the project's own skills |
-| `skills.byOrigin` | per origin, its package's skills, the protocol skills whose mark it serves or consumes, and the principles skills marked with its language |
+| `skills.byOrigin` | per origin, its package's skills, every skill of a `language` package that declares the origin's `language`, the protocol skills whose mark it serves or consumes, and the principles skills marked with its language |
 
 **A row of `docs/stack/README.md` wins over a declaration of the same origin**, cell by cell, and a row with no declaration still makes an origin, so a project with only `docs/stack/` passes the start check. **A page under `docs/stack/` wins over the package's page at the same path**, file by file. Existing projects keep their whole `docs/stack/` as overrides, and new projects run on the packages' pages alone.
 

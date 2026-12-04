@@ -1,4 +1,4 @@
-<!-- English: [stack-formats.md](./stack-formats.md) — 片方を直したら、同じコミットでもう片方も直してください -->
+<!-- English: [stack-formats.md](./stack-formats.md)。片方を直したら、同じコミットでもう片方も直してください -->
 
 # 技術スタックの書式
 
@@ -56,7 +56,7 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 
 ## `hora.stack.json`
 
-プロジェクトは、このファイルを hora リポジトリの一番上に置きます。**このファイルが決めるのは、何を入れるかだけです。** 行ごとの origin と、サーバーごとのプロトコルは spec が決めます。両者が合わないとき、`/hora-plan` は止まります。このファイルは人か、プロジェクトを作る道具が書きます。hora のスキルは書き換えません。
+プロジェクトは、このファイルを hora リポジトリの一番上に置きます。**このファイルが決めるのは、何を入れるかだけです。** 行ごとの origin と、サーバーごとのプロトコルは spec が決めます。`resolve` は、名前を挙げた各 origin の role を、行の `Role` セルか宣言が与えるとおりに確かめ、`defaultProtocol` を、パッケージが宣言する提供と利用に照らします（下記）。このファイルは人か、プロジェクトを作る道具が書きます。hora のスキルは書き換えません。
 
 | 項目 | 意味 |
 |---|---|
@@ -91,7 +91,7 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 | `packages` | 入っている `@openreachtech` のパッケージと、その版と、宣言の `kind`（宣言が無ければ `null`）。関所の記録の `scope:` は、ここから版を写す |
 | `origins` | すべての origin。宣言の項目、その origin を書いた `docs/stack/README.md` の行、ハンドブックの各ページの場所 |
 | `skills.anyRow` | どの行でも照合してよいスキル：言語に依らない principles のスキル、宣言の無いパッケージ、プロジェクトが自分で書いたスキル |
-| `skills.byOrigin` | origin ごとに、そのパッケージのスキル、印のプロトコルがその origin の `serves`・`consumes` に入るプロトコルのスキル、その origin の言語の印が付いた principles のスキル |
+| `skills.byOrigin` | origin ごとに、そのパッケージのスキル、その origin の `language` を宣言する `language` パッケージのすべてのスキル、印のプロトコルがその origin の `serves`・`consumes` に入るプロトコルのスキル、その origin の言語の印が付いた principles のスキル |
 
 **同じ origin では、`docs/stack/README.md` の行が宣言に勝ちます**（セルごと）。宣言の無い行も origin になるので、`docs/stack/` しか持たないプロジェクトも開始の確認を通ります。**`docs/stack/` のページは、同じパスのパッケージのページに勝ちます**（ファイルごと）。今あるプロジェクトは `docs/stack/` をそのまま上書きとして使い、新しいプロジェクトはパッケージのページだけで動きます。
 

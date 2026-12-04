@@ -215,6 +215,49 @@ describe('StackResolveCommand', () => {
       })
     })
 
+    describe('with a package without a dist directory', () => {
+      test('should list the package with a null kind and add no origin or skill', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.writeJson({
+          relativePath: 'node_modules/@openreachtech/hora-sample-tools/package.json',
+          hash: {
+            name: '@openreachtech/hora-sample-tools',
+            version: '0.2.0',
+          },
+        })
+        fixture.writeJson({
+          relativePath: 'node_modules/@openreachtech/hora-sample-tools/config/tools.json',
+          hash: {},
+        })
+
+        const received = runResolve({ fixture })
+        const resolved = readResolved({ fixture })
+
+        fixture.remove()
+
+        expect(received)
+          .toBe(0)
+        expect(resolved.packages)
+          .toContainEqual({
+            name: '@openreachtech/hora-sample-tools',
+            version: '0.2.0',
+            kind: null,
+          })
+        expect(resolved.origins.map(it => it.name))
+          .toEqual(['acme-api', 'acme-web'])
+        expect(resolved.skills)
+          .toEqual({
+            anyRow: ['hora', 'sample-principles-any'],
+            byOrigin: {
+              'acme-api': ['sample-api-resolvers', 'sample-graphql', 'sample-principles-js', 'sample-rest'],
+              'acme-web': ['sample-graphql', 'sample-principles-js', 'sample-rest', 'sample-web-components'],
+            },
+          })
+      })
+    })
+
     describe('with docs/stack only', () => {
       test('should make an origin of each row of the catalog table', () => {
         const fixture = ResolveProjectFixture.create()

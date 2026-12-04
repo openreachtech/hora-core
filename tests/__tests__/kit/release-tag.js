@@ -88,6 +88,26 @@ describe('release tag command', () => {
         .toMatch(/every version that has an `origin\/release\/<version>`/u)
     })
 
+    test('should also check a version under specs/ on origin/main whose release branch is gone', () => {
+      expect(commits)
+        .toMatch(/every version with a directory under `specs\/` on `origin\/main`, no tag and no `origin\/release\/<version>`/u)
+    })
+
+    test('should pass condition 1 for a gone branch whose opening marker is on origin/main', () => {
+      expect(commits)
+        .toMatch(/1\. `origin\/release\/<version>`[^\n]*ancestor of `origin\/main`[^\n]*exits 2[^\n]*`Release <version>` marker is on `origin\/main`/u)
+    })
+
+    test('should take the opening marker on origin/main as the tip of a gone branch, matching the subject exactly', () => {
+      expect(commits)
+        .toContain('tip=$(git log origin/main --no-merges --format=\'%H %s\' | awk -v s=\'Release <version>\' \'{ h = $1; sub(/^[^ ]+ /, "") } $0 == s { m = h } END { print m }\')')
+    })
+
+    test('should fail condition 1 when the marker changes a file', () => {
+      expect(commits)
+        .toContain('test -z "$(git diff-tree --no-commit-id --name-only -r "$tip")"')
+    })
+
     test('should pass a row only when its remote branch is merged or gone', () => {
       expect(commits)
         .toMatch(/exits 2 \(a human deleted the branch after the PR merged\)/u)

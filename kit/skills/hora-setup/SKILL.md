@@ -25,7 +25,7 @@ Read `../hora/references/structure.md` first: the repository layout, where a per
 
 **Step 4 owns nothing but the list.** Which directories are verification units is this skill's own knowledge: one per created row, each with the test command already recorded under "How to check" in `.hora/tree/<repository>.md`. That list is the whole of what it hands over. What a cache declaration looks like, where it lives, and what git must ignore for it belong to the skills covering test caching, matched at run time by description like any other delegate. **Nothing here authors that declaration itself**, and a project with no such skill equipped is fully set up without one.
 
-**It is idempotent, and it re-evaluates on every version.** Repositories arrive in later versions, so passing this once is not the end of it. Anything already there is passed over.
+**It is idempotent, and it re-evaluates on every version.** Anything already there is passed over.
 
 ### Which source wins
 
@@ -49,13 +49,14 @@ If there is no declaration, **stop here and ask.** Adding a repository is an arc
 
 | Detection | Action |
 |---|---|
+| `stack.layout` in `.hora/stack/resolved.json` is not `multi-repo` | **stop and ask.** No other layout is supported yet |
 | No repository layout section | **stop and ask** |
 | An `Origin` value the origin catalog does not list (`../hora/references/structure.md`, "How to find the origin catalog") | **stop and ask.** It is not an origin |
 | A row count outside an origin's stated bounds (the catalog's "how many") | **stop and ask.** The bounds are the stack's architectural constraints |
 | An origin whose `pages.origin` in `.hora/stack/resolved.json` is `null` | **stop and ask**, naming the origin. Nothing says what to fill in |
 | No table of servers | **stop and ask.** Contracts cannot be derived |
 
-**The repository layout must be written in the entry point (`specs/<version>/spec.md`).** Written in a feature file, it does not count as the declaration.
+**The repository layout is read from the entry point `specs/<version>/spec.md`, resolved with the sections it inherits** (`../hora/references/spec-format.md`). Written only in a feature file, it does not count as the declaration.
 
 Settle the project name first, from `specs/<version>/spec.md`. **If it is not written, stop here and ask.** It must not be derived from the directory name, and, unlike most required roles, **it must not be taken from a declared Source either.** The project name and the repository layout are decisions, not facts to locate.
 
@@ -70,7 +71,7 @@ Settle the project name first, from `specs/<version>/spec.md`. **If it is not wr
 | `{ repository, tags }` | `repository` is the template, `<owner>/<name>` on GitHub unless the origin page names another host. `tags` is a version range such as `>=1.0.0 <2.0.0` |
 | `null` | the row adopts an existing repository (below) |
 
-**`template: null` means the row adopts an existing repository.** Nothing is fetched, and the spec's repository layout then needs a `Directory` for the row, **else stop and ask.**
+**`template: null` means the row adopts an existing repository.** Nothing is fetched, and the row needs a `Directory`, **else stop and ask**, naming both fixes. Either raise the origin package to a release that declares a `template`, or declare a `Directory` for an existing repository.
 
 **Pick the newest tag of `repository` inside the `tags` range.** List the tags (`git ls-remote --tags --refs https://github.com/<repository>`), keep the ones that read as `x.y.z` with an optional leading `v` and no pre-release part, keep those the range includes, and take the highest by version order. A tag outside the range is never taken, however new. No tag inside the range means **stop and ask**, naming the repository and the range. **Record the tag taken** in the row's `.hora/tree/<repository>.md` (step 2).
 
@@ -112,7 +113,7 @@ eslint.config.js    `ignores` already covers '*-backend*/' and '*-frontend*/'
 
 **A directory named anything else matches neither, and both failures are silent.** An unexcluded implementation repository gets committed wholesale into the hora repository, and the root's eslint walks into a repository whose config is not its own. Add one entry per unmatched directory, to both files, and **report that you added it.** Write the entry exactly as declared, with no wildcard around it: the built-in patterns cover a family of generated names, and a declared directory is one literal name.
 
-**If `<that directory>` already exists, skip steps 1 to 4 for that row** and treat it as already fetched, however it got there. **A row with a `Directory` column always takes this path**, and so does a `template: null` row. `../hora/references/commits.md`'s branch rule still applies to it (fetch and branch from `origin/main` if `release/<version>` is missing, with the same empty marker once created). It is just not the fresh-`git init` case. This is not only for the idempotent re-run: a template may be private, so a non-interactive session's own fetch fails for lack of credentials until a human places the row beforehand, and the origin page says whether that applies. **Still run steps 5 onward for that row**, because each is its own idempotent check, not an all-or-nothing skip.
+**If `<that directory>` already exists, skip steps 1 to 4 for that row** and treat it as already fetched, however it got there. **It counts only when `git -C <dir> rev-parse --show-toplevel` prints the directory itself, as `pwd -P` there does, else stop and ask**, because a run that stopped before step 3 leaves a tree where `git -C <dir>` acts on the hora repository. **A row with a `Directory` column always takes this path**, and so does a `template: null` row. `../hora/references/commits.md`'s branch rule still applies to it (fetch and branch from `origin/main` if `release/<version>` is missing, with the same empty marker once created). It is just not the fresh-`git init` case. This is not only for the idempotent re-run: a template may be private, so a non-interactive session's own fetch fails for lack of credentials until a human places the row beforehand, and the origin page says whether that applies. **Still run steps 5 onward for that row**, because each is its own idempotent check, not an all-or-nothing skip.
 
 **A row is fetched as its tagged tree, never cloned**, so that hundreds of commits from somebody else's repo never land on a product repository's `main`. There is no `.git` to throw away: the repository starts from `git init`, and nothing that removes a `.git`, an operation Claude Code may refuse, is ever run.
 
@@ -228,7 +229,7 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 
 **Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A delegation that went unfilled records having gone unfilled, and a line left out is indistinguishable from a run in which nobody looked.
 
-**This is a copy, not a source.** It exists because `/hora-build` crosses many sessions. **On any disagreement, the tree wins**, and the record gets rewritten from it.
+**On any disagreement, the tree wins**, and the record gets rewritten from it.
 
 ---
 
