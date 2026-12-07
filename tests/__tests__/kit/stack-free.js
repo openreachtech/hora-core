@@ -50,6 +50,16 @@ const forbiddenTokens = [
   { token: 'qdrant', pattern: /qdrant/iu },
   { token: 'mentsu', pattern: /mentsu/iu },
   { token: 'hora-cache', pattern: /hora-cache/iu },
+  { token: 'django', pattern: /django/iu },
+  { token: 'python', pattern: /python/iu },
+  { token: 'nextjs', pattern: /next\.?js/iu },
+  { token: 'react', pattern: /\breact\b/iu },
+  { token: 'npm', pattern: /\bnpm\b/iu },
+  { token: 'eslint', pattern: /eslint(?!-exception)/iu },
+  { token: 'jest', pattern: /\bjest\b/iu },
+  { token: 'pytest', pattern: /pytest/iu },
+  { token: 'ruff', pattern: /\bruff\b/iu },
+  { token: 'vitest', pattern: /vitest/iu },
 ]
 
 /*
@@ -57,7 +67,20 @@ const forbiddenTokens = [
  * pair per line, with the reason beside it. Empty is the expected state.
  */
 const allowedMentions = [
-  // { relativePath: 'skills/<skill>/SKILL.md', token: '<token>', reason: '<why>' },
+  { relativePath: 'skills/hora-fast/references/heavy-commands.md', token: 'jest', reason: 'documents run-heavy.mjs jest worker-memory flags' },
+  { relativePath: 'skills/hora-fast/references/heavy-commands.md', token: 'npm', reason: 'documents run-heavy.mjs npm test inspection' },
+  { relativePath: 'skills/hora-fast/scripts/HeavyCommandRunner.mjs', token: 'jest', reason: 'run-heavy.mjs jest launcher' },
+  { relativePath: 'skills/hora-fast/scripts/HeavyCommandRunner.mjs', token: 'npm', reason: 'run-heavy.mjs npm test script inspection' },
+  { relativePath: 'skills/hora-fast/scripts/JestLaunch.mjs', token: 'jest', reason: 'run-heavy.mjs jest command detector' },
+  { relativePath: 'skills/hora-fast/scripts/JestLaunch.mjs', token: 'npm', reason: 'run-heavy.mjs npm test script detector' },
+  { relativePath: 'skills/hora-fast/scripts/JestWorkerPlanner.mjs', token: 'jest', reason: 'run-heavy.mjs jest worker memory planner' },
+  { relativePath: 'skills/hora-fast/scripts/NpmConfigKeys.mjs', token: 'npm', reason: 'run-heavy.mjs npm config key table' },
+  { relativePath: 'skills/hora-fast/scripts/NpmRunArguments.mjs', token: 'npm', reason: 'run-heavy.mjs npm run argument parser' },
+  { relativePath: 'skills/hora-fast/scripts/PackageLocator.mjs', token: 'npm', reason: 'run-heavy.mjs npm workspace package locator' },
+  { relativePath: 'skills/hora-fast/scripts/PackageManifest.mjs', token: 'npm', reason: 'run-heavy.mjs package.json reader' },
+  { relativePath: 'skills/hora-fast/scripts/PackageTestScript.mjs', token: 'jest', reason: 'run-heavy.mjs npm test script jest analyzer' },
+  { relativePath: 'skills/hora-fast/scripts/PackageTestScript.mjs', token: 'npm', reason: 'run-heavy.mjs npm test script analyzer' },
+  { relativePath: 'skills/hora-fast/scripts/PackageWorkspaces.mjs', token: 'npm', reason: 'run-heavy.mjs npm workspace selector' },
 ]
 
 /**
