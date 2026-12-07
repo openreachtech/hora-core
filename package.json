@@ -37,8 +37,7 @@
   "engines": {
     "node": ">=20.0.0"
   },
-  "dependencies": {
-  },
+  "dependencies": {},
   "devDependencies": {
     "@openreachtech/eslint-config": "^4.5.0",
     "@openreachtech/jest-constructor-spy": "^1.1.2",
@@ -62,8 +61,9 @@
     "flatted": "^3.4.2",
     "glob@10": "^14.0.2",
     "glob@13": "^14.0.2",
-    "minimatch@9": "^11.0.8",
-    "minimatch@10": "^11.0.8"
+    "minimatch@9": "^11.0.10",
+    "minimatch@10": "^11.0.10",
+    "minimatch@11": "^11.0.10"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
