@@ -174,10 +174,9 @@ Once a version is done, check whether the next version's `specs/<version>/` exis
 Upgrade any missing or stale `.hora/tree/<repository>.md` via `/hora-setup` first ("When a tree record is stale"), then run its `## How to check` whole-repository lint and test commands in each named directory. Else check `resolved.json`'s origin page, or stop and ask.
 
 ```bash
-# per row, in its Runs in (or Directory)
-cd <Runs in>
-<lint command>
-<test command>
+# each command in its own Runs in
+cd <lint Runs in> && <lint command>
+cd <test Runs in> && <test command>
 ```
 
 The parent (`myproject-app`) also has its own root lint check, a self-check of the root config rather than `.claude/`'s markdown.
