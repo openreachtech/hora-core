@@ -286,7 +286,7 @@ This is the command that asks questions. It works through the resolved spec and 
 |---|---|
 | **use cases**, per feature | checkpoints 2, 9 and 11 have nothing to verify against |
 | **acceptance criteria**, per feature | "what counts as done" would have to be invented |
-| **the kind of each API operation** — query / mutation / subscription / REST | checkpoints 3, 6 and 14 cannot choose which convention to follow |
+| **the kind of each API operation**, as its server's protocol defines | checkpoints 3, 6 and 14 cannot choose which convention to follow |
 | the implementation scope, split into "for now" and "permanently" | the design cannot tell an extension point from a dead abstraction |
 | **the version's own acceptance criteria** — or `none` | the whole-version sweep has nothing to judge the product against |
 | **a criterion reaching a feature built later**, or an order that contradicts a `depends` | four runs act on it — checkpoint 1 builds from it, 6 and 16 write a test for it, 18 fails it |

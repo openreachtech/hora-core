@@ -230,7 +230,7 @@ First [check stack compatibility](./references/stack-check.md). Then check every
 |---|---|---|
 | **Use cases per feature** — except a section carrying `<!-- baseline: inventoried -->` | checkpoints 2, 9 and 11 have nothing to verify against | **yes** |
 | **Acceptance criteria per feature** — the same exception, and only those two | "what counts as done" would have to be invented | **yes** |
-| **The kind of each API operation** — query / mutation / subscription / REST renderer | checkpoints 3, 6 and 14 cannot choose which convention to follow | **yes** |
+| **Each API operation's kind**, from the [server's protocol rules](./references/protocol-handover.md) | checkpoints 3, 6 and 14 cannot choose a convention | **yes** |
 | **A stated caller per operation**, and an actors table to state it against | the operation gets whatever filter its neighbours had | **yes** |
 | **A listed section carrying a usecases block, an acceptance block, a screen section or a data-model table of its own** | it is specified and listed at once, and nothing decides which half the checkpoints run against | **yes** |
 | **A feature's use cases and acceptance criteria reaching no further than that feature and its `depends`** | four separate runs act on a block that reaches forward (below) | **yes** |
@@ -320,7 +320,7 @@ whether an extension point should be left in place.
 | `missing-usecase` | a feature with no stated use cases | yes |
 | `missing-acceptance` | missing acceptance criteria, or a version with no `Version acceptance criteria` section and no `none` | yes |
 | `forward-reference` | a feature's use case or acceptance criterion reaches a feature built after it, or the written order contradicts a `depends`. **Fixed at `/hora-spec`, stage 2 — never here** | yes |
-| `undefined-api-kind` | an operation whose kind (query / mutation / subscription / REST) is not stated | yes |
+| `undefined-api-kind` | an operation whose kind under the server's protocol rules is not stated | yes |
 | `missing-authorization` | an operation, a screen or a spec that does not say who may reach it | yes |
 | `unmet-usecase` | a stated use case that the design as written cannot complete | yes |
 | `spec-proposal` | an improvement `/hora-spec` proposed and whoever decided declined or deferred it. **Recorded so it is not proposed again every run** | no |
@@ -369,14 +369,7 @@ RpaFlowsInput                the fields are unknown
 
 **Not per repository.** One backend repository holds several servers, and each has its own contract.
 
-```
-.hora/contracts/1.0.0/
-  employee-api.<ext>
-  admin-api.<ext>
-  public-rest.<ext>
-```
-
-**Read the contract form in the stack handbook's `artifacts` page**, under "The contract a server's consumers read", for the server's protocol.
+Use the [server's protocol rules](./references/protocol-handover.md) for the contract format.
 
 **A contract is only made for a server whose consumer is in another repository or outside.** The declaration's `consumer` column decides it.
 

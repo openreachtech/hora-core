@@ -163,7 +163,7 @@ AttendancesInput                      fields unknown
                                       → ask. blocking: yes
 ```
 
-Writing the schema definition directly, in the form the handbook names for the server's protocol, is the most reliable option, and a spec may do that instead of the table.
+Prefer writing the schema in the form its server's protocol rules define (`../hora-plan/references/protocol-handover.md`). It can replace the table.
 
 **A REST server's row is written only when the server table declares a REST protocol**, and the renderer's own name is what gets implemented:
 
