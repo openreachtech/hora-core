@@ -36,5 +36,12 @@ describe('skills/hora-plan/references/stack-check.md', () => {
       expect(received)
         .toMatch(/missing from a consuming row's `consumes`[^.]+stop and ask[^.]+`blocking: yes`/u)
     })
+
+    test('should record an undeclared origin and skip only that row', () => {
+      expect(received)
+        .toMatch(/`serves` and `consumes` are both empty and its `defaultProtocol` is `null`[^.]+undeclared/u)
+      expect(received)
+        .toMatch(/Record `protocols not declared for <origin>`[^.]+skip only that row's protocol check/u)
+    })
   })
 })
