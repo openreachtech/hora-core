@@ -149,7 +149,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### [wing] How to test a checkpoint's files
 
-**Run `## How to check`'s test command in `.hora/tree/<repository>.md` (in its directory, on written tests if per-file is listed, output to a file)** (below). Else check `resolved.json`'s origin page, or stop and ask.
+**Run `## How to check`'s `test one file` row in `.hora/tree/<repository>.md` on written tests (in its directory, output to a file; else `test`)** (below). Else check `resolved.json`'s origin page, or stop and ask.
 
 ### Step 3 — matching a checkpoint to the skills that cover it
 

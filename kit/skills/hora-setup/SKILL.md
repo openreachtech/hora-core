@@ -196,7 +196,7 @@ Write it to `.hora/tree/<repository>.md`. **The first line is the format line**,
 | ... | ... | ... |
 ```
 
-**`## How to check` lists the commands that verify the repository**, as its own tree defines them: lint, type check, test, build, and any other the repository runs before a change is accepted. One row each, with the directory it runs in (`../hora/references/structure.md`, "Where a per-repository command runs") and the form that runs one test file where the tree has one. Copy the commands from the `CLAUDE.md` or the scripts the tree holds, never from memory. **For an adopted row the commands come from a person, and this skill asks for them** (`../hora/references/asking.md`, a question, after its `🤔 hora-setup waiting | the check commands of <repository> | -> its "How to check" section` line). Write the answer into the section, with `<!-- kept by hand -->` right under its heading. A person edits nothing under `.hora/`, which hora skills alone write.
+**`## How to check` lists the commands that verify the repository**, as its own tree defines them: lint, type check, test, build, and any other the repository runs before a change is accepted. One row each, with the directory it runs in (`../hora/references/structure.md`, "Where a per-repository command runs"). Add a `test one file` row invoking the row's test runner directly on given paths with no fixed worker flags (never through a wrapper script that pins worker counts, so `/hora-fast` can set worker limits). Copy commands from `CLAUDE.md` or the tree's scripts, never from memory. **For an adopted row the commands come from a person, and this skill asks for them** (`../hora/references/asking.md`, a question, after its `🤔 hora-setup waiting | the check commands of <repository> | -> its "How to check" section` line). Write the answer into the section, with `<!-- kept by hand -->` right under its heading. A person edits nothing under `.hora/`, which hora skills alone write.
 
 **`## Dependency files` lists the files that declare and pin dependencies**, relative to the repository root: each manifest and each lock file, one row per file. **`## Internal packages` lists the packages inside the repository that other code imports by name**, with their paths. Where there are none, it reads `none`.
 
@@ -237,15 +237,15 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 
 | Not done | Why |
 |---|---|
-| Baking the template into the project (vendoring) | upstream is updated piecemeal over time. It would also contradict the parent's `.gitignore` |
-| Cloning the template, or holding an upstream remote | mixes somebody else's commits into the product repo's history |
-| Turning it into a submodule | the consistency gained is not worth the added complexity |
-| Restating the origin page's contents in this file | the stack owns them, and a copy here goes stale the first time it moves |
-| Authoring a test cache's own declaration | its shape belongs to whichever equipped skill covers caching, and a copy here goes stale the first time that moves |
-| Baking the template's conventions into this file | they will disagree with the real thing eventually. Step 2 reads it in place instead |
-| Inventing the check commands of an adopted row | the repository is its own team's, so a person supplies them and this skill writes them down |
-| Bumping a dependency's version | following upstream is a human's deliberate action |
-| Starting the middleware | a human does that when they want it. `/hora-accept` is where an environment becomes a prerequisite, and it says so rather than acting |
+| Vendoring the template | upstream updates piecemeal and it conflicts with `.gitignore` |
+| Cloning or keeping an upstream remote | mixes template history into the product repo |
+| Turning it into a submodule | adds complexity without enough gain |
+| Restating the origin page here | the stack owns it; a copy goes stale |
+| Authoring a test cache declaration | its shape belongs to the caching skill |
+| Baking template conventions here | step 2 reads the real tree instead |
+| Inventing checks for an adopted row | a person supplies them and this skill records them |
+| Bumping dependency versions | following upstream is a human decision |
+| Starting middleware | `/hora-accept` reports when it is needed |
 
 ---
 
