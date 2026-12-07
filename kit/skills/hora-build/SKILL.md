@@ -145,7 +145,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### [wing] How to lint a checkpoint's files
 
-**Run `## How to check`'s lint command in `.hora/tree/<repository>.md` in its directory (narrowed to touched files if supported, fixing first if listed); only violations in touched files count.** Else check `resolved.json`'s origin page, or stop and ask.
+**In its directory, run `## How to check`'s `fix one file` (if listed) then `lint one file` from `.hora/tree/<repository>.md` on touched files (else `lint`; only touched-file errors count).** Else check `resolved.json`'s origin page, or stop and ask.
 
 ### [wing] How to test a checkpoint's files
 
