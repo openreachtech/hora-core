@@ -82,7 +82,7 @@ A framework, a package from the catalog, any installed third-party dependency: *
 
 **Never install or uninstall dependencies yourself.** A dependency goes on its own branch, committed as the row's manifest and lock file (`.hora/tree/<repository>.md`, `## Dependency files`), by `/hora` itself; mixing one into a checkpoint buries intent in generated lines. **Report it under `dependencies`** and `/hora-build` installs it, then hands the checkpoint back to continue.
 
-The catalog check is **checkpoint 5's job**, once per feature when `@openreachtech/hora-ecosystem` is installed at the hora root (otherwise checkpoint 5 records "no in-house package catalog for this stack" and passes).
+The catalog check is **checkpoint 5's job** when `@openreachtech/hora-ecosystem` is installed at the root; when absent, only the catalog check passes ("no in-house package catalog for this stack"), not its modules.
 
 ---
 
