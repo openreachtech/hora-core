@@ -21,9 +21,11 @@ Read `../hora/references/structure.md` (the layout, the invariants, where and ho
 
 ## Where to start
 
-**If a backend row is declared, and an equipped skill covers exclusive row-id allocation, clear that allocator's lock unconditionally before touching any checkpoint** (its own file describes clearing a stale lock). Nothing holds that lock across invocations, so one still standing at the start of a run is leftover.
+**Before reading any `.hora/tree/<repository>.md`, check whether it is missing or stale (`../hora-setup/SKILL.md`, "When a tree record is stale") and run `/hora-setup` to upgrade it first.** Direct `/hora-build` runs never stop to ask over an older tree format.
 
-**Then allocate this feature's id prefix once through that skill, before its first implementing checkpoint, and hand that same prefix to every agent that works in the backend row.** The allocator returns the same prefix for the same requester however often it is asked, so allocating here costs one call and leaves the lock free — where several units run at once, asking for themselves would queue them behind each other's lock.
+**If a backend row is declared and an equipped skill covers exclusive row-id allocation, clear its lock unconditionally before any checkpoint** (a standing lock is leftover).
+
+**Then allocate this feature's id prefix once through that skill before its first implementing checkpoint and pass it to every backend agent** (the allocator is idempotent; calling it once avoids unit lock contention).
 
 ```
 1. Read .hora/tasks/<version>/_plan.md

@@ -171,7 +171,7 @@ Once a version is done, check whether the next version's `specs/<version>/` exis
 
 ### Running lint and test for the whole repository
 
-Run the whole-repository lint and test commands that `/hora-setup` recorded under `## How to check` in `.hora/tree/<repository>.md`, in each command's named directory. If absent, check the row's origin page in `.hora/stack/resolved.json`; if neither names them, stop and ask.
+Upgrade any missing or stale `.hora/tree/<repository>.md` via `/hora-setup` first ("When a tree record is stale"), then run its `## How to check` whole-repository lint and test commands in each named directory. Else check `resolved.json`'s origin page, or stop and ask.
 
 ```bash
 # for each declared repository
