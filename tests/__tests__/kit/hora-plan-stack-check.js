@@ -44,6 +44,11 @@ describe('skills/hora-plan/references/stack-check.md', () => {
         .toMatch(/every repository row[^\n]+`stack\.backend`[^\n]+`stack\.frontends`[^\n]+no `role`/iu)
     })
 
+    test('should skip a server with an undeclared backend even when its protocol uses a legacy name', () => {
+      expect(received)
+        .toContain('If the backend is undeclared, skip all protocol checks for its servers, including legacy names.')
+    })
+
     test('should accept a legacy name only when it uniquely identifies a declared protocol', () => {
       expect(received)
         .toMatch(/legacy name[^\n]+case-insensitively[^\n]+before `@`[^\n]+exactly one ID/u)
