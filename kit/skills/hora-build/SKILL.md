@@ -453,9 +453,9 @@ Rarely, two lint rules conflict outright: fixing one violation only trips the ot
 
 **Detecting a genuine loop needs every lint error this fix loop has ever seen, not only the latest.** Keep every reported violation (rule, file, line) from every attempt. The moment a newly-reported violation exactly matches one already kept, that is proof of a loop — act on it immediately, without waiting for the retry limit.
 
-**The retry limit is five attempts per checkpoint. Reaching it without an exact repeat is handled the same way.** There is no way to tell the two apart from here, and stopping to ask a human over a trivial style rule is not worth it either way.
+**The retry limit is five attempts per checkpoint, handled identically.** Stopping a person over a style contradiction is not worth it.
 
-**Either trigger resolves identically:** from every distinct violation kept so far, pick whichever rule sits lowest on the protection order below, cut an `adhoc/<rule-name>-in-<filename>` branch, add a file-scoped override disabling that one rule for that one file **in that repository's own lint config**, and merge it in like any other branch. Report it as an `eslint-exception` question (`blocking: no`, **fail-loud**: name it on its own in the closing report). **Reset the retry count and run lint again.**
+**If a wing or an equipped convention for this row sets its own suppression rule (such as a line-level ignore), follow that instead.** Otherwise, on a JS row, pick the rule lowest on the protection order below, cut `adhoc/<rule-name>-in-<filename>`, add a file-scoped override in **that repository's own lint config**, merge it, and report `eslint-exception` (`blocking: no`, **fail-loud**). **Reset the retry count and run lint again.**
 
 **Which rule gets disabled follows a fixed protection order, most-protected first:**
 
