@@ -1,6 +1,6 @@
 # Read the server's protocol rules
 
-Match the equipped protocol pack skill for the server's resolved protocol ID via `../../hora/references/structure.md` ("How the match is made"). Read it for operation kinds and contract format.
+Match the equipped protocol pack skill for the server's protocol via `../../hora/references/structure.md` ("How the match is made"). Read it for operation kinds and contract format.
 
 For each rule the skill lacks, or if no skill matches, read the backend origin's `origins[].pages.artifacts` page from `.hora/stack/resolved.json`. Stop and ask only if neither supplies that rule.
 

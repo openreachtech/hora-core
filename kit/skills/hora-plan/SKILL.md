@@ -350,18 +350,9 @@ whether an extension point should be left in place.
 
 Write them into `.hora/contracts/<version>/`.
 
-**The largest risk of having split into repositories is contract drift.** Let each repository derive its schema from the spec independently and they will disagree. Derive once before implementing, pin it, and have every side read that.
+Derive and pin each contract before implementation so all repositories use the same schema.
 
-The spec's API tables usually already carry schema names, inputs and results. **When there is no actual schema definition:**
-
-```
-RpaFlowsInput(pagination)    the contents are indicated in parentheses
-                            → derive it after the shape of an existing schema. blocking: no
-                              record in a question what was derived, and how
-
-RpaFlowsInput                the fields are unknown
-                            → this would mean inventing the shape of an API. blocking: yes
-```
+If the spec names input fields without defining their shape, use an existing schema as a model. Record what you derived and how in a `blocking: no` question. If the fields are unknown, stop and ask (`blocking: yes`).
 
 **Every operation's kind belongs in the contract, not only its shape.** The contract is where checkpoints 3, 6 and 14 each read it from.
 
@@ -369,9 +360,11 @@ RpaFlowsInput                the fields are unknown
 
 **Not per repository.** One backend repository holds several servers, and each has its own contract.
 
-Use the [server's protocol rules](./references/protocol-handover.md) for the contract format.
-
 **A contract is only made for a server whose consumer is in another repository or outside.** The declaration's `consumer` column decides it.
+
+If the backend is undeclared, use the protocol named in the server row. If absent, ask which protocol that server uses (`undefined-detail`, `blocking: yes`) and write no contract for it until answered. A default marker names no protocol here.
+
+Use the [server's protocol rules](./references/protocol-handover.md) for the contract format.
 
 | Server | Consumer | Contract |
 |---|---|---|
