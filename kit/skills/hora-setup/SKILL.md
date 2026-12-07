@@ -165,7 +165,7 @@ The real tree beats any assumption, and beats the origin page. This step stays e
 Write it to `.hora/tree/<repository>.md`. **The first line is the format line**, then the tag taken and the digest of the stack files the read depended on:
 
 ```markdown
-<!-- tree-format: 2 -->
+<!-- tree-format: 3 -->
 # myproject-backend
 <!-- template: <repository> <tag taken> | adopted -->
 <!-- stack digest: <sha256 of the files under docs/stack/ and .hora/stack/> -->
@@ -218,7 +218,7 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 **A tree record is stale when any of these holds.** A skill that reads `.hora/tree/<repository>.md` points here for the condition, and trusts what is recorded otherwise. A stale record is re-read, then rewritten, or only upgraded where the format line is the reason.
 
 ```
-- it has no format line, or another than `<!-- tree-format: 2 -->`
+- it has no format line, or another than `<!-- tree-format: 3 -->`
 - `docs/stack/` or `.hora/stack/` changed since it was written, which the digest shows by content, never by time
 - the tag in its `template:` line differs from the tag the row's initial commit names (a person replaced the tree)
 ```

@@ -143,15 +143,15 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 **The line is written where the box is, so neither goes without the other.** The shapes above are all a pass or a send-back needs; `/hora-progress` holds the rules behind them — what `n` counts, what may be said between two lines — and is read wherever one of those is in doubt. **Step 0 is what catches a line that was missed**: a box with no line behind it is written up before the next checkpoint starts, never left for the closing report.
 
-**Step 10's split matters.** The checkbox is written the moment the checkpoint passes, so an interrupted run resumes at the right place; the commit happens once per gate, so `git log .hora/` stays readable (`../hora/references/commits.md`, "Committing `.hora/`").
+**Step 10's split matters.** Write the box on pass so an interrupted run resumes there; commit once per gate to keep `git log .hora/` readable (`../hora/references/commits.md`, "Committing `.hora/`").
 
 ### [wing] How to lint a checkpoint's files
 
-**In its directory, run `## How to check`'s `fix one file` (if listed) then `lint one file` from `.hora/tree/<repository>.md` on touched files (else `lint`; only touched-file errors count).** Else check `resolved.json`'s origin page, or stop and ask.
+**In its directory, run `## How to check`'s `fix one file` (if listed) then `lint one file` on touched files (fall back to `lint` only when the tool has no per-file form; only touched-file errors count).** Else check `resolved.json`'s origin page, or stop and ask.
 
 ### [wing] How to test a checkpoint's files
 
-**Run `## How to check`'s `test one file` row in `.hora/tree/<repository>.md` on written tests (in its directory, output to a file; else `test`)** (below). Else check `resolved.json`'s origin page, or stop and ask.
+**In its directory, run `## How to check`'s `test one file` on written tests, output to a file (fall back to `test` only when the tool has no per-file form)** (below). Else check `resolved.json`'s origin page, or stop and ask.
 
 ### Step 3 — matching a checkpoint to the skills that cover it
 

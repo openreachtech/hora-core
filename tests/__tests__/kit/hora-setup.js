@@ -90,7 +90,7 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
     const cases = [
       {
         name: 'starts with the format line',
-        pattern: /```markdown\n<!-- tree-format: 2 -->\n# /u,
+        pattern: /```markdown\n<!-- tree-format: 3 -->\n# /u,
       },
       {
         name: 'holds the fixed section How to check',
@@ -130,7 +130,11 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
       },
       {
         name: 'is rewritten when the format line is absent or another',
-        pattern: /no format line, or another/u,
+        pattern: /no format line, or another than `<!-- tree-format: 3 -->`/u,
+      },
+      {
+        name: 'treats a format-2 record as stale rather than current',
+        pattern: /^(?!.*<!-- tree-format: 2 -->)/su,
       },
       {
         name: 'is rewritten when docs/stack/ or .hora/stack/ change, by content',
