@@ -67,8 +67,18 @@ const forbiddenTokens = [
  * pair per line, with the reason beside it.
  */
 const allowedMentions = [
-  { relativePath: 'skills/hora-fast/references/heavy-commands.md', token: 'jest', reason: 'documents run-heavy.mjs jest worker-memory flags' },
-  { relativePath: 'skills/hora-fast/references/heavy-commands.md', token: 'npm', reason: 'documents run-heavy.mjs npm test inspection' },
+  {
+    relativePath: 'skills/hora-fast/references/heavy-commands.md',
+    token: 'jest',
+    linePattern: /^\| (?:`--worker-memory`|jest) \|/u,
+    reason: 'documents run-heavy.mjs jest worker-memory flags',
+  },
+  {
+    relativePath: 'skills/hora-fast/references/heavy-commands.md',
+    token: 'npm',
+    linePattern: /^\| jest \|/u,
+    reason: 'documents run-heavy.mjs npm test inspection',
+  },
   { relativePath: 'skills/hora-fast/scripts/HeavyCommandRunner.mjs', token: 'jest', reason: 'run-heavy.mjs jest launcher' },
   { relativePath: 'skills/hora-fast/scripts/HeavyCommandRunner.mjs', token: 'npm', reason: 'run-heavy.mjs npm test script inspection' },
   { relativePath: 'skills/hora-fast/scripts/JestLaunch.mjs', token: 'jest', reason: 'run-heavy.mjs jest command detector' },
@@ -121,19 +131,20 @@ function collectMentions (relativePath) {
     .split('\n')
 
   return forbiddenTokens
-    .filter(({ token }) =>
-      !allowedMentions.some(it =>
-        it.relativePath === relativePath
-        && it.token === token
-      )
-    )
     .flatMap(({ token, pattern }) =>
       lines
         .map((line, index) => ({
           line,
           lineNumber: index + 1,
         }))
-        .filter(({ line }) => pattern.test(line))
+        .filter(({ line }) =>
+          pattern.test(line)
+          && !allowedMentions.some(it =>
+            it.relativePath === relativePath
+            && it.token === token
+            && (!it.linePattern || it.linePattern.test(line))
+          )
+        )
         .map(({ line, lineNumber }) => `${token} at line ${lineNumber}: ${line.trim()}`)
     )
 }
