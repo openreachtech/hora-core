@@ -34,7 +34,28 @@ describe('skills/hora-plan/references/stack-check.md', () => {
 
     test('should stop and ask before writing contracts when a consumer lacks the protocol', () => {
       expect(received)
-        .toMatch(/missing from a consuming row's `consumes`[^.]+stop and ask[^.]+`blocking: yes`/u)
+        .toMatch(/missing from a consuming row's `consumes`[^.]+stop and ask \(`contradiction`, `blocking: yes`\)/u)
+      expect(received)
+        .toContain('Write no contracts or tasks until resolved.')
+    })
+
+    test('should reject origins outside the selected stack, except origins with no role', () => {
+      expect(received)
+        .toMatch(/every repository row[^\n]+`stack\.backend`[^\n]+`stack\.frontends`[^\n]+no `role`/iu)
+    })
+
+    test('should accept a legacy name only when it uniquely identifies a declared protocol', () => {
+      expect(received)
+        .toMatch(/legacy name[^\n]+case-insensitively[^\n]+before `@`[^\n]+exactly one ID/u)
+      expect(received)
+        .toMatch(/legacy name has no match or several[^\n]+stop and ask/u)
+    })
+
+    test('should ask to change the stack or the protocol when an explicit protocol is unsupported', () => {
+      expect(received)
+        .toMatch(/ask for a protocol only if the needed default is `null`/iu)
+      expect(received)
+        .toMatch(/for an unsupported protocol, ask whether to change the server's protocol or the stack/iu)
     })
 
     test('should record an undeclared origin and skip only that row', () => {
@@ -42,6 +63,22 @@ describe('skills/hora-plan/references/stack-check.md', () => {
         .toMatch(/`serves` and `consumes` are both empty and its `defaultProtocol` is `null`[^.]+undeclared/u)
       expect(received)
         .toMatch(/Record `protocols not declared for <origin>`[^.]+skip only that row's protocol check/u)
+    })
+  })
+})
+
+describe('skills/hora-plan/references/protocol-handover.md', () => {
+  describe('protocol rule sources', () => {
+    const received = readFileSync(new URL('../../../kit/skills/hora-plan/references/protocol-handover.md', import.meta.url), 'utf8')
+
+    test('should prefer the protocol pack and fall back to artifacts for each missing rule', () => {
+      expect(received)
+        .toMatch(/protocol pack skill[^\n]+operation kinds and contract format[\s\S]+For each rule the skill lacks[^\n]+`origins\[\]\.pages\.artifacts`[^\n]+Stop and ask only if neither supplies that rule/u)
+    })
+
+    test('should preserve the format and extension from protocol guidance outside the two Markdown protocols', () => {
+      expect(received)
+        .toContain('Use `.md` for `action-call@1` and `rest@1`. For other protocols, keep the format and extension their guidance specifies.')
     })
   })
 })
