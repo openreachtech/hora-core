@@ -10,6 +10,13 @@ describe('skills/hora-plan/SKILL.md', () => {
       expect(received)
         .toMatch(/## 2\. Verify the spec[\s\S]*\]\(\.\/references\/stack-check\.md\)[\s\S]*## 3\. Derive the contracts/u)
     })
+
+    test('should wait for an explicit server protocol before writing a contract for an undeclared backend', () => {
+      const received = readFileSync(new URL('../../../kit/skills/hora-plan/SKILL.md', import.meta.url), 'utf8')
+
+      expect(received)
+        .toContain('If the backend is undeclared, use the protocol named in the server row. If absent, ask which protocol that server uses (`undefined-detail`, `blocking: yes`) and write no contract for it until answered.')
+    })
   })
 })
 
@@ -42,6 +49,8 @@ describe('skills/hora-plan/references/stack-check.md', () => {
     test('should reject origins outside the selected stack, except origins with no role', () => {
       expect(received)
         .toMatch(/every repository row[^\n]+`stack\.backend`[^\n]+`stack\.frontends`[^\n]+no `role`/iu)
+      expect(received)
+        .toMatch(/If an origin is ineligible,[^.]+stop and ask \(`contradiction`, `blocking: yes`\)/u)
     })
 
     test('should skip a server with an undeclared backend even when its protocol uses a legacy name', () => {
@@ -78,7 +87,7 @@ describe('skills/hora-plan/references/protocol-handover.md', () => {
 
     test('should prefer the protocol pack and fall back to artifacts for each missing rule', () => {
       expect(received)
-        .toMatch(/protocol pack skill[^\n]+operation kinds and contract format[\s\S]+For each rule the skill lacks[^\n]+`origins\[\]\.pages\.artifacts`[^\n]+Stop and ask only if neither supplies that rule/u)
+        .toMatch(/protocol pack skill[^\n]+operation kinds and contract format[\s\S]+For each rule the skill lacks, or if no skill matches, read the backend origin's `origins\[\]\.pages\.artifacts`[^\n]+Stop and ask only if neither supplies that rule/u)
     })
 
     test('should preserve the format and extension from protocol guidance outside the two Markdown protocols', () => {
