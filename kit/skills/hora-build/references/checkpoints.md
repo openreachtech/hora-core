@@ -162,7 +162,7 @@ A stub lives beside the real resolver under a `stub/` folder, with the **same cl
 |---|---|
 | **Delegate to** | first the catalog (below), then the skills covering whichever of these this feature needs: an external API client, a dispatch strategy, the shared resolver container, a named subquery, a seeder. For an AI feature: agent structure, agent loops, multi-LLM providers, light RAG, prompt document stores |
 | **Runs in** | the catalog check first, once for the whole checkpoint, then one implementer agent per module (`../SKILL.md`, "Step 5 — splitting a checkpoint into units") |
-| **Exit condition** | **every module checkpoint 6 will import already exists and works on its own**, and nothing was written that the catalog already provides |
+| **Exit condition** | **every module checkpoint 6 will import already exists and works on its own**, and nothing was written that an installed catalog already provides |
 | **Not applicable when** | checkpoint 6 needs nothing beyond the model and the schema. State that, do not assume it |
 
 **The exit condition is "they are there", not "some were written".** Before leaving, list what checkpoint 6 is going to import and confirm each one resolves.
@@ -171,11 +171,11 @@ A stub lives beside the real resolver under a `stub/` folder, with the **same cl
 
 ### Check the catalog before writing anything
 
-**There are more than 40 in-house packages, and the utility layer is never named in a spec, which makes it the most reinvented.** This checkpoint is where that check happens, once, for the whole feature.
+**There are more than 40 in-house packages, and the utility layer is never named in a spec, which makes it the most reinvented.** Check it once here for the whole feature.
 
-**"Once" is what makes the delegate order a rule here.** One agent searches the catalog for everything this checkpoint is about to write and returns what to reuse; the module units start with that answer in hand. Left to the units, the search runs once per module and can return a different verdict on the same package each time.
+**"Once" is why the delegate order is a rule.** One agent searches the catalog for everything this checkpoint will write and returns what to reuse, so module units start with one consistent verdict.
 
-The catalog is `@openreachtech/hora-ecosystem`, a devDependency of the hora repository, resolved under its own `node_modules/`. **How it is laid out is that package's own to change: read its README at run time** (`../../hora/references/structure.md`, "The division of labor").
+The catalog is `@openreachtech/hora-ecosystem` when installed at the hora repository root; **read its README at run time** (`../../hora/references/structure.md`, "The division of labor"). **When it is not installed, record "no in-house package catalog for this stack" and pass the catalog check.**
 
 - Keep only the packages the catalog currently tracks — that is the search space
 - **Match a description of the processing about to be written against a candidate's own docs, not against a category**
