@@ -145,7 +145,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### [wing] How to lint a checkpoint's files
 
-**Run `## How to check`'s lint command in `.hora/tree/<repository>.md` (in its directory, on touched files if supported, fixing first if listed).** Else check `resolved.json`'s origin page, or stop and ask.
+**Run `## How to check`'s lint command in `.hora/tree/<repository>.md` in its directory (narrowed to touched files if supported, fixing first if listed); only violations in touched files count.** Else check `resolved.json`'s origin page, or stop and ask.
 
 ### [wing] How to test a checkpoint's files
 
@@ -364,7 +364,7 @@ For each server, the contract in `.hora/contracts/<version>/` is authoritative f
 
 ### Use the glossary's identifiers
 
-`.hora/glossary.md` holds the names. When a new concept gets one, check it against the row's lint naming rules (read from where its lint config takes them) first, then append it, **including the workaround chosen for a forbidden name and why.** Without that record, somebody later restores the naive name and lint fails.
+`.hora/glossary.md` holds the names. Check a new name against the row's lint naming rules (where its lint config takes them) before appending it, **with any workaround and why.** Without that record, somebody later restores the naive name and lint fails.
 
 ### File and folder names, and import order
 

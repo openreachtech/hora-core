@@ -133,7 +133,7 @@ A version is an attribute of the spec, not of the code. **app's merge into main 
 
 An unreleased version has no users, so changing a contract breaks nobody. **A spec change or a withdrawn feature just before release is normal, so never close it off.**
 
-While unreleased, a migration can be rebuilt with the row's database reset command (`.hora/tree/<repository>.md`), so edit it directly. Once released, add a new migration that undoes it.
+While unreleased, a migration can be rebuilt with the row's database reset script in its tree, so edit it directly. Once released, add a new migration that undoes it.
 
 **A spec change after a child repository has already landed on main** becomes an additional PR to that child's main. The version itself is still unreleased, so it may be accepted.
 
