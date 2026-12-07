@@ -136,7 +136,7 @@ Delegate to the skills covering requirement definition — they own what makes a
 👎️  attendance is recorded reliably
 ```
 
-**Do not write a criterion common to every feature.** That `npm run lint && npm test` passes is true of all of them, so it is written for none.
+**Do not write a criterion common to every feature.** That lint and tests pass is true of all of them, so it is written for none.
 
 **Criteria and use cases are checked as a pair.** A feature with criteria and no use cases produces operations that are each correct and together unreachable; a feature with use cases and no criteria leaves the implementer grading their own work.
 

@@ -631,7 +631,7 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 
 **`target`'s value still comes from the `Repository` column, never from `Directory`.** `target` is a permanent classification recorded in `.hora/tasks/`; a directory is a place on one person's disk.
 
-**Writing `Directory` also changes what gets excluded.** The hora repository's `.gitignore` and `eslint.config.js` exclude implementation repositories **by name** (`*-backend*/`, `*-frontend*/`), and a directory named anything else matches neither. `/hora-setup` registers it in both and reports that it did. An unexcluded repository gets committed wholesale into the hora repository.
+**Writing `Directory` also changes what gets excluded.** The hora repository's `.gitignore` and root lint config exclude implementation repositories **by name** (`*-backend*/`, `*-frontend*/`), and a directory named anything else matches neither. `/hora-setup` registers it in both and reports that it did. An unexcluded repository gets committed wholesale into the hora repository.
 
 ### 3. Actors and roles
 
@@ -733,7 +733,7 @@ Produces no feature of its own, **but becomes a design constraint on every one o
 
 **Start from the stack handbook's default middleware table** (the backend's `middleware` page) and declare what this project actually uses. This is what `/hora-setup` uses to decide which optional local services get turned on.
 
-**Write the server's version.** An npm dependency does not indicate the server's version. **A middleware the handbook marks as required by another declaration — the queue's store, in a project with any background job — cannot be dropped.**
+**Write the server's version.** A client library does not indicate the server's version. **A middleware the handbook marks as required by another declaration (the queue's store, in a project with any background job) cannot be dropped.**
 
 #### [wing] How to write manual verification
 
@@ -899,7 +899,7 @@ Both optional, both covered above under "Directory layout".
 
 ## How to write acceptance criteria
 
-**Do not write a condition common to every feature.** That `npm run lint && npm test` passes is common to all of them. Write a section's specific **behavior.**
+**Do not write a condition common to every feature.** That lint and tests pass is common to all of them. Write a section's specific **behavior.**
 
 ```markdown
 ### Acceptance criteria

@@ -122,26 +122,26 @@ The nesting is Claude Code's requirement, not git's: a session cannot write outs
 Every hora skill runs at the outer root, but **every command that acts on a repository runs with that repository as its working directory**, as one command, with paths relative to it:
 
 ```
-cd myproject-backend && npx eslint app/... server/...
+cd myproject-backend && <check command> <files>
 ```
 
-**This is a rule about commands in general, not a list of three.** What decides it is whether the command reads or writes anything belonging to a repository: its config, its `package.json` and `node_modules/`, its environment files, its migrations, seeders and generated output, its own git history, its own source. Whatever `/hora-setup` turns up in the real tree (a shell script, an npm script, a container stack) is covered from the moment it is found.
+**This is a rule about commands in general, not a list of three.** What decides it is whether the command reads or writes anything belonging to a repository: its config, dependency files (`.hora/tree/<repository>.md`, `## Dependency files`), installed packages, env files, migrations, seeders, generated output, git history, or source. Whatever `/hora-setup` finds in the tree (a shell script, project script, or container stack) is covered.
 
 **`git -C <repository>` is the same rule spelled with git's own option**, and is the form these skills use. An option counts only where it relocates the working directory the way `cd` does.
 
-**The reverse holds too.** A command belonging to the hora repository — `npm run lint` at the root — runs at the root.
+**The reverse holds too.** A command belonging to the hora repository, such as its root lint check, runs at the root.
 
 **A wrong working directory does not reliably announce itself.**
 
 | Run from the outer root | What actually happens |
 |---|---|
-| `npx eslint …` | **passes, having read nothing** (below) |
-| `npm install <package>` | **succeeds against the wrong repository.** The dependency lands in `myproject-app`'s `package.json` |
-| `npx jest …` | fails loudly — a repository's `jest.config.js` is not the root's |
+| a row's lint command | **passes, having read nothing** (below) |
+| a dependency install | **succeeds against the wrong repo**, editing `myproject-app`'s manifest |
+| a row's test command | fails loudly, as the root's test config is not the row's |
 
-Only the last says so. The outer root's own `eslint.config.js` ignores `*-backend*/` and `*-frontend*/`, so every implementation file matches an ignore pattern: eslint exits `0`, and a check that never ran is indistinguishable from one that passed.
+Only the last says so. The root's lint config ignores `*-backend*/` and `*-frontend*/`, so every implementation file matches an ignore pattern: the linter exits `0`, and a skipped check looks like a pass.
 
-**`--config <repository>/eslint.config.js` from the root is not a substitute.** That config's relative `ignores` then resolve against the root, so files the repository excludes get linted anyway.
+**Passing the row's lint config flag from the root is not a substitute.** Relative ignore patterns still resolve against the root, so excluded files get linted anyway.
 
 ---
 
@@ -223,7 +223,7 @@ Follow upstream only on purpose.
 
 - Boilerplates come from `--branch <newest tag>`, not the HEAD of `main`
 - Supporting material referenced from a version's `spec.md` is closed inside that version
-- Do not bump versions in `package-lock.json` by yourself (`npm update` is a human's action)
+- Do not bump versions in a lock file (`## Dependency files`) by yourself; updating dependencies is a human's action
 
 ---
 

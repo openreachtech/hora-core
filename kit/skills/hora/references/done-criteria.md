@@ -171,22 +171,18 @@ Once a version is done, check whether the next version's `specs/<version>/` exis
 
 ### Running lint and test for the whole repository
 
-Follow the command names in the `package.json` `scripts` that `/hora-setup` recorded in `.hora/tree/<repository>.md` (below is a guide).
+Run the whole-repository lint and test commands that `/hora-setup` recorded under `## How to check` in `.hora/tree/<repository>.md`, in each command's named directory. If absent, check the row's origin page in `.hora/stack/resolved.json`; if neither names them, stop and ask.
 
 ```bash
 # for each declared repository
 cd <myproject>-<row>
-npm run lint
-npm test
+<lint command>
+<test command>
 ```
 
-The parent (`myproject-app`) also has lint. Its tree holds almost no JavaScript, so this is a self-check of the root's own config, not a review of `.claude/`'s markdown.
+The parent (`myproject-app`) also has its own root lint check, a self-check of the root config rather than `.claude/`'s markdown.
 
-```bash
-npm run lint
-```
-
-**Do not put a cross-repository script in the parent.** Something like `npm --prefix <myproject>-backend run dev` does not work for someone working from a standalone clone.
+**Do not put a cross-repository script in the parent.** A parent wrapper calling a child repository's script breaks in a standalone clone.
 
 ### Handling a failure
 
@@ -203,7 +199,7 @@ npm run lint
 
 ### Lint's naming rules
 
-`@openreachtech/eslint-config` strictly forbids certain identifier names — suffixes, words and syntax. **Read them from the package itself**, under the linted repository's own `node_modules/@openreachtech/eslint-config/` (`structure.md`, "The division of labor").
+Where a row's lint config forbids certain identifier names (suffixes, words or syntax), **read the row's lint naming rules from where its lint config takes them** (`structure.md`, "The division of labor").
 
 `/hora-plan` already checks the glossary against these rules, so a failure here means something is missing from it. **Once a workaround name is chosen, append it to the glossary's "names avoided, and why".**
 

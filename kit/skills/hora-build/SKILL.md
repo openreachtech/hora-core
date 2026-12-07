@@ -364,7 +364,7 @@ For each server, the contract in `.hora/contracts/<version>/` is authoritative f
 
 ### Use the glossary's identifiers
 
-`.hora/glossary.md` holds the names. When a new concept gets one, check it against `@openreachtech/eslint-config`'s naming rules first, then append it — **including the workaround chosen for a forbidden name, and why.** Without that record, somebody later restores the naive name and lint fails.
+`.hora/glossary.md` holds the names. When a new concept gets one, check it against the row's lint naming rules (read from where its lint config takes them) first, then append it, **including the workaround chosen for a forbidden name and why.** Without that record, somebody later restores the naive name and lint fails.
 
 ### File and folder names, and import order
 
@@ -429,7 +429,7 @@ Some files are neither derivable by a folder scan nor safe for a checkpoint to e
 
 **The line that decides an aggregation file from this one: does the change add a new file for a scan to pick up, or edit an existing shared file's own content?** A derived class piling into its own folder is the first. A change to what a shared ancestor itself provides — a getter added to the `Base` class — is always the second.
 
-**Known instances**, beyond `package.json`/`package-lock.json`:
+**Known instances**, beyond the row's `## Dependency files`:
 
 ```
 .env.development                a new environment-variable key
@@ -445,7 +445,7 @@ More may turn up in the real tree — the question above decides it, not this li
 
 ## A lint rule contradiction
 
-Rarely, two lint rules conflict outright — fixing one violation only trips the other, with no version of the code that satisfies both. This is a defect in that repository's own `eslint.config.js` (**never the outer root's, which does not lint that repository at all**), and it has happened for real.
+Rarely, two lint rules conflict outright: fixing one violation only trips the other, with no version of the code that satisfies both. This is a defect in that repository's own lint config (**never the outer root's, which does not lint that repository at all**), and it has happened for real.
 
 **Never stop and hand this to whoever is running this for their own project.** That config is not something an ordinary user of this template can be expected to untangle.
 
@@ -453,7 +453,7 @@ Rarely, two lint rules conflict outright — fixing one violation only trips the
 
 **The retry limit is five attempts per checkpoint. Reaching it without an exact repeat is handled the same way.** There is no way to tell the two apart from here, and stopping to ask a human over a trivial style rule is not worth it either way.
 
-**Either trigger resolves identically:** from every distinct violation kept so far, pick whichever rule sits lowest on the protection order below, cut an `adhoc/<rule-name>-in-<filename>` branch, add a `files`-scoped override disabling that one rule for that one file **in that repository's own `eslint.config.js`**, and merge it in like any other branch. Report it as an `eslint-exception` question — `blocking: no`, but **fail-loud**: name it on its own in the closing report. **Reset the retry count and run lint again.**
+**Either trigger resolves identically:** from every distinct violation kept so far, pick whichever rule sits lowest on the protection order below, cut an `adhoc/<rule-name>-in-<filename>` branch, add a file-scoped override disabling that one rule for that one file **in that repository's own lint config**, and merge it in like any other branch. Report it as an `eslint-exception` question (`blocking: no`, **fail-loud**: name it on its own in the closing report). **Reset the retry count and run lint again.**
 
 **Which rule gets disabled follows a fixed protection order, most-protected first:**
 

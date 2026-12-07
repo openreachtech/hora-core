@@ -120,7 +120,7 @@ which middleware the project needs, and at which server version
 ```
 
 - **Start from the stack handbook's default middleware table** (the backend's `middleware` page) and declare what this project actually uses
-- **Write the server's version, not a driver's.** An npm dependency does not indicate the server version, and without it `/hora` has to guess
+- **Write the server's version, not a driver's.** A client library does not indicate the server version, and without it `/hora` has to guess
 - **The queue's store cannot be left out of a project with any background job** (the handbook's middleware rules). Where stage 3 already knows a job is coming, declare it now
 - **`profile` and `COMPOSE_PROFILES` are what `/hora-setup` derives from this table** — a middleware the table omits is one that never comes up, and acceptance stops rather than reviewing something that is not really running
 

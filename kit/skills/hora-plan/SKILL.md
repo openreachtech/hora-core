@@ -133,7 +133,7 @@ A version is an attribute of the spec, not of the code. **app's merge into main 
 
 An unreleased version has no users, so changing a contract breaks nobody. **A spec change or a withdrawn feature just before release is normal, so never close it off.**
 
-While unreleased, a migration can be rebuilt with `db:refresh`, so edit the existing migration directly. Once released, add a new migration that undoes it.
+While unreleased, a migration can be rebuilt with the row's database reset command (`.hora/tree/<repository>.md`), so edit it directly. Once released, add a new migration that undoes it.
 
 **A spec change after a child repository has already landed on main** becomes an additional PR to that child's main. The version itself is still unreleased, so it may be accepted.
 
@@ -412,7 +412,7 @@ A server with no consumer, and a frontend with no server to match it, are both e
 
 `.hora/glossary.md` (not split per version, append-only). It stops one concept from acquiring two names. A contract pins the type names on an API's surface, but **not class names, method names or internal variable names.**
 
-**Check names against `@openreachtech/eslint-config`'s naming rules as they are written — read them from the package itself**, under the backend row's `node_modules/@openreachtech/eslint-config/` (`../hora/references/structure.md`, "The division of labor"). Skip the check and implementation walks into lint errors, each of which invents its own local workaround name.
+**Check names against the row's lint naming rules, read from where its lint config takes them** (`../hora/references/structure.md`, "The division of labor"). Skip the check and implementation walks into lint errors, each inventing its own workaround name.
 
 ```markdown
 | Term | Not called | Identifier | Kind | Used in | Notes |
