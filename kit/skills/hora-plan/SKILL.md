@@ -224,7 +224,7 @@ Subsections inherit from their parent. State it to override.
 
 ### What to verify, and what stops the run
 
-Work through the resolved document and check every one of these.
+First [check stack compatibility](./references/stack-check.md). Then check every item below.
 
 | Check | Missing means | blocking |
 |---|---|---|
@@ -376,7 +376,7 @@ RpaFlowsInput                the fields are unknown
   public-rest.<ext>
 ```
 
-**The file form of each contract (its extension and what it holds) is the stack handbook's** (the `artifacts` page, "The contract a server's consumers read"), decided by the server's protocol.
+**Read the contract form in the stack handbook's `artifacts` page**, under "The contract a server's consumers read", for the server's protocol.
 
 **A contract is only made for a server whose consumer is in another repository or outside.** The declaration's `consumer` column decides it.
 

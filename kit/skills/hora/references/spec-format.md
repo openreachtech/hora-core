@@ -594,7 +594,7 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 |---|---|---|
 | `employee-api` | (the default style) | `frontend-employee` |
 | `admin-api` | (the default style) | `frontend-admin` |
-| `public-rest` | REST | the phone app |
+| `public-rest` | `rest@1` | the phone app |
 | `worker` | — | an API server in the same repository (no contract needed) |
 ```
 
@@ -604,7 +604,7 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 - **`Origin` is one of the values the origin catalog lists** (`structure.md`, "How to find the origin catalog"). A value the catalog does not list is not an origin
 - **How many rows of each origin may be declared is also the catalog's.** A count outside an origin's stated bounds — a second backend, say — stops `/hora` with a question: it is an architectural decision, not a row to add
 - **Frontends are zero or more, freely.** Where the catalog says one repository cannot hold more than one app, repositories split along groups of screens
-- **One backend holds several servers side by side.** **The server table is the unit contracts are derived from, so it must always be written**, and its `consumer` column says which frontend looks at which contract. A `protocol` left at default is `stack.defaultProtocol`
+- **Always write the server table.** Derive contracts per server, using the `consumer` column. Use a protocol ID (`<name>@<major>`) or leave the protocol at `stack.defaultProtocol`
 - **Adding a row in a later version** makes `/hora-setup` create that repository when the version is planned
 - **Names read `<myproject>-<role>-<purpose>`** — `<myproject>-frontend-admin`, not `<myproject>-admin-frontend`
 - **`<myproject>-app` is not written here** — it always exists
