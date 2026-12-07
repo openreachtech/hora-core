@@ -174,8 +174,8 @@ Once a version is done, check whether the next version's `specs/<version>/` exis
 Upgrade any missing or stale `.hora/tree/<repository>.md` via `/hora-setup` first ("When a tree record is stale"), then run its `## How to check` whole-repository lint and test commands in each named directory. Else check `resolved.json`'s origin page, or stop and ask.
 
 ```bash
-# for each declared repository
-cd <myproject>-<row>
+# per row, in its Runs in (or Directory)
+cd <Runs in>
 <lint command>
 <test command>
 ```
