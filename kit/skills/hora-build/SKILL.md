@@ -145,11 +145,11 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### [wing] How to lint a checkpoint's files
 
-**cd into this checkpoint's repository, then `npx eslint --fix` on exactly the files it touched, every unit's together, then `npx eslint` on the same files for what remains.** `--fix` clears the mechanical violations without an agent round trip; only what it cannot fix is worth one.
+**Run `## How to check`'s lint command in `.hora/tree/<repository>.md` (in its directory, on touched files if supported, fixing first if listed).** Else check `resolved.json`'s origin page, or stop and ask.
 
 ### [wing] How to test a checkpoint's files
 
-**From that same repository, `npx jest` on exactly the files this checkpoint wrote, with the output written to a file and read from there** (below).
+**Run `## How to check`'s test command in `.hora/tree/<repository>.md` (in its directory, on written tests if per-file is listed, output to a file)** (below). Else check `resolved.json`'s origin page, or stop and ask.
 
 ### Step 3 — matching a checkpoint to the skills that cover it
 
