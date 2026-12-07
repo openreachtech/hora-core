@@ -82,7 +82,7 @@ A framework, a package from the catalog, any installed third-party dependency: *
 
 **Never install or uninstall dependencies yourself.** A dependency goes on its own branch, committed as the row's manifest and lock file (`.hora/tree/<repository>.md`, `## Dependency files`), by `/hora` itself; mixing one into a checkpoint buries intent in generated lines. **Report it under `dependencies`** and `/hora-build` installs it, then hands the checkpoint back to continue.
 
-The catalog check that finds those dependencies is **checkpoint 5's job**, once per feature, not something to repeat at every checkpoint. If you are running checkpoint 5, it is in your exit condition; if you are not, assume it was done.
+The catalog check is **checkpoint 5's job**, once per feature when `@openreachtech/hora-ecosystem` is installed at the hora root (otherwise checkpoint 5 records "no in-house package catalog for this stack" and passes).
 
 ---
 
@@ -141,7 +141,7 @@ dependencies     a package you need. Name and version — do not install it your
 conflictProof    a change needed to a conflict-proof file (`.env.development`, the `Base` class, …)
 contractDrift    a place where you wanted to change a contract (and that you did not)
 missingSkill     a name you were handed that matched nothing under .claude/skills/
-reinvention      something that looked like it matched the catalog but you were not confident about
+reinvention      a close match in the installed catalog (if present) that you were unsure about
 upstreamDefect   a defect you found in a framework or a package, and the workaround you wrote for it
 specIssues       a problem you found in specs/ (and that you did not fix it)
 exitConditionMet whether your checkpoint's exit condition now holds. If not, why

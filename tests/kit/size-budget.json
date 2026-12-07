@@ -1,11 +1,11 @@
 {
   "agents/hora-digester.md": 4775,
-  "agents/hora-implementer.md": 11954,
+  "agents/hora-implementer.md": 11932,
   "agents/hora-verifier.md": 10299,
   "skills/hora-accept/SKILL.md": 34937,
   "skills/hora-addon/SKILL.md": 20185,
   "skills/hora-build/SKILL.md": 37672,
-  "skills/hora-build/references/checkpoints.md": 32615,
+  "skills/hora-build/references/checkpoints.md": 32470,
   "skills/hora-build/references/digests.md": 2490,
   "skills/hora-fast/SKILL.md": 27593,
   "skills/hora-fast/references/heavy-commands.md": 2921,

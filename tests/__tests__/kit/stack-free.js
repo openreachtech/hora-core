@@ -64,7 +64,7 @@ const forbiddenTokens = [
 
 /*
  * A deliberate, discussed exception names its file and its token here, one
- * pair per line, with the reason beside it. Empty is the expected state.
+ * pair per line, with the reason beside it.
  */
 const allowedMentions = [
   { relativePath: 'skills/hora-fast/references/heavy-commands.md', token: 'jest', reason: 'documents run-heavy.mjs jest worker-memory flags' },
