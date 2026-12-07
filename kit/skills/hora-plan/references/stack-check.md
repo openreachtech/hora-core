@@ -3,7 +3,7 @@
 Read `.hora/stack/resolved.json`.
 
 1. For every repository row, find its `Origin` in `origins[].name`. Require `stack.backend`, `stack.frontends` membership, or no `role`.
-2. If `serves` and `consumes` are both empty and its `defaultProtocol` is `null`, the origin is undeclared. Record `protocols not declared for <origin>` in the closing report and skip only that row's protocol check.
+2. If an origin's `serves` and `consumes` are both empty and its `defaultProtocol` is `null`, its protocols are undeclared. Record `protocols not declared for <origin>` in the closing report and skip only that row's protocol check.
 3. For each API server, use its ID or `stack.defaultProtocol` if defaulted. Skip servers marked as having no API protocol. Match a legacy name case-insensitively to the part before `@` in backend `serves`. Use it only if exactly one ID matches.
 4. Check each API server's protocol against the backend origin's `serves` and the `consumes` of every consuming row in `consumer`. Skip undeclared rows.
 
