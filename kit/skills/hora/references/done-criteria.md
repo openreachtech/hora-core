@@ -190,7 +190,7 @@ The parent (`myproject-app`) also has its own root lint check, a self-check of t
 |---|---|
 | a bug in the implementation | fix it. The checkpoint stays undone |
 | a lint naming violation | **do not invent a workaround name on the spot.** Check the glossary; if it is not there, append to it first, then fix the code |
-| two lint rules that cannot both be satisfied | `/hora-build`, "A lint rule contradiction". Never handed to the user |
+| two lint rules that cannot both be satisfied | `/hora-build`, "A lint rule contradiction" |
 | an acceptance criterion cannot be met | the spec may describe something unachievable. Raise it as `contradiction` |
 | a DB connection error | the middleware is not running. Point at the manual-verification steps (`.hora/tree/<repository>.md`). `/hora` does not bring it up |
 | an existing test fails | the implementation broke existing behavior. Fix it. If the spec calls for breaking it on purpose, confirm through a question |

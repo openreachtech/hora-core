@@ -447,15 +447,13 @@ More may turn up in the real tree — the question above decides it, not this li
 
 ## A lint rule contradiction
 
-Rarely, two lint rules conflict outright: fixing one violation only trips the other, with no version of the code that satisfies both. This is a defect in that repository's own lint config (**never the outer root's, which does not lint that repository at all**), and it has happened for real.
+Rarely, two lint rules conflict outright: fixing one trips the other, with no code satisfying both. This is a defect in that repository's own lint config (**never the outer root's**).
 
-**Never stop and hand this to whoever is running this for their own project.** That config is not something an ordinary user of this template can be expected to untangle.
+**Detecting a loop requires keeping every violation (rule, file, line) seen across attempts.** A newly-reported violation matching a kept one proves a loop and triggers immediately. **Five attempts per checkpoint triggers the same path.**
 
-**Detecting a genuine loop needs every lint error this fix loop has ever seen, not only the latest.** Keep every reported violation (rule, file, line) from every attempt. The moment a newly-reported violation exactly matches one already kept, that is proof of a loop — act on it immediately, without waiting for the retry limit.
-
-**The retry limit is five attempts per checkpoint, handled identically.** Stopping a person over a style contradiction is not worth it.
-
-**If a wing or an equipped convention for this row sets its own suppression rule (such as a line-level ignore), follow that instead.** Otherwise, on a JS row, pick the rule lowest on the protection order below, cut `adhoc/<rule-name>-in-<filename>`, add a file-scoped override in **that repository's own lint config**, merge it, and report `eslint-exception` (`blocking: no`, **fail-loud**). **Reset the retry count and run lint again.**
+1. **If a wing or equipped convention for this row sets a suppression rule (such as a line-level ignore), follow it** and re-run lint.
+2. **On a JS row**, pick the rule lowest on the protection order below, cut `adhoc/<rule-name>-in-<filename>`, add a file-scoped override in **that repository's own lint config**, merge it, report `eslint-exception` (`blocking: no`, **fail-loud**), reset retries, and run lint again.
+3. **On any other row with no suppression convention**, record the conflicting rules as a `contradiction` question (`blocking: yes`) and stop the loop.
 
 **Which rule gets disabled follows a fixed protection order, most-protected first:**
 
