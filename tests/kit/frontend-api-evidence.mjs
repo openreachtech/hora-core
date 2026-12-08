@@ -215,9 +215,12 @@ async function checkForm ({
     await page.goto(`${frontendOrigin}${path}`)
     await page.getByLabel('Note')
       .fill(value)
+    const responseOptions = path === '/missing-submission'
+      ? { timeout: 2_000 }
+      : {}
     const [response] = await Promise.all([
       page.waitForResponse(candidate => candidate.request()
-        .method() === 'POST', path === '/missing-submission' ? { timeout: 2_000 } : {})
+        .method() === 'POST', responseOptions)
         .catch(error => {
           if (error instanceof errors.TimeoutError) {
             return null
