@@ -58,7 +58,9 @@ Every command runs **at the root of the hora repository** (`<myproject>-app`).
 5. any unfinished feature in _plan.md?        yes → /hora-build on the first ready one
 6. every feature done, and _sweep.md's newest block not a reach: full pass
    over tips: every release/<version> still points at?
-                                              → /hora-accept, whole-version
+                                              → /hora-accept, whole-version,
+                                                held while a question that
+                                                block raised is still open
 7. it is                                      → merge into main
 ```
 
@@ -516,7 +518,8 @@ The scope comes in groups: move as it is, drop, improve (security), improve (exp
                                         would both write, once, on release/<version>
 6.   Any feature still [ ]?        yes → open a worktree each, up to the limit,
                                          and run its checkpoints as /hora-build does
-7.   Every feature done, no full sweep yet → /hora-accept, whole-version
+7.   Every feature done, no full sweep yet → /hora-accept, whole-version,
+                                   held as /hora's step 6 holds it
 ```
 
 **Each feature's checkpoint 18 is the browser-less gate run; the version is driven live once, at the sweep.** That is the design in one sentence, and the sweep is the run it rests on.
