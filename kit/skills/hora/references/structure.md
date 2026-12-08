@@ -347,7 +347,8 @@ Q4  missing-authorization  blocking: yes
 **Every skill closes its run with one report, and it opens with what the person must do.** A person reads the top of a report and acts on it. A blocker placed under the work that passed goes unread until the next run hits it.
 
 ```
-Needs you        every blocking: yes question, then every fail-loud item
+Needs you        every blocking: yes question, every question /hora's step 6
+                 holds the next sweep on, then every fail-loud item
 Decided for you  every blocking: no question this run raised
 Done             one line per checkpoint or stage, in the shape above
 Next             the one command or decision that moves the run forward

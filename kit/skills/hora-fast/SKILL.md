@@ -77,7 +77,8 @@ its share on 1, 2, 9, 11    what neither scheduler shortens
                                             its gate run ("Checkpoint 18, and
                                             the sweep")
 
-7-8. As /hora's 6, 6a and 7: no [ ] left and no passing full sweep
+7-8. As /hora's 6, 6a and 7, its hold on the last sweep's open questions
+     included: no [ ] left and no passing full sweep
      -> /hora-accept, whole-version; then the merge into main
 ```
 
