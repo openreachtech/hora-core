@@ -5,7 +5,7 @@ import { text } from 'node:stream/consumers'
 
 const [playwrightPath] = process.argv.slice(2)
 assert.ok(playwrightPath, 'Pass a local playwright-core module path.')
-const { chromium } = await import(playwrightPath)
+const { chromium, errors } = await import(playwrightPath)
 
 const value = 'sample-note'
 const startedAt = performance.now()
@@ -49,19 +49,25 @@ async function listen ({
  * @param {object} input
  * @param {string} input.endpoint
  * @param {boolean} input.brokenBinding
+ * @param {boolean} input.missingSubmission
  * @returns {string}
  */
 function formPage ({
   endpoint,
   brokenBinding,
+  missingSubmission,
 }) {
+  const buttonType = missingSubmission
+    ? 'button'
+    : 'submit'
   const binding = brokenBinding
     ? "''"
     : "new FormData(form).get('note')"
 
   return `<!doctype html>
 <meta charset="utf-8">
-<form><label>Note <input name="note"></label><button>Save</button></form>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<form><label>Note <input name="note"></label><button type="${buttonType}">Save</button></form>
 <output></output>
 <script type="module">
   const form = document.querySelector('form')
@@ -80,7 +86,7 @@ function formPage ({
 }
 
 const stub = createServer((request, response) => {
-  respond({ response, payload: { source: 'stub-note' } })
+  respond({ response, payload: { source: 'stub-note', note: 'Stub note' } })
 })
 
 const savedNotes = new Map()
@@ -111,20 +117,26 @@ const browser = await chromium.launch()
 const actualOrigin = await listen({ server: actual })
 const stubOrigin = await listen({ server: stub })
 const frontend = createServer(async (request, response) => {
-  if (request.url !== '/notes') {
+  if (request.url !== '/notes' && request.url !== '/stub-notes') {
+    const endpoints = {
+      '/cross-origin': `${actualOrigin}/notes`,
+      '/stub-only': '/stub-notes',
+    }
     response.setHeader('content-type', 'text/html; charset=utf-8')
     response.end(formPage({
-      endpoint: request.url === '/cross-origin'
-        ? `${actualOrigin}/notes`
-        : '/notes',
+      endpoint: endpoints[request.url] ?? '/notes',
       brokenBinding: request.url === '/broken-binding',
+      missingSubmission: request.url === '/missing-submission',
     }))
 
     return
   }
 
+  const upstreamOrigin = request.url === '/stub-notes'
+    ? stubOrigin
+    : actualOrigin
   const requestBody = await text(request)
-  const upstream = await fetch(`${actualOrigin}/notes`, {
+  const upstream = await fetch(`${upstreamOrigin}/notes`, {
     method: request.method,
     headers: { cookie: request.headers.cookie ?? '' },
     body: requestBody.length > 0
@@ -152,6 +164,41 @@ async function checkStub ({
 }
 
 /**
+ * Verify the stub-backed page at one viewport width.
+ *
+ * @param {object} input
+ * @param {number} input.width
+ */
+async function checkStubPage ({
+  width,
+}) {
+  const page = await browser.newPage({ viewport: { width, height: 720 } })
+
+  try {
+    const [response] = await Promise.all([
+      page.waitForResponse(`${frontendOrigin}/stub-notes`),
+      page.goto(`${frontendOrigin}/stub-only`),
+    ])
+    assert.equal(response.status(), 200)
+    assert.deepEqual(await response.json(), { source: 'stub-note', note: 'Stub note' })
+    await page.locator('output')
+      .getByText('Stub note')
+      .waitFor()
+
+    const layout = await page.evaluate(() => ({
+      viewportWidth: window.innerWidth,
+      contentWidth: document.documentElement.scrollWidth,
+    }))
+    assert.equal(layout.viewportWidth, width)
+    assert.ok(layout.contentWidth <= width, `Page overflows at ${width}px`)
+    process.stdout.write(`Checkpoint 15 stub page verified at ${width}px\n`)
+  } finally {
+    await page.context()
+      .close()
+  }
+}
+
+/**
  * Verify submission and the saved note after reload.
  *
  * @param {object} input
@@ -168,11 +215,20 @@ async function checkForm ({
     await page.goto(`${frontendOrigin}${path}`)
     await page.getByLabel('Note')
       .fill(value)
-    const responsePromise = page.waitForResponse(candidate => candidate.request()
-      .method() === 'POST')
-    await page.getByRole('button', { name: 'Save' })
-      .click()
-    const response = await responsePromise
+    const [response] = await Promise.all([
+      page.waitForResponse(candidate => candidate.request()
+        .method() === 'POST', { timeout: 2_000 })
+        .catch(error => {
+          if (error instanceof errors.TimeoutError) {
+            return null
+          }
+
+          throw error
+        }),
+      page.getByRole('button', { name: 'Save' })
+        .click(),
+    ])
+    assert.ok(response, 'Missing submission evidence')
     const request = response.request()
     assert.equal(new URL(request.url()).origin, frontendOrigin, 'Wrong request origin')
     assert.deepEqual(request.postDataJSON(), { note: value }, 'Lost form binding')
@@ -234,6 +290,17 @@ async function checkOpenGate ({
 try {
   await checkOpenGate({ check: () => checkStub({ targetOrigin: actualOrigin }), failure: /Wrong stub-only sentinel/u })
   assert.equal(await checkGate({ check: () => checkStub({ targetOrigin: stubOrigin }) }), '[x]')
+  assert.equal(await checkGate({
+    check: async () => {
+      await checkStubPage({ width: 375 })
+      await checkStubPage({ width: 1280 })
+    },
+  }), '[x]')
+  await checkOpenGate({
+    check: () => checkForm({ path: '/missing-submission' }),
+    failure: /Missing submission evidence/u,
+  })
+  assert.equal(savedNotes.size, 0)
   await checkOpenGate({ check: () => checkForm({ path: '/broken-binding' }), failure: /Lost form binding/u })
   assert.equal(savedNotes.size, 0)
   await checkOpenGate({ check: () => checkForm({ path: '/cross-origin' }), failure: /Wrong request origin/u })
@@ -246,4 +313,4 @@ try {
   })))
 }
 
-process.stdout.write(`Six fixture cases in ${Math.round(performance.now() - startedAt)} ms. One Node process, one browser launch, three ephemeral listeners.\n`)
+process.stdout.write(`Eight fixture cases in ${Math.round(performance.now() - startedAt)} ms. One Node process, one browser launch, three ephemeral listeners.\n`)
