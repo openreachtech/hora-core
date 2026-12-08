@@ -29,6 +29,22 @@ describe('skills/hora-build/SKILL.md', () => {
       expect(skill)
         .toMatch(/At 16, the main session must also verify the actual-target browser evidence before writing \[x\]/u)
     })
+
+    test('should require evidence after a met verdict before checking the box', () => {
+      expect(skill)
+        .toMatch(/\| `met` \|[^\n]*main session[^\n]*required browser evidence[^\n]*before writing `\[x\]`/u)
+    })
+  })
+})
+
+describe('skills/hora/references/levers.md', () => {
+  describe('checkpoint 16 verification', () => {
+    const levers = readFileSync(new URL('../../../kit/skills/hora/references/levers.md', import.meta.url), 'utf8')
+
+    test('should keep main-session browser evidence required when the verifier is skipped', () => {
+      expect(levers)
+        .toMatch(/\| the verifier skipped[^\n]*checkpoint 16 still requires main-session browser evidence/u)
+    })
   })
 })
 
