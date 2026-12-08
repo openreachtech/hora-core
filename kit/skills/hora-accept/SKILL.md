@@ -104,6 +104,9 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 **Each step below states the work, not a name.** Match it against the equipped skills' descriptions first, then run it, and write the names you matched into the record's `Delegate` column.
 
 ```
+0. At the sweep only: a question a _sweep.md block names is still open
+     -> stop before anything runs, and name each (../hora/SKILL.md,
+        "Deciding where you are", step 6). A direct invocation is held too
 1. Confirm the environment — when the live sweep is going to run
      as "How to confirm the environment", below, says
      Not satisfied -> stop. Report `lacked-environment` (blocking: yes).
@@ -295,7 +298,7 @@ One run's findings are one send-back for each feature they reach, and its line n
 
 **A sweep's verdict holds only while every tip it names still stands.** A retake, an `update/` merge or a hotfix catch-up moves a tip, and the block then describes code that is gone (`../hora/SKILL.md`, "Deciding where you are", steps 6 and 7). A block with no `tips:` line names no code, so no reader takes it as a pass.
 
-**A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.** `/hora` opens no further sweep until each one reads `[x] resolved` (`../hora/SKILL.md`, "Deciding where you are", step 6).
+**A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.** No further sweep opens until each one reads `[x] resolved`, whoever invokes it (`../hora/SKILL.md`, "Deciding where you are", step 6).
 
 **The hora repository is not listed.** Every `.hora/` commit moves it, this record's own included, and a spec change reaches the plan through `/hora-plan`'s digests.
 
