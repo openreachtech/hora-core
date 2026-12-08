@@ -211,6 +211,7 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 <!-- not-accepted: payroll, legacy-import | none -->
 <!-- version-criteria: 4 of 4 | not in scope (gate) | none declared -->
 <!-- tips: backend=3f2a1c9, frontend-employee=8b41d07 (a _sweep.md block only) -->
+<!-- questions: Q12, Q13 | none (a _sweep.md block only) -->
 <!-- environment: e2e/docker, seeded 2026-08-10 -->
 <!-- asked for by: <a person's name, where they widened this run> -->
 
@@ -293,6 +294,8 @@ One run's findings are one send-back for each feature they reach, and its line n
 **A `_sweep.md` block carries one line more: `<!-- tips: backend=3f2a1c9, frontend-employee=8b41d07 -->`.** It names the commit `release/<version>` pointed at in each declared implementation repository when the run began, read with `git -C <myproject>-<row> rev-parse --short release/<version>`, and the run drives that tree.
 
 **A sweep's verdict holds only while every tip it names still stands.** A retake, an `update/` merge or a hotfix catch-up moves a tip, and the block then describes code that is gone (`../hora/SKILL.md`, "Deciding where you are", steps 6 and 7). A block with no `tips:` line names no code, so no reader takes it as a pass.
+
+**A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.** `/hora` opens no further sweep until each one reads `[x] resolved` (`../hora/SKILL.md`, "Deciding where you are", step 6).
 
 **The hora repository is not listed.** Every `.hora/` commit moves it, this record's own included, and a spec change reaches the plan through `/hora-plan`'s digests.
 
