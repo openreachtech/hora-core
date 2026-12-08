@@ -104,9 +104,10 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 **Each step below states the work, not a name.** Match it against the equipped skills' descriptions first, then run it, and write the names you matched into the record's `Delegate` column.
 
 ```
-0. At the sweep only: a question a _sweep.md block names is still open
-     -> stop before anything runs, and name each (../hora/SKILL.md,
-        "Deciding where you are", step 6). A direct invocation is held too
+0. At the sweep only: a question /hora's step 6 holds the sweep on is
+     still open -> stop before anything runs, and name each
+     (../hora/SKILL.md, "Deciding where you are", step 6). A direct
+     invocation is held by that same rule
 1. Confirm the environment — when the live sweep is going to run
      as "How to confirm the environment", below, says
      Not satisfied -> stop. Report `lacked-environment` (blocking: yes).
