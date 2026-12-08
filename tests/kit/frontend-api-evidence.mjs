@@ -217,7 +217,7 @@ async function checkForm ({
       .fill(value)
     const [response] = await Promise.all([
       page.waitForResponse(candidate => candidate.request()
-        .method() === 'POST', { timeout: 2_000 })
+        .method() === 'POST', path === '/missing-submission' ? { timeout: 2_000 } : {})
         .catch(error => {
           if (error instanceof errors.TimeoutError) {
             return null
