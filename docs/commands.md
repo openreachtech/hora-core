@@ -379,7 +379,7 @@ When a verification gate fails it clears the checkpoints it invalidates and the 
 |---|---|
 | **Reads** | `.hora/tasks/` (to work out the scope), the running application, the test suites |
 | **Writes** | `.hora/acceptance/<version>/<feature-id>.md`, or `_sweep.md` for the whole-version run |
-| **Stops when** | a run that drives the product finds the local end-to-end environment missing or incomplete — it reports `lacked-environment` rather than reviewing something that is not really running |
+| **Stops when** | a sweep finds a question an earlier sweep raised still open; a run that drives the product finds the local end-to-end environment missing or incomplete — it reports `lacked-environment` rather than reviewing something that is not really running |
 | **Run it directly** | to re-run acceptance after fixing something, or to get a current picture of what the product actually does |
 
 ### What it does
