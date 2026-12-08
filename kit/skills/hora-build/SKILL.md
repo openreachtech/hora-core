@@ -269,17 +269,14 @@ The rest carry no mark. A marked file is what the verifier judges; the rest is t
 
 ### Step 9 — when the suite is the verification (checkpoints 6 and 16)
 
-**At 6 and 16 the exit condition names tests, and step 8 just ran them.** What a verifier adds at these two gates is catching a test that is missing or was weakened, and both are cheaper to check directly:
+**At 6 and 16, the main session checks test coverage after step 8.**
 
 ```
-1. Map every unit's testsWritten, together, against the acceptance criteria
-   this checkpoint covers. Every criterion carries a test file that exists and
-   ran in step 8's suite. A criterion with none -> back to an implementer,
-   with the shortfall named. This is the main session's own read, never an
-   agent's — and where the checkpoint was split, the union of the units is
-   what the criteria are read against. For each criterion, name the test that
-   would fail if that behavior broke (`../../agents/hora-verifier.md`, "A test
-   exists" is not enough to pass); a criterion with none goes back the same way
+1. Read all units' testsWritten together. For each acceptance criterion this
+   checkpoint covers, name a test file that ran in step 8 and the test that
+   would fail if the behavior broke (`../../agents/hora-verifier.md`, "A test
+   exists" is not enough to pass). Send any shortfall back to an implementer
+   with the uncovered criterion named.
 2. Did step 8's fix loop touch any test file?
      no  -> continue with the remaining exit checks below. The implementer
             never runs the tests, so the suite was never loosened to pass
@@ -321,7 +318,7 @@ Loosened, skipped or deleted tests fail the checkpoint. The main session checks 
 
 | It reports | This skill does |
 |---|---|
-| `met` | writes `[x]` and moves on |
+| `met` | the main session checks any remaining exit conditions, including required browser evidence at 15 and 16, before writing `[x]`. Leave the box open if any required check fails or is missing |
 | `unmet`, with `sendBackTo` | clears the checkpoints from `sendBackTo` on and re-enters there. **`sendBackTo` is required whenever anything is unmet**; a report missing it goes back to the verifier, never into a guess |
 | `missingTests` / `weakenedTests` | the checkpoint is not passed — back to an implementer agent, with the shortfall named |
 | `findings` (checkpoint 8) | an implementer fixes each one not accepted ("Whether an audit finding may be accepted without a person", below), then the audit runs again — **scoped to the fix, never a fresh full re-scan**: confirm each prior finding is resolved, and re-audit the files changed since the prior run's `at:` (the same set step 7 lints and step 8 tests), **together with any shared surface that fix reached** — a contract caller it rewired, a guard it moved — since those can carry a new finding into a file the fix did not itself edit. An accepted finding is recorded as a question, never left as a silent pass |
