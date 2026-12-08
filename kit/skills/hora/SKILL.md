@@ -118,7 +118,11 @@ With that settled, do this every time — a fresh start and a restart alike.
    _sweep.md's newest block does not read reach: full with a passing verdict,
    a version-criteria: line accounting for every criterion the version
    declared, and a tips: line every declared row's release/<version> still
-   points at                                  → /hora-accept, whole-version
+   points at                                  → /hora-accept, whole-version,
+                                                unless a question any _sweep.md
+                                                block's questions: line names
+                                                is still open → stop, and name
+                                                each
 
 6a. It does, and entries that sweep closes still stand [ ]
                                               → /hora-plan again, to set them
@@ -161,6 +165,8 @@ With that settled, do this every time — a fresh start and a restart alike.
 **They read `tips:` because a pass describes the code it drove.** Step 0's hotfix catch-up, a retake or an `update/` merge after the sweep moves a tip, and the pass no longer covers what would merge (`../hora-accept/SKILL.md`, "Recording the result").
 
 **Keyed that way the two steps leave no gap.** Whatever fails step 7's test — no record, `reach: scoped`, a `failed` verdict, a short `version-criteria:` line, a stale or missing `tips:` line — satisfies step 6's predicate, so the run goes back to `/hora-accept`.
+
+**Step 6 holds the next sweep on every question an earlier sweep raised, `blocking: no` included, and holds nothing else.** An answer that lands after a sweep opens reaches code that sweep already drove, so its decision reopens features and the next sweep drives every one of them again. **It reads every block, not the newest**, so a later sweep writing `questions: none` does not release an older question. A block with no `questions:` line predates the line, so it holds on the questions its findings name. Where an open question cannot be traced to a sweep or away from one, ask once which of them that sweep raised, and record the answer in `open.md` as any resolved finding is. Retakes at step 5 go on while a `blocking: no` waits; a `blocking: yes` still stops the run at step 4.
 
 **Step 6a exists because the run that earns a collapsed version's checkboxes must also set them.** `/hora-accept` records and never writes `_plan.md`; `/hora-build` never opens those entries, which is the collapse; so `/hora-plan` is the writer, off the sweep's own record. Left to the next invocation's step 3, the merge happens first — and a released version's plan is never rewritten (`../hora-plan/SKILL.md`, "Resolve the diffs first").
 

@@ -58,7 +58,9 @@ Every command runs **at the root of the hora repository** (`<myproject>-app`).
 5. any unfinished feature in _plan.md?        yes → /hora-build on the first ready one
 6. every feature done, and _sweep.md's newest block not a reach: full pass
    over tips: every release/<version> still points at?
-                                              → /hora-accept, whole-version
+                                              → /hora-accept, whole-version,
+                                                held while a question that
+                                                block raised is still open
 7. it is                                      → merge into main
 ```
 
@@ -377,7 +379,7 @@ When a verification gate fails it clears the checkpoints it invalidates and the 
 |---|---|
 | **Reads** | `.hora/tasks/` (to work out the scope), the running application, the test suites |
 | **Writes** | `.hora/acceptance/<version>/<feature-id>.md`, or `_sweep.md` for the whole-version run |
-| **Stops when** | a run that drives the product finds the local end-to-end environment missing or incomplete — it reports `lacked-environment` rather than reviewing something that is not really running |
+| **Stops when** | a sweep finds a question an earlier sweep raised still open; a run that drives the product finds the local end-to-end environment missing or incomplete — it reports `lacked-environment` rather than reviewing something that is not really running |
 | **Run it directly** | to re-run acceptance after fixing something, or to get a current picture of what the product actually does |
 
 ### What it does
@@ -516,7 +518,8 @@ The scope comes in groups: move as it is, drop, improve (security), improve (exp
                                         would both write, once, on release/<version>
 6.   Any feature still [ ]?        yes → open a worktree each, up to the limit,
                                          and run its checkpoints as /hora-build does
-7.   Every feature done, no full sweep yet → /hora-accept, whole-version
+7.   Every feature done, no full sweep yet → /hora-accept, whole-version,
+                                   held as /hora's step 6 holds it
 ```
 
 **Each feature's checkpoint 18 is the browser-less gate run; the version is driven live once, at the sweep.** That is the design in one sentence, and the sweep is the run it rests on.
