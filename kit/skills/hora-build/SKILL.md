@@ -125,12 +125,9 @@ Report the decision in one line before starting work, as in "building #attendanc
        died under (below), and stop the feature there
 9. Verify the exit condition actually holds — with hora-verifier for anything
    a reading of the code can settle, handed the marked change set (below);
-   in conversation for the four gates that check against use cases. At 6
-   and 16, where step 8's suite is itself the proof, the verifier is usually
-   skipped (below). At 15, the main session also opens every screen in a
-   real browser, since no reading of the code settles a layout
-   (references/checkpoints.md, checkpoint 15). Met or not, add this run to
-   the line's run record (below)
+   in conversation for the four use-case gates. At 6 and 16 use the suite
+   procedure below. Check the local target at 14 and browser evidence at
+   15 and 16 (references/checkpoints.md). Record the outcome on the line
      sent back -> write the send-back line, then re-enter where the verdict
        says:
          ⏳️ [<n>] <feature> checkpoint <k> sent back to checkpoint <j> | <the findings, or the shortfall> | -> <what comes next>
@@ -272,27 +269,22 @@ The rest carry no mark. A marked file is what the verifier judges; the rest is t
 
 ### Step 9 — when the suite is the verification (checkpoints 6 and 16)
 
-**At 6 and 16 the exit condition names tests, and step 8 just ran them.** What a verifier adds at these two gates is catching a test that is missing or was weakened, and both are cheaper to check directly:
+**At 6 and 16, the main session checks test coverage after step 8.**
 
 ```
-1. Map every unit's testsWritten, together, against the acceptance criteria
-   this checkpoint covers. Every criterion carries a test file that exists and
-   ran in step 8's suite. A criterion with none -> back to an implementer,
-   with the shortfall named. This is the main session's own read, never an
-   agent's — and where the checkpoint was split, the union of the units is
-   what the criteria are read against. For each criterion, name the test that
-   would fail if that behavior broke (`../../agents/hora-verifier.md`, "A test
-   exists" is not enough to pass); a criterion with none goes back the same way
+1. Read all units' testsWritten together. For each acceptance criterion this
+   checkpoint covers, name a test file that ran in step 8 and the test that
+   would fail if the behavior broke (`../../agents/hora-verifier.md`, "A test
+   exists" is not enough to pass). Send any shortfall back to an implementer
+   with the uncovered criterion named.
 2. Did step 8's fix loop touch any test file?
-     no  -> the checkpoint is verified; write [x]. The implementer never runs
-            the tests (its own file forbids it), so a suite that passed
-            without a test being edited afterwards was never exposed to the
-            loosen-until-green failure mode
+     no  -> continue with the remaining exit checks below. The implementer
+            never runs the tests, so the suite was never loosened to pass
      yes -> spawn hora-verifier after all, scoped to exactly the test files
             the fix loop touched, judging missingTests / weakenedTests only
 ```
 
-**What this skips is the re-derivation, never the standard.** A test loosened, skipped or deleted to make the suite pass still fails the checkpoint. The rest of these exit conditions — the stub's class name and interface at 6, the stub left intact at 16 — is a two-file read the main session does itself.
+Loosened, skipped or deleted tests fail the checkpoint. The main session checks the stub's class name and interface at 6 and that it stays intact at 16. At 16, the main session must also verify the actual-target browser evidence before writing [x].
 
 ### Which checkpoints the main session must run itself
 
@@ -326,7 +318,7 @@ The rest carry no mark. A marked file is what the verifier judges; the rest is t
 
 | It reports | This skill does |
 |---|---|
-| `met` | writes `[x]` and moves on |
+| `met` | the main session checks any remaining exit conditions, including required browser evidence at 15 and 16, before writing `[x]`. Leave the box open if any required check fails or is missing |
 | `unmet`, with `sendBackTo` | clears the checkpoints from `sendBackTo` on and re-enters there. **`sendBackTo` is required whenever anything is unmet**; a report missing it goes back to the verifier, never into a guess |
 | `missingTests` / `weakenedTests` | the checkpoint is not passed — back to an implementer agent, with the shortfall named |
 | `findings` (checkpoint 8) | an implementer fixes each one not accepted ("Whether an audit finding may be accepted without a person", below), then the audit runs again — **scoped to the fix, never a fresh full re-scan**: confirm each prior finding is resolved, and re-audit the files changed since the prior run's `at:` (the same set step 7 lints and step 8 tests), **together with any shared surface that fix reached** — a contract caller it rewired, a guard it moved — since those can carry a new finding into a file the fix did not itself edit. An accepted finding is recorded as a question, never left as a silent pass |
