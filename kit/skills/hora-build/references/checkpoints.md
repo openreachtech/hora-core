@@ -152,9 +152,7 @@ Walk each use case end to end, on paper, against the spec. **Look for the case t
 | **Exit condition** | a schema-accurate stub exists for every operation this feature adds, returning hardcoded data, callable from outside |
 | **Not applicable when** | this feature adds no API operation at all |
 
-**This is placed before the real implementation on purpose, and it is why the frontend gate does not wait on the backend gate finishing.** Checkpoints 12–14 build a client and a screen against the stub; checkpoint 16 swaps them onto the real thing.
-
-A stub lives beside the real resolver under a `stub/` folder, with the **same class name and interface** the real one will have. That sameness makes the swap at checkpoint 16 a change of endpoint rather than a rewrite.
+The frontend can start before the actual API is finished. The stub under `stub/` shares the actual implementation's **class name and interface**, so checkpoint 16 can switch endpoints.
 
 ## 5. The modules the implementation needs
 
@@ -204,7 +202,7 @@ A seeder written here, or a test fixture written later, that carries an explicit
 
 **"Each acceptance criterion" means this feature's own, and only those.** A behavior spanning several features is the version's, which no gate reads (`../../hora/references/spec-format.md`, "15. Version acceptance criteria").
 
-**Leave the stub in place.** It is what the frontend is still building against until checkpoint 16.
+**Keep the stub available on the stub-only launch target** for checkpoints 14 and 15.
 
 ## 7. Worker
 
@@ -313,14 +311,12 @@ That context file is what the UI generator (checkpoints 12, 15) and the UI audit
 |---|---|
 | **Delegate to** | by kind (below) |
 | **Runs in** | an implementer agent |
-| **Exit condition** | a client exists for every operation this feature uses, matching `.hora/contracts/<version>/` exactly, and it works against the stub from checkpoint 4 |
+| **Exit condition** | a client matches `.hora/contracts/<version>/` for every operation used and works on the verified stub-only launch target |
 | **Not applicable when** | this feature's screen calls no API |
 
 **What has to be built for each kind is the stack handbook's** (the `artifacts` page, "At the frontend's API client").
 
-**The contract is authoritative for both sides.** Wanting to change it here means raising a question, not changing it.
-
-**"Works against the stub" is the exit condition, not "works against the real API".** Testing against the stub proves the client matches the *contract* rather than whatever the implementation happens to return.
+Raise a question for any contract change. Verify the isolated stub before running the client checks ([Frontend API evidence](frontend-api-evidence.md)).
 
 ## 15. UI
 
@@ -335,7 +331,7 @@ That context file is what the UI generator (checkpoints 12, 15) and the UI audit
 
 **What the screens here share is styling, and it goes to one unit.** A custom-property declaration, a layer or global stylesheet, and the place a screen's labels are written are each one already-existing file. **The CSS conventions themselves are a shared *reading*, never a shared file.**
 
-**Responsive is seen in a real browser, by the main session once every screen's unit has returned.** The frontend's unit tests compute no layout, so a screen that scrolls sideways on a narrow viewport passes every one of them. Serve the frontend against the stub, as checkpoint 14 left it, and open each screen at a narrow and a wide viewport. This needs nothing from checkpoint 17. **A screen that overflows, clips or overlaps goes back to its unit.**
+**Responsive evidence comes from a real browser.** Serve API-backed screens on the stub-only launch target. After the units return, the main session opens each screen at narrow and wide viewports. Send overflow, clipping or overlap back to its unit. Checkpoint 16 verifies submission with the real components delivered here.
 
 **A browser tool the frontend lacks is a dependency, installed on its own branch like any other.** Where no browser can launch at all, raise a `lacked-environment` question and leave this checkpoint `[ ]`.
 
@@ -345,14 +341,12 @@ That context file is what the UI generator (checkpoints 12, 15) and the UI audit
 |---|---|
 | **Delegate to** | the skills covering the frontend's context patterns, its API operation clients, and how a frontend test is written and placed |
 | **Runs in** | an implementer agent |
-| **Exit condition** | the screen shows real data from the **actual** API, not the stub, its loading and error paths are driven by real responses, and the unit tests covering this feature's frontend acceptance criteria pass |
+| **Exit condition** | the screen uses real responses from the actual launch target for data, loading and errors. The browser checks and frontend acceptance tests pass |
 | **Not applicable when** | this feature's screen calls no API |
 
 **Write a test for each frontend acceptance criterion, for `/hora-build` to run.** **A test that is loosened, skipped or deleted to make the suite pass fails this checkpoint**, and **the criteria are this feature's own**, never the version's (`../../hora/references/spec-format.md`, "15. Version acceptance criteria").
 
-**This is where the stub is left behind.** Since the stub and the real implementation share a class name and an interface, this is a change of endpoint, not a rewrite.
-
-**After this checkpoint, confirm the stub is still intact.** It stays in the repository — other features and later versions develop against it.
+Switch to the actual target. Follow [Frontend API evidence](frontend-api-evidence.md) for submission, same-origin and reload checks where applicable. Confirm the stub is intact for later features.
 
 ## 17. Local test environment
 

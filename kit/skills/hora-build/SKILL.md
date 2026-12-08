@@ -125,12 +125,9 @@ Report the decision in one line before starting work, as in "building #attendanc
        died under (below), and stop the feature there
 9. Verify the exit condition actually holds — with hora-verifier for anything
    a reading of the code can settle, handed the marked change set (below);
-   in conversation for the four gates that check against use cases. At 6
-   and 16, where step 8's suite is itself the proof, the verifier is usually
-   skipped (below). At 15, the main session also opens every screen in a
-   real browser, since no reading of the code settles a layout
-   (references/checkpoints.md, checkpoint 15). Met or not, add this run to
-   the line's run record (below)
+   in conversation for the four use-case gates. At 6 and 16 use the suite
+   procedure below. Check the local target at 14 and browser evidence at
+   15 and 16 (references/checkpoints.md). Record the outcome on the line
      sent back -> write the send-back line, then re-enter where the verdict
        says:
          ⏳️ [<n>] <feature> checkpoint <k> sent back to checkpoint <j> | <the findings, or the shortfall> | -> <what comes next>
@@ -284,15 +281,13 @@ The rest carry no mark. A marked file is what the verifier judges; the rest is t
    would fail if that behavior broke (`../../agents/hora-verifier.md`, "A test
    exists" is not enough to pass); a criterion with none goes back the same way
 2. Did step 8's fix loop touch any test file?
-     no  -> the checkpoint is verified; write [x]. The implementer never runs
-            the tests (its own file forbids it), so a suite that passed
-            without a test being edited afterwards was never exposed to the
-            loosen-until-green failure mode
+     no  -> continue with the remaining exit checks below. The implementer
+            never runs the tests, so the suite was never loosened to pass
      yes -> spawn hora-verifier after all, scoped to exactly the test files
             the fix loop touched, judging missingTests / weakenedTests only
 ```
 
-**What this skips is the re-derivation, never the standard.** A test loosened, skipped or deleted to make the suite pass still fails the checkpoint. The rest of these exit conditions — the stub's class name and interface at 6, the stub left intact at 16 — is a two-file read the main session does itself.
+Loosened, skipped or deleted tests fail the checkpoint. The main session checks the stub's class name and interface at 6 and that it stays intact at 16. At 16, the main session must also verify the actual-target browser evidence before writing [x].
 
 ### Which checkpoints the main session must run itself
 
