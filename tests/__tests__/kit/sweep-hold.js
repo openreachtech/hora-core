@@ -23,9 +23,11 @@ describe('skills/hora/SKILL.md', () => {
         .toContain('**It reads every block, not the newest**, so a later sweep writing `questions: none` does not release an older question.')
     })
 
-    test('should hold on every open question when a block predates the questions: line', () => {
+    test('should trace a block that predates the questions: line to its own findings, and ask once when it cannot', () => {
       expect(received)
-        .toContain('A block with no `questions:` line predates the line, so it holds on every open question in `open.md`.')
+        .toContain('A block with no `questions:` line predates the line, so it holds on the questions its findings name. Where an open question cannot be traced to a sweep or away from one, ask once which of them that sweep raised, and record the answer in `open.md` as any resolved finding is.')
+      expect(received)
+        .not.toContain('holds on every open question in `open.md`')
     })
   })
 })
@@ -38,7 +40,7 @@ describe('skills/hora-accept/SKILL.md', () => {
       expect(received)
         .toContain('<!-- questions: Q12, Q13 | none (a _sweep.md block only) -->')
       expect(received)
-        .toMatch(/0\. At the sweep only: a question a _sweep\.md block names is still open\s+-> stop before anything runs, and name each[^\n]*\n[^\n]*A direct invocation is held too/u)
+        .toMatch(/0\. At the sweep only: a question \/hora's step 6 holds the sweep on is\s+still open -> stop before anything runs, and name each\s+\(\.\.\/hora\/SKILL\.md, "Deciding where you are", step 6\)\. A direct\s+invocation is held by that same rule/u)
       expect(received)
         .toContain('**A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.**')
     })
