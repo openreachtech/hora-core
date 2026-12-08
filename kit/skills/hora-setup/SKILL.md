@@ -108,10 +108,10 @@ The essentials for each declared row, in order. **The content of steps 5 to 7 co
 
 ```
 .gitignore          /*-backend*/ and /*-frontend*/ already cover a default name
-eslint.config.js    `ignores` already covers '*-backend*/' and '*-frontend*/'
+root lint config    ignores already cover '*-backend*/' and '*-frontend*/'
 ```
 
-**A directory named anything else matches neither, and both failures are silent.** An unexcluded implementation repository gets committed wholesale into the hora repository, and the root's eslint walks into a repository whose config is not its own. Add one entry per unmatched directory, to both files, and **report that you added it.** Write the entry exactly as declared, with no wildcard around it: the built-in patterns cover a family of generated names, and a declared directory is one literal name.
+**A directory named anything else matches neither, and both failures are silent.** An unexcluded implementation repository gets committed wholesale into the hora repository, and the root linter walks into a repository whose config is not its own. Add one entry per unmatched directory, to both files, and **report that you added it.** Write the entry exactly as declared, with no wildcard around it: the built-in patterns cover a family of generated names, and a declared directory is one literal name.
 
 **If `<that directory>` already exists, skip steps 1 to 4 for that row** and treat it as already fetched, however it got there. **It counts only when `git -C <dir> rev-parse --show-toplevel` prints the directory itself, as `pwd -P` there does, else stop and ask**, because a run that stopped before step 3 leaves a tree where `git -C <dir>` acts on the hora repository. **A row with a `Directory` column always takes this path**, and so does a `template: null` row. `../hora/references/commits.md`'s branch rule still applies to it (fetch and branch from `origin/main` if `release/<version>` is missing, with the same empty marker once created). It is just not the fresh-`git init` case. This is not only for the idempotent re-run: a template may be private, so a non-interactive session's own fetch fails for lack of credentials until a human places the row beforehand, and the origin page says whether that applies. **Still run steps 5 onward for that row**, because each is its own idempotent check, not an all-or-nothing skip.
 
@@ -165,7 +165,7 @@ The real tree beats any assumption, and beats the origin page. This step stays e
 Write it to `.hora/tree/<repository>.md`. **The first line is the format line**, then the tag taken and the digest of the stack files the read depended on:
 
 ```markdown
-<!-- tree-format: 2 -->
+<!-- tree-format: 3 -->
 # myproject-backend
 <!-- template: <repository> <tag taken> | adopted -->
 <!-- stack digest: <sha256 of the files under docs/stack/ and .hora/stack/> -->
@@ -196,7 +196,7 @@ Write it to `.hora/tree/<repository>.md`. **The first line is the format line**,
 | ... | ... | ... |
 ```
 
-**`## How to check` lists the commands that verify the repository**, as its own tree defines them: lint, type check, test, build, and any other the repository runs before a change is accepted. One row each, with the directory it runs in (`../hora/references/structure.md`, "Where a per-repository command runs") and the form that runs one test file where the tree has one. Copy the commands from the `CLAUDE.md` or the scripts the tree holds, never from memory. **For an adopted row the commands come from a person, and this skill asks for them** (`../hora/references/asking.md`, a question, after its `🤔 hora-setup waiting | the check commands of <repository> | -> its "How to check" section` line). Write the answer into the section, with `<!-- kept by hand -->` right under its heading. A person edits nothing under `.hora/`, which hora skills alone write.
+**`## How to check` lists the commands that verify the repository**, as its own tree defines them: lint, type check, test, build, and any other the repository runs before a change is accepted. One row each, with the directory it runs in (`../hora/references/structure.md`, "Where a per-repository command runs"). Add a `test one file` row starting with the test runner's own command entry point (e.g. `npx <runner>` or `<runner>`, not the runtime invoking a script path, and no wrapper pinning worker counts so `/hora-fast` caps workers), plus `lint one file` and `fix one file` rows when the linter supports paths. Copy commands from `CLAUDE.md` or the tree's scripts, never from memory. **For an adopted row the commands come from a person, and this skill asks for them** (`../hora/references/asking.md`, a question, after its `🤔 hora-setup waiting | the check commands of <repository> | -> its "How to check" section` line). Write the answer into the section, with `<!-- kept by hand -->` right under its heading. A person edits nothing under `.hora/`, which hora skills alone write.
 
 **`## Dependency files` lists the files that declare and pin dependencies**, relative to the repository root: each manifest and each lock file, one row per file. **`## Internal packages` lists the packages inside the repository that other code imports by name**, with their paths. Where there are none, it reads `none`.
 
@@ -218,7 +218,7 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 **A tree record is stale when any of these holds.** A skill that reads `.hora/tree/<repository>.md` points here for the condition, and trusts what is recorded otherwise. A stale record is re-read, then rewritten, or only upgraded where the format line is the reason.
 
 ```
-- it has no format line, or another than `<!-- tree-format: 2 -->`
+- it has no format line, or another than `<!-- tree-format: 3 -->`
 - `docs/stack/` or `.hora/stack/` changed since it was written, which the digest shows by content, never by time
 - the tag in its `template:` line differs from the tag the row's initial commit names (a person replaced the tree)
 ```
@@ -237,15 +237,15 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 
 | Not done | Why |
 |---|---|
-| Baking the template into the project (vendoring) | upstream is updated piecemeal over time. It would also contradict the parent's `.gitignore` |
-| Cloning the template, or holding an upstream remote | mixes somebody else's commits into the product repo's history |
-| Turning it into a submodule | the consistency gained is not worth the added complexity |
-| Restating the origin page's contents in this file | the stack owns them, and a copy here goes stale the first time it moves |
-| Authoring a test cache's own declaration | its shape belongs to whichever equipped skill covers caching, and a copy here goes stale the first time that moves |
-| Baking the template's conventions into this file | they will disagree with the real thing eventually. Step 2 reads it in place instead |
-| Inventing the check commands of an adopted row | the repository is its own team's, so a person supplies them and this skill writes them down |
-| Bumping a dependency's version | following upstream is a human's deliberate action |
-| Starting the middleware | a human does that when they want it. `/hora-accept` is where an environment becomes a prerequisite, and it says so rather than acting |
+| Vendoring the template | upstream updates piecemeal and it conflicts with `.gitignore` |
+| Cloning or keeping an upstream remote | mixes template history into the product repo |
+| Turning it into a submodule | adds complexity without enough gain |
+| Restating the origin page here | the stack owns it; a copy goes stale |
+| Authoring a test cache declaration | its shape belongs to the caching skill |
+| Baking template conventions here | step 2 reads the real tree instead |
+| Inventing checks for an adopted row | a person supplies them and this skill records them |
+| Bumping dependency versions | following upstream is a human decision |
+| Starting middleware | `/hora-accept` reports when it is needed |
 
 ---
 

@@ -1,6 +1,6 @@
 # Heavy commands, one at a time
 
-**Every heavy command this skill starts goes through `../scripts/run-heavy.mjs`, which runs one at a time across the machine, first come, first served.** Every test run counts, step 8 of `/hora-build`'s "Running one checkpoint" and the unit suites of `/hora-accept` included. So do every dependency install, a whole-row type-check, and bringing up the local end-to-end stack. ESLint on a checkpoint's own files stays out. `/hora-build` and `/hora-accept` run unchanged under `/hora`, so this rule lives here.
+**Every heavy command this skill starts goes through `../scripts/run-heavy.mjs`, which runs one at a time across the machine, first come, first served.** Every test run counts, step 8 of `/hora-build`'s "Running one checkpoint" and the unit suites of `/hora-accept` included. So do every dependency install, a whole-row type-check, and bringing up the local end-to-end stack. Linting a checkpoint's own files stays out. `/hora-build` and `/hora-accept` run unchanged under `/hora`, so this rule lives here.
 
 ```
 cd <repository or worktree> && node <this skill's directory>/scripts/run-heavy.mjs \

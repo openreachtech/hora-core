@@ -184,7 +184,7 @@ Write `.hora/hotfix/<hotfix-id>.md`. **The record is what pays for everything th
 <!-- repositories: myproject-backend, myproject-frontend-employee -->
 <!-- touches: attendance, sign-in -->
 <!-- reproduced: yes -->
-<!-- reproduced-by: npm test -- tests/session-expiry.test.js -->
+<!-- reproduced-by: <test command from .hora/tree/> -->
 <!-- suites: full -->
 <!-- security-audit: run (scoped) | not applicable (touched no auth surface) -->
 <!-- data-damage: none -->

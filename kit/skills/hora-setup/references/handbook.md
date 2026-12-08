@@ -2,7 +2,7 @@
 
 The contract between the hora skills and the template a row starts from. **The kit owns the order and the git handling. Everything specific to a technology stack (which repository a declared row fetches, what gets filled in, what middleware exists, what an API kind produces) belongs to the stack's packages, is written down in their handbook pages, and is read at run time.**
 
-This is the same division of labor `structure.md` states for the equipped skills, applied to the stack: a hora file states the kind of information it needs, and never bakes in the answer. For conventions and pass/fail criteria the answer comes from the equipped skills, matched by description. For the stack's structure it comes from the handbook pages and from `.hora/stack/resolved.json`.
+This applies `structure.md`'s division of labor to the stack: a hora file states what it needs, never the answer. Conventions come from equipped skills; stack structure comes from handbook pages and `.hora/stack/resolved.json`.
 
 ---
 
@@ -37,7 +37,7 @@ One file per origin, in a fixed order of sections. `/hora-setup` walks them top 
 | **Where it comes from** | how to fetch the template when that takes more than its repository and tag range (a host other than the default, credentials, a private template) | step 2 of creating a row. The repository and the tag range come from `template` in `resolved.json`, and this section never overrides them |
 | **What to fill in** | every placeholder the fetched tree ships, and the value each takes | filled after the fetch, each an idempotent check of its own |
 | **What to place** | files the template does not ship but the project needs | placed without overwriting. Anything spec-dependent is decided from the spec's declared sections, as the page directs |
-| **What to read once it is there** | the checklist the real tree is read against | read in place and recorded into `.hora/tree/` |
+| **What to read once it is there** | the tree checklist, plus direct runner-entry per-file lint, fix and test forms (no fixed worker flags) when scripts wrap them | read in place into `.hora/tree/` |
 | **What the environment needs** | what the row needs from the machine, each as a check that changes nothing and the command that provides it | recorded into `.hora/tree/` as written, and run by neither |
 
 ---

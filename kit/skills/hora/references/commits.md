@@ -66,10 +66,10 @@ Declare the RpaFlow model
 spec: 1.0.0#data-model
 ```
 
-- **`package.json` is committed before `package-lock.json`.** Which of them a change belongs to is settled by the convention that splits generated output from what a human wrote; the order between the two is `/hora`'s
-- **The `package-lock.json` commit message is always `Update package-lock.json after npm install`** (or `... after npm uninstall`). The diff is not meant to be read
-- A dependency left in `package.json` after its feature was dropped is not worth a cleanup commit
-- **A dependency update can break `npm test` / `npm run lint`.** A fix commit right after the `package-lock.json` commit is fine — **but only when the fix is dependency-specific**. When the identical fix would have applied before the update too, it is not part of the update: commit it on its own, before the `package.json` commit
+- **Commit the dependency manifest before its lock file** (`.hora/tree/<repository>.md`, `## Dependency files`). The convention splitting generated output decides which file holds a change; `/hora` sets their order
+- **The lock file's commit message is `Update <lock file> after <install or uninstall command>`.** The diff is not meant to be read
+- A dependency left in the manifest after its feature was dropped is not worth a cleanup commit
+- **A dependency update can break the row's checks** (`## How to check`). A fix commit right after the lock file commit is fine, **only when the fix is dependency-specific**. If it applied before the update too, commit it on its own before the manifest commit
 - **A conflict-proof change (`.env.development`, `docker-compose.development.yml`, the `Base` class) gets its own commit**, one per file, never mixed into a feature's own commit
 
 ---
@@ -172,7 +172,7 @@ Never hand-resolve a conflict textually. Redo means reproducing the same intent 
 | The commit's own kind | How to redo it |
 |---|---|
 | a feature's implementation commit (carries a `spec: <version>#<id>` trailer) | trace `<id>`, clear the checkpoints in `.hora/tasks/<version>/<id>.md` that produced it, and run them again through `/hora-build` against the tree as it stands |
-| a `package.json`/`package-lock.json` commit | **stop instead of redoing it, if the commits being caught up on also touch this file.** Re-running `npm install` would silently pick some resolution, with no conflict to surface the disagreement. Report it and wait for a human. Otherwise re-run the same `npm install`/`npm uninstall` against the tree as it stands |
+| a dependency manifest or lock file commit (`## Dependency files`) | **stop instead of redoing it if caught-up commits also touch this file.** Re-running the install command would silently pick a resolution with no conflict. Report it and wait for a human. Otherwise re-run the same install or uninstall command against the tree |
 | a migration commit | **stop instead of redoing it, if the commits being caught up on touch the same table.** The file order and the history order disagree after a rebase, so which migration lands first differs per environment. Report it and wait for a human. Otherwise cherry-pick it unchanged |
 | a conflict-proof file commit | the same distinction: stop and ask if the hotfix side also touches this file; otherwise re-apply the change fresh |
 | the branch's own empty opening marker | never conflicts — it carries no diff |

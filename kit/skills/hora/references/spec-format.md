@@ -18,7 +18,7 @@ The authority on the format of `specs/<version>/spec.md`. **This file explains t
 |---|---|
 | forgetting an annotation | the implementation scope (what to build this time, what is out of scope) |
 | how sections are numbered | **the use cases** and **the acceptance criteria** of every feature, and **the version's own acceptance criteria** (`none` where it has none) |
-| the order chapters appear in | **which kind each API operation is** (query / mutation / subscription / REST) |
+| chapter order | **each API operation's kind**, as its server's protocol defines |
 | the wording of a heading | **who may call each API operation**, and what happens when somebody else does |
 | typos (raised as a question, but not blocking) | how existing assets are handled, and links to supporting material |
 
@@ -594,7 +594,7 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 |---|---|---|
 | `employee-api` | (the default style) | `frontend-employee` |
 | `admin-api` | (the default style) | `frontend-admin` |
-| `public-rest` | REST | the phone app |
+| `public-rest` | `rest@1` | the phone app |
 | `worker` | — | an API server in the same repository (no contract needed) |
 ```
 
@@ -604,7 +604,7 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 - **`Origin` is one of the values the origin catalog lists** (`structure.md`, "How to find the origin catalog"). A value the catalog does not list is not an origin
 - **How many rows of each origin may be declared is also the catalog's.** A count outside an origin's stated bounds — a second backend, say — stops `/hora` with a question: it is an architectural decision, not a row to add
 - **Frontends are zero or more, freely.** Where the catalog says one repository cannot hold more than one app, repositories split along groups of screens
-- **One backend holds several servers side by side.** **The server table is the unit contracts are derived from, so it must always be written**, and its `consumer` column says which frontend looks at which contract. A `protocol` left at default is `stack.defaultProtocol`
+- **One backend can hold several servers. Always write the server table.** Derive contracts per server, using the `consumer` column. Use a protocol ID (`<name>@<major>`) or leave the protocol at `stack.defaultProtocol`
 - **Adding a row in a later version** makes `/hora-setup` create that repository when the version is planned
 - **Names read `<myproject>-<role>-<purpose>`** — `<myproject>-frontend-admin`, not `<myproject>-admin-frontend`
 - **`<myproject>-app` is not written here** — it always exists
@@ -631,7 +631,7 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 
 **`target`'s value still comes from the `Repository` column, never from `Directory`.** `target` is a permanent classification recorded in `.hora/tasks/`; a directory is a place on one person's disk.
 
-**Writing `Directory` also changes what gets excluded.** The hora repository's `.gitignore` and `eslint.config.js` exclude implementation repositories **by name** (`*-backend*/`, `*-frontend*/`), and a directory named anything else matches neither. `/hora-setup` registers it in both and reports that it did. An unexcluded repository gets committed wholesale into the hora repository.
+**Writing `Directory` also changes what gets excluded.** The hora repository's `.gitignore` and root lint config exclude implementation repositories **by name** (`*-backend*/`, `*-frontend*/`), and a directory named anything else matches neither. `/hora-setup` registers it in both and reports that it did. An unexcluded repository gets committed wholesale into the hora repository.
 
 ### 3. Actors and roles
 
@@ -733,7 +733,7 @@ Produces no feature of its own, **but becomes a design constraint on every one o
 
 **Start from the stack handbook's default middleware table** (the backend's `middleware` page) and declare what this project actually uses. This is what `/hora-setup` uses to decide which optional local services get turned on.
 
-**Write the server's version.** An npm dependency does not indicate the server's version. **A middleware the handbook marks as required by another declaration — the queue's store, in a project with any background job — cannot be dropped.**
+**Write the server's version.** A client library does not indicate the server's version. **A middleware the handbook marks as required by another declaration (the queue's store, in a project with any background job) cannot be dropped.**
 
 #### [wing] How to write manual verification
 
@@ -745,7 +745,7 @@ Each one carries its annotations, then its content, then its `<!-- usecases -->`
 
 **A data model section is the one that carries acceptance criteria without use cases of its own.** A table has no user-facing use case; the features built on it do.
 
-**An API table must state the kind of every operation**, and the kind is never inferred (`structure.md`, invariant 2). **The set of kinds a spec may write, and what each one produces, is the stack handbook's** (the backend's `artifacts` page). `/hora-build` branches on the value at three separate checkpoints. Leave it out and `/hora-plan` stops with `undefined-api-kind` (`blocking: yes`).
+**State each API operation's kind from the server's protocol rules** (`../../hora-plan/references/protocol-handover.md`). Never infer it (`structure.md`, invariant 2). The backend's `artifacts` page says what each kind produces. `/hora-build` branches on the kind at three checkpoints. If it is missing, `/hora-plan` stops with `undefined-api-kind` (`blocking: yes`).
 
 **It must also state who may call every operation**, in the same table. An operation whose caller was never stated gets implemented with whatever filter its neighbours had. Leave it out and `/hora-plan` stops with `missing-authorization` (`blocking: yes`).
 
@@ -768,7 +768,7 @@ RpaFlowsInput              fields unknown
                            → stops with blocking: yes
 ```
 
-Writing the schema definition directly, in the form the handbook names for the server's protocol, is the most reliable option.
+Prefer writing the schema directly in the form the server's protocol rules define.
 
 **The RESTful API section is written only when the repository layout declares a REST server**, and a project with none leaves it out. The same rules apply, and **the renderer's own name is what gets implemented and what the frontend's client is built against.**
 
@@ -899,7 +899,7 @@ Both optional, both covered above under "Directory layout".
 
 ## How to write acceptance criteria
 
-**Do not write a condition common to every feature.** That `npm run lint && npm test` passes is common to all of them. Write a section's specific **behavior.**
+**Do not write a condition common to every feature.** That lint and tests pass is common to all of them. Write a section's specific **behavior.**
 
 ```markdown
 ### Acceptance criteria

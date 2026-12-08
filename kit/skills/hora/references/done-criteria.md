@@ -171,22 +171,17 @@ Once a version is done, check whether the next version's `specs/<version>/` exis
 
 ### Running lint and test for the whole repository
 
-Follow the command names in the `package.json` `scripts` that `/hora-setup` recorded in `.hora/tree/<repository>.md` (below is a guide).
+Upgrade any missing or stale `.hora/tree/<repository>.md` via `/hora-setup` first ("When a tree record is stale"), then run its `## How to check` whole-repository lint and test commands in each named directory. Else check `resolved.json`'s origin page, or stop and ask.
 
 ```bash
-# for each declared repository
-cd <myproject>-<row>
-npm run lint
-npm test
+# each command in its own Runs in
+cd <lint Runs in> && <lint command>
+cd <test Runs in> && <test command>
 ```
 
-The parent (`myproject-app`) also has lint. Its tree holds almost no JavaScript, so this is a self-check of the root's own config, not a review of `.claude/`'s markdown.
+The parent (`myproject-app`) also has its own root lint check, a self-check of the root config rather than `.claude/`'s markdown.
 
-```bash
-npm run lint
-```
-
-**Do not put a cross-repository script in the parent.** Something like `npm --prefix <myproject>-backend run dev` does not work for someone working from a standalone clone.
+**Do not put a cross-repository script in the parent.** A parent wrapper calling a child repository's script breaks in a standalone clone.
 
 ### Handling a failure
 
@@ -194,7 +189,7 @@ npm run lint
 |---|---|
 | a bug in the implementation | fix it. The checkpoint stays undone |
 | a lint naming violation | **do not invent a workaround name on the spot.** Check the glossary; if it is not there, append to it first, then fix the code |
-| two lint rules that cannot both be satisfied | `/hora-build`, "A lint rule contradiction". Never handed to the user |
+| two lint rules that cannot both be satisfied | `/hora-build`, "A lint rule contradiction" |
 | an acceptance criterion cannot be met | the spec may describe something unachievable. Raise it as `contradiction` |
 | a DB connection error | the middleware is not running. Point at the manual-verification steps (`.hora/tree/<repository>.md`). `/hora` does not bring it up |
 | an existing test fails | the implementation broke existing behavior. Fix it. If the spec calls for breaking it on purpose, confirm through a question |
@@ -203,7 +198,7 @@ npm run lint
 
 ### Lint's naming rules
 
-`@openreachtech/eslint-config` strictly forbids certain identifier names — suffixes, words and syntax. **Read them from the package itself**, under the linted repository's own `node_modules/@openreachtech/eslint-config/` (`structure.md`, "The division of labor").
+Where a row's lint config forbids certain identifier names (suffixes, words or syntax), **read the row's lint naming rules from where its lint config takes them** (`structure.md`, "The division of labor").
 
 `/hora-plan` already checks the glossary against these rules, so a failure here means something is missing from it. **Once a workaround name is chosen, append it to the glossary's "names avoided, and why".**
 

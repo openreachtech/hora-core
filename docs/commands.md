@@ -286,7 +286,7 @@ This is the command that asks questions. It works through the resolved spec and 
 |---|---|
 | **use cases**, per feature | checkpoints 2, 9 and 11 have nothing to verify against |
 | **acceptance criteria**, per feature | "what counts as done" would have to be invented |
-| **the kind of each API operation** — query / mutation / subscription / REST | checkpoints 3, 6 and 14 cannot choose which convention to follow |
+| **the kind of each API operation**, as its server's protocol defines | checkpoints 3, 6 and 14 cannot choose which convention to follow |
 | the implementation scope, split into "for now" and "permanently" | the design cannot tell an extension point from a dead abstraction |
 | **the version's own acceptance criteria** — or `none` | the whole-version sweep has nothing to judge the product against |
 | **a criterion reaching a feature built later**, or an order that contradicts a `depends` | four runs act on it — checkpoint 1 builds from it, 6 and 16 write a test for it, 18 fails it |
@@ -360,7 +360,7 @@ Each one's exit condition, delegate skill and not-applicable rule is in [`checkp
 Three things about the order are deliberate:
 
 - **4 (stub) comes before the frontend gate** so that 12–14 can build a client and a screen against something real-shaped, without waiting for 6. 16 swaps them onto the actual API — a change of endpoint, not a rewrite, because the stub and the real resolver share a class name and interface
-- **5 and 13 gather the modules the next checkpoint will import**, before it starts — and 5 first checks the in-house package catalog (`@openreachtech/hora-ecosystem`, a devDependency of this repository) so nothing the company already ships gets reinvented. A resolver that turns out mid-implementation to need an external client it does not have is exactly the interruption those exist to remove
+- **5 and 13 gather the modules the next checkpoint will import**, before it starts. Checkpoint 5 checks `@openreachtech/hora-ecosystem` when installed at the hora root (recording "no in-house package catalog for this stack" when absent) to prevent reinvention. Catching a missing external client before checkpoint 6 avoids mid-implementation interruptions
 - **2, 9, 11 and 18 verify against the use cases** — not three rehearsals and one real run. They fail in different ways: 2 asks whether the spec supports them, 9 whether the API does, 11 whether a screen does, 18 whether the product does
 
 ### Going backwards is normal

@@ -21,9 +21,11 @@ Read `../hora/references/structure.md` (the layout, the invariants, where and ho
 
 ## Where to start
 
-**If a backend row is declared, and an equipped skill covers exclusive row-id allocation, clear that allocator's lock unconditionally before touching any checkpoint** (its own file describes clearing a stale lock). Nothing holds that lock across invocations, so one still standing at the start of a run is leftover.
+**Before reading any `.hora/tree/<repository>.md`, check whether it is missing or stale (`../hora-setup/SKILL.md`, "When a tree record is stale") and run `/hora-setup` to upgrade it first.** Direct `/hora-build` runs never stop to ask over an older tree format.
 
-**Then allocate this feature's id prefix once through that skill, before its first implementing checkpoint, and hand that same prefix to every agent that works in the backend row.** The allocator returns the same prefix for the same requester however often it is asked, so allocating here costs one call and leaves the lock free — where several units run at once, asking for themselves would queue them behind each other's lock.
+**If a backend row is declared and an equipped skill covers exclusive row-id allocation, clear its lock unconditionally before any checkpoint** (a standing lock is leftover).
+
+**Then allocate this feature's id prefix once through that skill before its first implementing checkpoint and pass it to every backend agent** (the allocator is idempotent; calling it once avoids unit lock contention).
 
 ```
 1. Read .hora/tasks/<version>/_plan.md
@@ -141,15 +143,15 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 **The line is written where the box is, so neither goes without the other.** The shapes above are all a pass or a send-back needs; `/hora-progress` holds the rules behind them — what `n` counts, what may be said between two lines — and is read wherever one of those is in doubt. **Step 0 is what catches a line that was missed**: a box with no line behind it is written up before the next checkpoint starts, never left for the closing report.
 
-**Step 10's split matters.** The checkbox is written the moment the checkpoint passes, so an interrupted run resumes at the right place; the commit happens once per gate, so `git log .hora/` stays readable (`../hora/references/commits.md`, "Committing `.hora/`").
+**Step 10's split matters.** Write the box on pass so an interrupted run resumes there; commit once per gate to keep `git log .hora/` readable (`../hora/references/commits.md`, "Committing `.hora/`").
 
 ### [wing] How to lint a checkpoint's files
 
-**cd into this checkpoint's repository, then `npx eslint --fix` on exactly the files it touched, every unit's together, then `npx eslint` on the same files for what remains.** `--fix` clears the mechanical violations without an agent round trip; only what it cannot fix is worth one.
+**In its directory, run `## How to check`'s `fix one file` (if listed) then `lint one file` on touched files (fall back to `lint` only when the tool has no per-file form; only touched-file errors count).** Else check `resolved.json`'s origin page, or stop and ask.
 
 ### [wing] How to test a checkpoint's files
 
-**From that same repository, `npx jest` on exactly the files this checkpoint wrote, with the output written to a file and read from there** (below).
+**In its directory, run `## How to check`'s `test one file` on written tests, output to a file (fall back to `test` only when the tool has no per-file form)** (below). Else check `resolved.json`'s origin page, or stop and ask.
 
 ### Step 3 — matching a checkpoint to the skills that cover it
 
@@ -364,7 +366,7 @@ For each server, the contract in `.hora/contracts/<version>/` is authoritative f
 
 ### Use the glossary's identifiers
 
-`.hora/glossary.md` holds the names. When a new concept gets one, check it against `@openreachtech/eslint-config`'s naming rules first, then append it — **including the workaround chosen for a forbidden name, and why.** Without that record, somebody later restores the naive name and lint fails.
+`.hora/glossary.md` holds the names. Check a new name against the row's lint naming rules (where its lint config takes them) before appending it, **with any workaround and why.** Without that record, somebody later restores the naive name and lint fails.
 
 ### File and folder names, and import order
 
@@ -429,7 +431,7 @@ Some files are neither derivable by a folder scan nor safe for a checkpoint to e
 
 **The line that decides an aggregation file from this one: does the change add a new file for a scan to pick up, or edit an existing shared file's own content?** A derived class piling into its own folder is the first. A change to what a shared ancestor itself provides — a getter added to the `Base` class — is always the second.
 
-**Known instances**, beyond `package.json`/`package-lock.json`:
+**Known instances**, beyond the row's `## Dependency files`:
 
 ```
 .env.development                a new environment-variable key
@@ -445,15 +447,13 @@ More may turn up in the real tree — the question above decides it, not this li
 
 ## A lint rule contradiction
 
-Rarely, two lint rules conflict outright — fixing one violation only trips the other, with no version of the code that satisfies both. This is a defect in that repository's own `eslint.config.js` (**never the outer root's, which does not lint that repository at all**), and it has happened for real.
+Rarely, two lint rules conflict outright: fixing one trips the other, with no code satisfying both. This is a defect in that repository's own lint config (**never the outer root's**).
 
-**Never stop and hand this to whoever is running this for their own project.** That config is not something an ordinary user of this template can be expected to untangle.
+**Detecting a loop requires keeping every violation (rule, file, line) seen across attempts.** A newly-reported violation matching a kept one proves a loop and triggers immediately. **Five attempts per checkpoint triggers the same path.**
 
-**Detecting a genuine loop needs every lint error this fix loop has ever seen, not only the latest.** Keep every reported violation (rule, file, line) from every attempt. The moment a newly-reported violation exactly matches one already kept, that is proof of a loop — act on it immediately, without waiting for the retry limit.
-
-**The retry limit is five attempts per checkpoint. Reaching it without an exact repeat is handled the same way.** There is no way to tell the two apart from here, and stopping to ask a human over a trivial style rule is not worth it either way.
-
-**Either trigger resolves identically:** from every distinct violation kept so far, pick whichever rule sits lowest on the protection order below, cut an `adhoc/<rule-name>-in-<filename>` branch, add a `files`-scoped override disabling that one rule for that one file **in that repository's own `eslint.config.js`**, and merge it in like any other branch. Report it as an `eslint-exception` question — `blocking: no`, but **fail-loud**: name it on its own in the closing report. **Reset the retry count and run lint again.**
+1. **If a wing or equipped convention for this row sets a suppression rule (such as a line-level ignore), follow it** and re-run lint.
+2. **On a JS row**, pick the rule lowest on the protection order below, cut `adhoc/<rule-name>-in-<filename>`, add a file-scoped override in **that repository's own lint config**, merge it, report `eslint-exception` (`blocking: no`, **fail-loud**), reset retries, and run lint again.
+3. **On any other row with no suppression convention**, record the conflicting rules as a `contradiction` question (`blocking: yes`) and stop the loop.
 
 **Which rule gets disabled follows a fixed protection order, most-protected first:**
 

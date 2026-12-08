@@ -54,9 +54,9 @@ Report what you did **in your return value.** `/hora-build` reads it, acts on it
 
 You are started at the outer root, which holds no application code. **Every command that acts on a repository runs with that repository as its working directory** — `cd <repository> && <command>`, as one command, with every path relative to it.
 
-This is not a list of particular commands. What decides it is whether the command reads or writes anything belonging to a repository: its config (`eslint.config.js`, `jest.config.js`, `jsconfig.json`, whatever else the row ships), its `package.json` and `node_modules/`, its `.env.development` and `docker-compose.development.yml`, its migrations, seeders and generated output, its own source. A script you find in the real tree (`./docker.sh`, a `db:*` npm script, whatever else it ships) is covered by this the moment you find it.
+This is not a list of particular commands. What decides it is whether the command reads or writes anything belonging to a repository: its lint, test and language configs, its dependency files (`.hora/tree/<repository>.md`, `## Dependency files`) and installed packages, its `.env.development` and `docker-compose.development.yml`, its migrations, seeders and generated output, its own source. Any script in the real tree (`./docker.sh`, a check or database script, whatever else it ships) is covered from the moment you find it.
 
-**Run one from the outer root and it does not reliably tell you so** — the root's own `eslint.config.js` ignores every implementation repository, so lint there passes without reading a line, and `npm install` there writes the dependency into the wrong `package.json`.
+**Run one from the outer root and it does not reliably tell you so.** The root's lint config ignores every implementation repository, so lint passes without reading a line, and installing a dependency there writes into the root's manifest instead of the row's.
 
 ---
 
@@ -70,19 +70,19 @@ This is not a list of particular commands. What decides it is whether the comman
 specs/<version>/               your feature's section: its use cases and acceptance criteria
 ```
 
-**Use the glossary's identifiers.** When a new concept gets a name, do not append it to the glossary yourself — **report it in your return value**. `@openreachtech/eslint-config` strictly forbids certain identifier names — suffixes, words and syntax — and a naive name fails. **Read the rules from the package itself, under your repository's `node_modules/@openreachtech/eslint-config/`; they are deliberately not copied here**, because the denylist is the package's to grow and a copy would still read as authoritative after it had. Once a workaround name is chosen, report that too.
+**Use the glossary's identifiers.** When a new concept gets a name, do not append it to the glossary yourself, **report it in your return value**. Where the row's lint config forbids certain identifier names (suffixes, words or syntax), **read the row's lint naming rules from where its lint config takes them; they are deliberately not copied here**, because a denylist grows at its source. Once a workaround name is chosen, report that too.
 
 ### A defect in something this project did not write is not yours to edit
 
-A framework, a package from the catalog, anything resolved under `node_modules/` — **an edit there is not a fix.** The next install erases it and nothing records that it was ever there. Forking the package, reimplementing what it does and patching it at runtime each end the same way: this project owning code somebody else maintains.
+A framework, a package from the catalog, any installed third-party dependency: **an edit there is not a fix.** The next install erases it and nothing records that it was ever there. Forking the package, reimplementing what it does and patching it at runtime each end the same way: this project owning code somebody else maintains.
 
 **Work around it in this project's own code instead**, following the skills you were handed that cover how a defect in a dependency is worked around, and **report it under `upstreamDefect`** — what is wrong, what you did instead, and what would let the workaround be removed again. A workaround nobody wrote a removal condition for is permanent by default.
 
 ### Do not install anything
 
-**Never run `npm install` / `npm uninstall`.** A dependency goes on its own branch, committed as a `package.json` / `package-lock.json` pair, by `/hora` itself — mixing one into a checkpoint's own work buries a few lines of intent in thousands of generated ones. **Report it under `dependencies`** and `/hora-build` installs it, then hands the checkpoint back to you to continue.
+**Never install or uninstall dependencies yourself.** A dependency goes on its own branch, committed as the row's manifest and lock file (`.hora/tree/<repository>.md`, `## Dependency files`), by `/hora` itself; mixing one into a checkpoint buries intent in generated lines. **Report it under `dependencies`** and `/hora-build` installs it, then hands the checkpoint back to continue.
 
-The catalog check that finds those dependencies is **checkpoint 5's job**, once per feature, not something to repeat at every checkpoint. If you are running checkpoint 5, it is in your exit condition; if you are not, assume it was done.
+The catalog check is **checkpoint 5's job** when `@openreachtech/hora-ecosystem` is installed at the root; when absent, only the catalog check passes ("no in-house package catalog for this stack"), not its modules.
 
 ---
 
@@ -90,7 +90,7 @@ The catalog check that finds those dependencies is **checkpoint 5's job**, once 
 
 Some files are neither derivable by a folder scan nor safe for a checkpoint to edit on its own. **The line that decides it: does the change add a new file for a scan to pick up, or edit an existing shared file's own content?** A new class landing in its own folder is always the first, no matter how many classes pile up there. A change to what a shared ancestor itself provides — a getter every derived class should have, added to the `Base` class — edits one already-existing file, so it is always the second.
 
-Known instances: `package.json`/`package-lock.json`, `.env.development` (a new environment-variable key), `docker-compose.development.yml` (a new profile), the `Base` class or equivalent. More may exist in the real tree.
+Known instances: the row's dependency files (`## Dependency files`), `.env.development` (a new environment-variable key), `docker-compose.development.yml` (a new profile), the `Base` class or equivalent. More may exist in the real tree.
 
 **Do not edit one of these yourself.** Report the change needed, under `conflictProof`.
 
@@ -141,7 +141,7 @@ dependencies     a package you need. Name and version — do not install it your
 conflictProof    a change needed to a conflict-proof file (`.env.development`, the `Base` class, …)
 contractDrift    a place where you wanted to change a contract (and that you did not)
 missingSkill     a name you were handed that matched nothing under .claude/skills/
-reinvention      something that looked like it matched the catalog but you were not confident about
+reinvention      a close match in the installed catalog (if present) that you were unsure about
 upstreamDefect   a defect you found in a framework or a package, and the workaround you wrote for it
 specIssues       a problem you found in specs/ (and that you did not fix it)
 exitConditionMet whether your checkpoint's exit condition now holds. If not, why
