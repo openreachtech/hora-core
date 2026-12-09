@@ -321,7 +321,7 @@ Loosened, skipped or deleted tests fail the checkpoint. The main session checks 
 | `met` | the main session checks any remaining exit conditions, including required browser evidence at 15 and 16, before writing `[x]`. Leave the box open if any required check fails or is missing |
 | `unmet`, with `sendBackTo` | clears the checkpoints from `sendBackTo` on and re-enters there. **`sendBackTo` is required whenever anything is unmet**; a report missing it goes back to the verifier, never into a guess |
 | `missingTests` / `weakenedTests` | the checkpoint is not passed — back to an implementer agent, with the shortfall named |
-| `findings` (checkpoint 8) | an implementer fixes each one not accepted ("Whether an audit finding may be accepted without a person", below), then the audit runs again — **scoped to the fix, never a fresh full re-scan**: confirm each prior finding is resolved, and re-audit the files changed since the prior run's `at:` (the same set step 7 lints and step 8 tests), **together with any shared surface that fix reached** — a contract caller it rewired, a guard it moved — since those can carry a new finding into a file the fix did not itself edit. An accepted finding is recorded as a question, never left as a silent pass |
+| `findings` (checkpoint 8) | an implementer fixes each one not accepted ("Whether an audit finding may be accepted without a person", below), then the audit runs again, **scoped to the fix, never a fresh full re-scan**: confirm each prior finding is resolved, and re-audit the files changed since the prior run's `at:` (the same set step 7 lints and step 8 tests), **together with any shared surface that fix reached**. An accepted finding is recorded as a question, never left as a silent pass |
 | `contractDrift` | raises a `contradiction` question (`blocking: yes`). **Never edits the contract** |
 | `specIssues` | takes it to checkpoint 1's procedure, or raises a question |
 | `specAssumptions` | records each as a `spec-assumption` question (`blocking: no`) |
@@ -337,14 +337,16 @@ Loosened, skipped or deleted tests fail the checkpoint. The main session checks 
 |---|---|---|
 | F1 | resolved | `closeMonth` checks the role before the write |
 | F2 | carried | its files unchanged since Run 1 |
-| F3 | accepted | the `audit-finding` question that accepted it |
+| F3 | accepted | its resolved `audit-finding` question |
 ```
 
-**`carried` is this skill's, never the verifier's.** A finding judged in an earlier run whose files `git diff --quiet <that run's at:> -- <files>` finds unchanged is carried and not handed again. **Every clear of checkpoint 8 drops every `carried`**, so the next run hands every finding. `accepted` comes only from an `audit-finding` question, and only as the section below allows.
+**`carried` is this skill's, never the verifier's.** A finding judged in an earlier run whose files `git diff --quiet <that run's at:> -- <files>` finds unchanged is carried and not handed again. **Every clear of checkpoint 8 drops every `carried`**, so the next run hands every finding.
 
 #### [wing] Whether an audit finding may be accepted without a person
 
 **No.** A finding is accepted only by a person answering its `audit-finding` question, with what living with it costs in front of them. Every finding nobody accepted is fixed, and the audit runs again until none is left.
+
+**Until a person's answer marks its question `- [x] resolved`, the finding stays `open` and checkpoint 8 `[ ]`**, at any blocking value, and a fix that changes an approved spec or contract waits for it. No agent's note answers it.
 
 ---
 
