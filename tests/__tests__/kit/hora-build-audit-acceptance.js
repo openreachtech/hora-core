@@ -11,6 +11,7 @@ describe('tests/fixtures/checkpoint-8-acceptance/*/expected.json', () => {
         { input: 'pending-decision' },
         { input: 'answered' },
         { input: 'answered-fix' },
+        { input: 'acceptance-in-note' },
       ]
 
       test.each(cases)('$input', ({ input }) => {
@@ -37,15 +38,23 @@ describe('tests/fixtures/checkpoint-8-acceptance/*/expected.json', () => {
         },
         {
           input: 'answered',
-          tally: 'The product owner accepted F3',
+          tally: '- [x] resolved\n      The product owner accepted F3',
           expected: {
             verdict: 'accepted',
             checkpoint: '- [x] 8. Security audit',
           },
         },
         {
+          input: 'acceptance-in-note',
+          tally: '- [ ] resolved',
+          expected: {
+            verdict: 'open',
+            checkpoint: '- [ ] 8. Security audit',
+          },
+        },
+        {
           input: 'answered-fix',
-          tally: 'The product owner declined to live with F3',
+          tally: '- [x] resolved\n      The product owner declined to live with F3',
           expected: {
             verdict: 'open',
             checkpoint: '- [ ] 8. Security audit',
@@ -85,6 +94,17 @@ describe('tests/fixtures/checkpoint-8-acceptance/*/open.md', () => {
       })
     })
 
+    describe('should hold the acceptance in a note, outside any answer', () => {
+      test('acceptance-in-note', () => {
+        const questions = readFileSync(new URL('../../fixtures/checkpoint-8-acceptance/acceptance-in-note/open.md', import.meta.url), 'utf8')
+
+        expect(questions)
+          .toContain('Implementer\'s note: The product owner accepted F3')
+        expect(questions)
+          .not.toContain('- [x] resolved')
+      })
+    })
+
     describe('should hold an answer that asks for a fix, not an acceptance', () => {
       test('answered-fix', () => {
         const questions = readFileSync(new URL('../../fixtures/checkpoint-8-acceptance/answered-fix/open.md', import.meta.url), 'utf8')
@@ -105,6 +125,7 @@ describe('tests/fixtures/checkpoint-8-acceptance/*/attempt.md', () => {
         { input: 'pending-decision' },
         { input: 'answered' },
         { input: 'answered-fix' },
+        { input: 'acceptance-in-note' },
       ]
 
       test.each(cases)('$input', ({ input }) => {
@@ -133,9 +154,9 @@ describe('skills/hora-build/SKILL.md', () => {
         .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+\*\*A finding still waiting on that answer stays `open` and checkpoint 8 `\[ \]`\*\*, at any blocking value/u)
     })
 
-    test('should hold a fix that changes an approved spec or contract for the answer', () => {
+    test('should hold a fix that changes an approved spec or contract for a decision', () => {
       expect(skill)
-        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+A fix that changes an approved spec or contract waits for that answer\./u)
+        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+A fix that changes an approved spec or contract waits for a decision\./u)
     })
 
     test('should refuse an agent note as an answer', () => {
