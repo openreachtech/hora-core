@@ -346,7 +346,7 @@ Loosened, skipped or deleted tests fail the checkpoint. The main session checks 
 
 **No.** A finding is accepted only by a person answering its `audit-finding` question with an acceptance, with what living with it costs in front of them. Every other finding is fixed, and the audit runs again until none is left.
 
-**A finding still waiting on that answer stays `open` and checkpoint 8 `[ ]`**, at any blocking value. A fix that changes an approved spec or contract waits for that answer. No agent's note answers it.
+**A finding still waiting on that answer stays `open` and checkpoint 8 `[ ]`**, at any blocking value. A fix that changes an approved spec or contract waits for a decision. No agent's note answers it.
 
 ---
 
