@@ -1,0 +1,7 @@
+{
+  "finding": "F3",
+  "question": "Q7",
+  "verdict": "open",
+  "checkpoint": "- [ ] 8. Security audit",
+  "rule": "Every other finding is fixed, and the audit runs again until none is left."
+}

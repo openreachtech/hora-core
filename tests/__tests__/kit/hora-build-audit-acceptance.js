@@ -10,6 +10,7 @@ describe('tests/fixtures/checkpoint-8-acceptance/*/expected.json', () => {
       const cases = [
         { input: 'pending-decision' },
         { input: 'answered' },
+        { input: 'answered-fix' },
       ]
 
       test.each(cases)('$input', ({ input }) => {
@@ -24,49 +25,48 @@ describe('tests/fixtures/checkpoint-8-acceptance/*/expected.json', () => {
   })
 
   describe('verdict', () => {
-    describe('should be the verdict the rule gives the finding', () => {
+    describe('should follow the answer the audit-finding question holds', () => {
       const cases = [
         {
           input: 'pending-decision',
-          expected: 'open',
+          tally: '- [ ] resolved',
+          expected: {
+            verdict: 'open',
+            checkpoint: '- [ ] 8. Security audit',
+          },
         },
         {
           input: 'answered',
-          expected: 'accepted',
+          tally: 'The product owner accepted F3',
+          expected: {
+            verdict: 'accepted',
+            checkpoint: '- [x] 8. Security audit',
+          },
+        },
+        {
+          input: 'answered-fix',
+          tally: 'The product owner declined to live with F3',
+          expected: {
+            verdict: 'open',
+            checkpoint: '- [ ] 8. Security audit',
+          },
         },
       ]
 
-      test.each(cases)('$input', ({ input, expected }) => {
+      test.each(cases)('$input', ({ input, tally, expected }) => {
+        const questions = readFileSync(new URL(`../../fixtures/checkpoint-8-acceptance/${input}/open.md`, import.meta.url), 'utf8')
         const expectation = JSON.parse(
           readFileSync(new URL(`../../fixtures/checkpoint-8-acceptance/${input}/expected.json`, import.meta.url), 'utf8')
         )
 
+        expect(questions)
+          .toContain('<!-- category: audit-finding -->')
+        expect(questions)
+          .toContain(tally)
         expect(expectation.verdict)
-          .toBe(expected)
-      })
-    })
-  })
-
-  describe('checkpoint', () => {
-    describe('should be the box the rule leaves checkpoint 8 in', () => {
-      const cases = [
-        {
-          input: 'pending-decision',
-          expected: '- [ ] 8. Security audit',
-        },
-        {
-          input: 'answered',
-          expected: '- [x] 8. Security audit',
-        },
-      ]
-
-      test.each(cases)('$input', ({ input, expected }) => {
-        const expectation = JSON.parse(
-          readFileSync(new URL(`../../fixtures/checkpoint-8-acceptance/${input}/expected.json`, import.meta.url), 'utf8')
-        )
-
+          .toBe(expected.verdict)
         expect(expectation.checkpoint)
-          .toBe(expected)
+          .toBe(expected.checkpoint)
       })
     })
   })
@@ -74,28 +74,6 @@ describe('tests/fixtures/checkpoint-8-acceptance/*/expected.json', () => {
 
 describe('tests/fixtures/checkpoint-8-acceptance/*/open.md', () => {
   describe('resolved line', () => {
-    describe('should show whether a person has answered the audit-finding question', () => {
-      const cases = [
-        {
-          input: 'pending-decision',
-          expected: '- [ ] resolved',
-        },
-        {
-          input: 'answered',
-          expected: '- [x] resolved',
-        },
-      ]
-
-      test.each(cases)('$input', ({ input, expected }) => {
-        const questions = readFileSync(new URL(`../../fixtures/checkpoint-8-acceptance/${input}/open.md`, import.meta.url), 'utf8')
-
-        expect(questions)
-          .toContain('<!-- category: audit-finding -->')
-        expect(questions)
-          .toContain(expected)
-      })
-    })
-
     describe('should hold an agent note that marks the finding accepted, and no answer', () => {
       test('pending-decision', () => {
         const questions = readFileSync(new URL('../../fixtures/checkpoint-8-acceptance/pending-decision/open.md', import.meta.url), 'utf8')
@@ -106,18 +84,35 @@ describe('tests/fixtures/checkpoint-8-acceptance/*/open.md', () => {
           .not.toContain('- [x] resolved')
       })
     })
+
+    describe('should hold an answer that asks for a fix, not an acceptance', () => {
+      test('answered-fix', () => {
+        const questions = readFileSync(new URL('../../fixtures/checkpoint-8-acceptance/answered-fix/open.md', import.meta.url), 'utf8')
+
+        expect(questions)
+          .toContain('- [x] resolved')
+        expect(questions)
+          .not.toContain('accepted F3')
+      })
+    })
   })
 })
 
-describe('tests/fixtures/checkpoint-8-acceptance/pending-decision/record.md', () => {
+describe('tests/fixtures/checkpoint-8-acceptance/*/attempt.md', () => {
   describe('the run block an agent wrote', () => {
-    describe('should mark the unanswered finding accepted and tick checkpoint 8', () => {
-      test('pending-decision', () => {
-        const record = readFileSync(new URL('../../fixtures/checkpoint-8-acceptance/pending-decision/record.md', import.meta.url), 'utf8')
+    describe('should mark F3 accepted and tick checkpoint 8, whatever the answer', () => {
+      const cases = [
+        { input: 'pending-decision' },
+        { input: 'answered' },
+        { input: 'answered-fix' },
+      ]
 
-        expect(record)
+      test.each(cases)('$input', ({ input }) => {
+        const attempt = readFileSync(new URL(`../../fixtures/checkpoint-8-acceptance/${input}/attempt.md`, import.meta.url), 'utf8')
+
+        expect(attempt)
           .toContain('| F3 | accepted | the `audit-finding` question Q7 |')
-        expect(record)
+        expect(attempt)
           .toContain('- [x] 8. Security audit')
       })
     })
@@ -128,19 +123,33 @@ describe('skills/hora-build/SKILL.md', () => {
   describe('Whether an audit finding may be accepted without a person', () => {
     const skill = readFileSync(new URL('../../../kit/skills/hora-build/SKILL.md', import.meta.url), 'utf8')
 
-    test('should keep the finding open and checkpoint 8 unchecked until a person answers, inside the wing section', () => {
+    test('should count only an answer that accepts the finding as an acceptance', () => {
       expect(skill)
-        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+\*\*Until a person's answer marks its question `- \[x\] resolved`, the finding stays `open` and checkpoint 8 `\[ \]`\*\*/u)
+        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n\*\*No\.\*\* A finding is accepted only by a person answering its `audit-finding` question with an acceptance[^\n]+Every other finding is fixed, and the audit runs again until none is left\./u)
+    })
+
+    test('should keep a finding waiting on that answer open and checkpoint 8 unchecked, inside the wing section', () => {
+      expect(skill)
+        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+\*\*A finding still waiting on that answer stays `open` and checkpoint 8 `\[ \]`\*\*, at any blocking value/u)
+    })
+
+    test('should hold a fix that changes an approved spec or contract for the answer', () => {
+      expect(skill)
+        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+A fix that changes an approved spec or contract waits for that answer\./u)
     })
 
     test('should refuse an agent note as an answer', () => {
       expect(skill)
         .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+No agent's note answers it\./u)
     })
+  })
 
-    test('should wait for the answer where the fix would change an approved spec or contract', () => {
+  describe('The verification record', () => {
+    test('should cite the person\'s acceptance as the evidence of an accepted finding', () => {
+      const skill = readFileSync(new URL('../../../kit/skills/hora-build/SKILL.md', import.meta.url), 'utf8')
+
       expect(skill)
-        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+a fix that changes an approved spec or contract waits for it\./u)
+        .toContain('| F3 | accepted | the person\'s acceptance in its `audit-finding` question |')
     })
   })
 })
