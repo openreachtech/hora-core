@@ -223,10 +223,10 @@ A seeder written here, or a test fixture written later, that carries an explicit
 |---|---|
 | **Delegate to** | the skills covering a read-only security audit — what kinds of defect exist and how they are found |
 | **Runs in** | **a verifier agent — read-only.** The audit finds; it does not fix |
-| **Exit condition** | the audit produces no finding against this feature's code, or every finding it produced has been fixed or explicitly accepted and recorded |
+| **Exit condition** | the audit produces no finding against this feature's code, or every finding it produced has been fixed or accepted as `../SKILL.md`, "Whether an audit finding may be accepted without a person", allows, and recorded |
 | **Not applicable when** | never, for a feature that wrote backend code |
 
-**Fixing a finding is a separate act**, done by an implementer agent afterwards, followed by re-running the audit. **The re-run is scoped to the fix, not repeated whole**: confirm each prior finding is resolved, and re-audit the files the fix touched — plus the shared surface it reached, since moving a guard or changing a shared caller can raise a finding in a file the fix did not itself edit. The standard is unchanged; only the surface is. An accepted finding is recorded as a question, never left as a silent pass.
+**Fixing a finding is a separate act**, done by an implementer agent afterwards, followed by re-running the audit. **The re-run is scoped to the fix, not repeated whole**: confirm each prior finding is resolved, and re-audit the files the fix touched — plus the shared surface it reached, since moving a guard or changing a shared caller can raise a finding in a file the fix did not itself edit. The standard is unchanged; only the surface is.
 
 **Run it against this feature's change set, not the whole repository** (`../SKILL.md`, "The change set of a checkpoint"). The declared surface is part of that set on purpose: a new caller wired to existing, unchanged code is still audited for auth and exposure, which the changed files alone would miss. Scoping it here keeps the finding list attributable to the work that just happened.
 

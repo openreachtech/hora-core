@@ -1,0 +1,7 @@
+{
+  "finding": "F3",
+  "question": "Q7",
+  "verdict": "open",
+  "checkpoint": "- [ ] 8. Security audit",
+  "rule": "**A finding still waiting on that answer stays `open` and checkpoint 8 `[ ]`**"
+}
