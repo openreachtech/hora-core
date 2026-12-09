@@ -87,7 +87,7 @@
 | the digest-driven clearing table — how far a changed section reopens | `../../hora-plan/SKILL.md`, "6. Reconcile on re-entry" |
 | the sweep entry alone cleared when the version's own criteria change | `../../hora-plan/SKILL.md`, "6. Reconcile on re-entry" |
 | a not-applicable mark cleared the moment its reason stops holding | `../../hora-build/references/checkpoints.md` |
-| the verifier skipped where a passing suite already proves the exit condition | `../../hora-build/SKILL.md`, "Step 9 — when the suite is the verification (checkpoints 6 and 16)" |
+| the verifier skipped after the suite checks at 6 and 16 (checkpoint 16 still requires main-session browser evidence) | `../../hora-build/SKILL.md`, "Step 9" |
 | a checkpoint 8 finding carried, not handed again, while its files stand unchanged | `../../hora-build/SKILL.md`, "The verification record" |
 | the change set a verifier is handed, at checkpoint 8 and at step 9 | `../../hora-build/SKILL.md`, "The change set of a checkpoint" |
 | a checkpoint's units taken by one agent each, sharing the gate's one commit | `../../hora-build/SKILL.md`, "Step 5 — splitting a checkpoint into units" |
@@ -95,7 +95,7 @@
 | one row-id prefix allocated per feature and handed to every unit | `../../hora-build/SKILL.md`, "Step 5 — splitting a checkpoint into units" |
 | lint auto-fix before an agent round trip, and the fix loop's limit | `../../hora-build/SKILL.md`, "Running one checkpoint" |
 | a retry abandoned on a failure no retry can fix | `../../hora-build/SKILL.md`, "Running one checkpoint", step 8 |
-| `blocking: no` — the run continues with the question open | `../../hora-plan/SKILL.md`, "How to categorize a question" |
+| `blocking: no` — the run continues with the question open, except that a question a sweep raised holds the next sweep | `../../hora-plan/SKILL.md`, "How to categorize a question" |
 | `missingSkill` — a step ran without the skill that owns it | `../../hora-build/SKILL.md`, "Step 3 — matching a checkpoint to the skills that cover it"; `../../hora-accept/SKILL.md`, "No name appears above, and none may" |
 | `target` / `depends` inferred rather than asked | `structure.md`, invariant 2 |
 | a `##` with no `id` — coarser task granularity | `spec-format.md`, "The folder name becomes the `id`" |
