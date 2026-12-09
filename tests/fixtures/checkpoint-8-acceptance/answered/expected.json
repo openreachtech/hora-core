@@ -1,0 +1,7 @@
+{
+  "finding": "F3",
+  "question": "Q7",
+  "verdict": "accepted",
+  "checkpoint": "- [x] 8. Security audit",
+  "rule": "A finding is accepted only by a person answering its `audit-finding` question"
+}
