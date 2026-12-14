@@ -167,7 +167,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 ```
 
 ```markdown
-- [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from>; scope: <the origins> + <name@version of every entry in packages> -->
+- [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from>; scope: <what differs from the file, references/scope-record.md> -->
 ```
 
 **The example above carries no real name on purpose.** This is a hora file, so the rule it states applies to it too.
