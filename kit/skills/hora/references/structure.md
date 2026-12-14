@@ -383,9 +383,9 @@ Next             the one command or decision that moves the run forward
   tasks/<version>/
     _plan.md                    the feature order, and the acceptance tasks. /hora-plan writes it
     <feature-id>.md             one feature. /hora-plan creates it, checklist and all;
-                                /hora-build writes the checkboxes, the matched skills and each
-                                checkpoint's run record into it. A run record survives whoever
-                                rewrites the line, and a clear adds cleared: and reopened-by: to it
+                                /hora-build writes the boxes, matched skills and run records.
+                                A run record outlives a rewrite of its line, and a clear adds
+                                cleared: and reopened-by:. Size: record-budget.md
     _fast.md                    the parallel scheduler's record: who chose it, the limit, and the
                                 foundation with its run record. /hora-fast writes it
     _<addon-name>.md            an add-on's record for this version: whether it is declared on,
@@ -393,7 +393,7 @@ Next             the one command or decision that moves the run forward
   addon/config.json             which add-on comes first where two conflict. A person writes it,
                                 through /hora-addon or by hand
   contracts/<version>/          one file per server whose consumer is elsewhere
-  questions/<version>/open.md   append-only. Answered by editing specs/
+  questions/<version>/open.md   append-only, answered in specs/. Size: record-budget.md
   acceptance/<version>/
     <feature-id>.md             every acceptance run for one feature, one appended block each
     _sweep.md                   the whole-version sweep
