@@ -141,7 +141,7 @@ describe('InstalledPackage', () => {
             },
             hasInitScript: true,
           },
-          expected: ['@openreachtech/hora-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `hora-alpha install` again.'],
+          expected: ['@openreachtech/hora-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `npm run hora:init`, which has to run `hora-alpha install`.'],
         },
       ]
 
@@ -328,6 +328,43 @@ describe('InstalledPackage', () => {
         })
 
         const received = installedPackage.collectOriginSkillNames({ originHash })
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+
+    describe('should name the init script for an outdated record only where the project has one', () => {
+      const cases = [
+        {
+          input: { recordedVersion: '0.9.0', missingPaths: [], hasInitScript: true },
+          expected: ['@openreachtech/hora-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `npm run hora:init`, which has to run `hora-alpha install`.'],
+        },
+        {
+          input: { recordedVersion: '0.9.0', missingPaths: [], hasInitScript: false },
+          expected: ['@openreachtech/hora-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `hora-alpha install` again.'],
+        },
+        {
+          input: { recordedVersion: '1.0.0', missingPaths: ['.claude/skills/alpha'], hasInitScript: true },
+          expected: ['@openreachtech/hora-alpha is recorded as equipped, but .claude/skills/alpha is missing. Run `hora-alpha install` again, with the same `--dir` if one was given.'],
+        },
+      ]
+
+      test.each(cases)('recordedVersion: $input.recordedVersion, hasInitScript: $input.hasInitScript', ({ input, expected }) => {
+        const installedPackage = new InstalledPackage({
+          directoryName: 'hora-alpha',
+          packageHash: { version: '1.0.0' },
+        })
+
+        const received = installedPackage.collectStaleRecordProblems({
+          equipRecordDirectory: {
+            readRecordedVersion: () => input.recordedVersion,
+            collectMissingPaths: () => input.missingPaths,
+          },
+          recordName: 'hora-alpha',
+          binName: 'hora-alpha',
+          hasInitScript: input.hasInitScript,
+        })
 
         expect(received)
           .toEqual(expected)
