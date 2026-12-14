@@ -342,11 +342,13 @@ Loosened, skipped or deleted tests fail the checkpoint. The main session checks 
 
 **`carried` is this skill's, never the verifier's.** A finding judged in an earlier run whose files `git diff --quiet <that run's at:> -- <files>` finds unchanged is carried and not handed again. **Every clear of checkpoint 8 drops every `carried`**, so the next run hands every finding.
 
+**Checkpoint 8 stays `[ ]` until every finding is fixed, or accepted and recorded**, at any blocking value and under any add-on (`references/checkpoints.md`, checkpoint 8). Until then a finding is `open`, never provisionally done: one waiting on its `audit-finding` answer, and one whose fix changes an approved spec or contract and waits for a decision.
+
 #### [wing] Whether an audit finding may be accepted without a person
 
-**No.** A finding is accepted only by a person answering its `audit-finding` question with an acceptance, with what living with it costs in front of them. Every other finding is fixed, and the audit runs again until none is left.
+**No.** A finding is accepted only by a person answering its `audit-finding` question with an acceptance, with what living with it costs in front of them. No agent's note answers it. Every other finding is fixed, and the audit runs again until none is left.
 
-**A finding still waiting on that answer stays `open` and checkpoint 8 `[ ]`**, at any blocking value. A fix that changes an approved spec or contract waits for a decision. No agent's note answers it.
+A wing that says yes widens who accepts, and nothing more. Its acceptance is recorded in the finding's `audit-finding` question.
 
 ---
 
