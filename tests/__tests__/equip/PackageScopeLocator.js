@@ -55,19 +55,19 @@ describe('PackageScopeLocator', () => {
         {
           input: { workingDirectoryPath: '/tmp/alpha-0001' },
           expected: [
-            '/tmp/alpha-0001/node_modules/@openreachtech',
-            '/tmp/node_modules/@openreachtech',
-            '/node_modules/@openreachtech',
+            path.resolve('/tmp/alpha-0001/node_modules/@openreachtech'),
+            path.resolve('/tmp/node_modules/@openreachtech'),
+            path.resolve('/node_modules/@openreachtech'),
           ],
         },
         {
           input: { workingDirectoryPath: '/tmp/beta-0002/packages/sample-app/' },
           expected: [
-            '/tmp/beta-0002/packages/sample-app/node_modules/@openreachtech',
-            '/tmp/beta-0002/packages/node_modules/@openreachtech',
-            '/tmp/beta-0002/node_modules/@openreachtech',
-            '/tmp/node_modules/@openreachtech',
-            '/node_modules/@openreachtech',
+            path.resolve('/tmp/beta-0002/packages/sample-app/node_modules/@openreachtech'),
+            path.resolve('/tmp/beta-0002/packages/node_modules/@openreachtech'),
+            path.resolve('/tmp/beta-0002/node_modules/@openreachtech'),
+            path.resolve('/tmp/node_modules/@openreachtech'),
+            path.resolve('/node_modules/@openreachtech'),
           ],
         },
       ]
@@ -298,7 +298,7 @@ describe('PackageScopeLocator', () => {
             LocatorCtor: PackageScopeLocator,
             relativePath: 'broken',
           },
-          expected: 'broken/package.json',
+          expected: path.join('broken', 'package.json'),
         },
         {
           input: {
