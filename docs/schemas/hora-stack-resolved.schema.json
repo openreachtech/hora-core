@@ -23,7 +23,7 @@
         "topology": { "enum": ["spa"] },
         "layout": { "enum": ["multi-repo", "shared-repo", "monorepo"] },
         "backend": {
-          "description": "The backend origin name, or null when no backend origin is installed.",
+          "description": "The backend origin name. Without hora.stack.json and with no backend origin installed, the name of a sole fullstack origin, else null.",
           "oneOf": [{ "$ref": "#/$defs/originName" }, { "type": "null" }]
         },
         "frontends": {
