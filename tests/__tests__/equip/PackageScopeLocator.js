@@ -408,6 +408,52 @@ describe('PackageScopeLocator', () => {
 })
 
 describe('PackageScopeLocator', () => {
+  describe('.isDeniedError()', () => {
+    describe('should be truthy', () => {
+      const cases = [
+        {
+          input: { error: { code: 'EACCES' } },
+        },
+      ]
+
+      test.each(cases)('error: $input.error', ({ input }) => {
+        const received = PackageScopeLocator.isDeniedError(input)
+
+        expect(received)
+          .toBeTruthy()
+      })
+    })
+
+    describe('should be falsy', () => {
+      const cases = [
+        {
+          input: { error: { code: 'ENOENT' } },
+        },
+        {
+          input: { error: { code: 'ENOTDIR' } },
+        },
+        {
+          input: { error: { code: 'EPERM' } },
+        },
+        {
+          input: { error: { code: 'EIO' } },
+        },
+        {
+          input: { error: null },
+        },
+      ]
+
+      test.each(cases)('error: $input.error', ({ input }) => {
+        const received = PackageScopeLocator.isDeniedError(input)
+
+        expect(received)
+          .toBeFalsy()
+      })
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
   describe('.hasManifest()', () => {
     class PermissionError extends Error {
       code = 'EACCES'
@@ -431,6 +477,327 @@ describe('PackageScopeLocator', () => {
 
       expect(receivedCheck)
         .toThrow('EACCES')
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('.checkCopy()', () => {
+    const fixture = ResolveProjectFixture.create()
+    const scopePath = fixture.buildPath({ relativePath: 'node_modules/@openreachtech' })
+
+    beforeAll(() => {
+      fixture.installPackage({ directoryName: 'hora-alpha' })
+      fixture.writeText({
+        relativePath: 'node_modules/@openreachtech/hora-nomanifest/dist/README.md',
+        text: '',
+      })
+    })
+
+    afterAll(() => {
+      fixture.remove()
+    })
+
+    describe('should tell whether the copy holds a package.json', () => {
+      const cases = [
+        {
+          input: { directoryName: 'hora-alpha' },
+          expected: {
+            scopePath,
+            directoryPath: path.join(scopePath, 'hora-alpha'),
+            hasManifest: true,
+            isDenied: false,
+          },
+        },
+        {
+          input: { directoryName: 'hora-nomanifest' },
+          expected: {
+            scopePath,
+            directoryPath: path.join(scopePath, 'hora-nomanifest'),
+            hasManifest: false,
+            isDenied: false,
+          },
+        },
+        {
+          input: { directoryName: 'hora-missing' },
+          expected: {
+            scopePath,
+            directoryPath: path.join(scopePath, 'hora-missing'),
+            hasManifest: false,
+            isDenied: false,
+          },
+        },
+      ]
+
+      test.each(cases)('directoryName: $input.directoryName', ({ input, expected }) => {
+        const args = {
+          scopePath,
+          directoryName: input.directoryName,
+        }
+
+        const received = PackageScopeLocator.checkCopy(args)
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('.checkCopy()', () => {
+    class PermissionError extends Error {
+      code = 'EACCES'
+    }
+
+    class DeniedPackageScopeLocator extends PackageScopeLocator {
+      static get fs () {
+        return {
+          ...fs,
+          statSync: () => {
+            throw new PermissionError('EACCES: permission denied, stat')
+          },
+        }
+      }
+    }
+
+    describe('should read a copy the scope denies as one without a package.json', () => {
+      const cases = [
+        {
+          input: {
+            scopePath: '/tmp/alpha-0001/node_modules/@openreachtech',
+            directoryName: 'hora-alpha',
+          },
+          expected: {
+            scopePath: '/tmp/alpha-0001/node_modules/@openreachtech',
+            directoryPath: path.join('/tmp/alpha-0001/node_modules/@openreachtech', 'hora-alpha'),
+            hasManifest: false,
+            isDenied: true,
+          },
+        },
+        {
+          input: {
+            scopePath: '/tmp/node_modules/@openreachtech',
+            directoryName: 'hora-beta',
+          },
+          expected: {
+            scopePath: '/tmp/node_modules/@openreachtech',
+            directoryPath: path.join('/tmp/node_modules/@openreachtech', 'hora-beta'),
+            hasManifest: false,
+            isDenied: true,
+          },
+        },
+      ]
+
+      test.each(cases)('directoryName: $input.directoryName', ({ input, expected }) => {
+        const received = DeniedPackageScopeLocator.checkCopy(input)
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('.checkCopy()', () => {
+    class InputOutputError extends Error {
+      code = 'EIO'
+    }
+
+    class FailingPackageScopeLocator extends PackageScopeLocator {
+      static get fs () {
+        return {
+          ...fs,
+          statSync: () => {
+            throw new InputOutputError('EIO: i/o error, stat')
+          },
+        }
+      }
+    }
+
+    test('should throw an error other than a missing or denied path', () => {
+      const receivedCheck = () => FailingPackageScopeLocator.checkCopy({
+        scopePath: '/tmp/alpha-0001/node_modules/@openreachtech',
+        directoryName: 'hora-alpha',
+      })
+
+      expect(receivedCheck)
+        .toThrow('EIO')
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('.checkCopies()', () => {
+    const fixture = ResolveProjectFixture.create()
+    const parentScopePath = fixture.buildPath({ relativePath: 'packages/node_modules/@openreachtech' })
+    const rootScopePath = fixture.buildPath({ relativePath: 'node_modules/@openreachtech' })
+
+    beforeAll(() => {
+      fixture.installPackage({ directoryName: 'hora-alpha' })
+      fixture.installPackage({ directoryName: 'hora-beta' })
+      fixture.writeJson({
+        relativePath: 'packages/node_modules/@openreachtech/hora-alpha/package.json',
+        hash: { version: '2.0.0' },
+      })
+    })
+
+    afterAll(() => {
+      fixture.remove()
+    })
+
+    describe('should check each scope, nearest first, up to the first copy holding a package.json', () => {
+      const cases = [
+        {
+          input: { directoryName: 'hora-alpha' },
+          expected: [
+            {
+              scopePath: parentScopePath,
+              directoryPath: path.join(parentScopePath, 'hora-alpha'),
+              hasManifest: true,
+              isDenied: false,
+            },
+          ],
+        },
+        {
+          input: { directoryName: 'hora-beta' },
+          expected: [
+            {
+              scopePath: parentScopePath,
+              directoryPath: path.join(parentScopePath, 'hora-beta'),
+              hasManifest: false,
+              isDenied: false,
+            },
+            {
+              scopePath: rootScopePath,
+              directoryPath: path.join(rootScopePath, 'hora-beta'),
+              hasManifest: true,
+              isDenied: false,
+            },
+          ],
+        },
+        {
+          input: { directoryName: 'hora-missing' },
+          expected: [
+            {
+              scopePath: parentScopePath,
+              directoryPath: path.join(parentScopePath, 'hora-missing'),
+              hasManifest: false,
+              isDenied: false,
+            },
+            {
+              scopePath: rootScopePath,
+              directoryPath: path.join(rootScopePath, 'hora-missing'),
+              hasManifest: false,
+              isDenied: false,
+            },
+          ],
+        },
+      ]
+
+      test.each(cases)('directoryName: $input.directoryName', ({ input, expected }) => {
+        const args = {
+          scopePaths: [parentScopePath, rootScopePath],
+          directoryName: input.directoryName,
+        }
+
+        const received = PackageScopeLocator.checkCopies(args)
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+
+    describe('should look past a scope that denies the check, as Node resolution does', () => {
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class ParentDeniedPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: targetPath => statOutside({
+              deniedPath: parentScopePath,
+              targetPath,
+              error: new PermissionError('EACCES: permission denied, stat'),
+            }),
+          }
+        }
+      }
+
+      const cases = [
+        {
+          input: { directoryName: 'hora-alpha' },
+          expected: [
+            {
+              scopePath: parentScopePath,
+              directoryPath: path.join(parentScopePath, 'hora-alpha'),
+              hasManifest: false,
+              isDenied: true,
+            },
+            {
+              scopePath: rootScopePath,
+              directoryPath: path.join(rootScopePath, 'hora-alpha'),
+              hasManifest: true,
+              isDenied: false,
+            },
+          ],
+        },
+        {
+          input: { directoryName: 'hora-missing' },
+          expected: [
+            {
+              scopePath: parentScopePath,
+              directoryPath: path.join(parentScopePath, 'hora-missing'),
+              hasManifest: false,
+              isDenied: true,
+            },
+            {
+              scopePath: rootScopePath,
+              directoryPath: path.join(rootScopePath, 'hora-missing'),
+              hasManifest: false,
+              isDenied: false,
+            },
+          ],
+        },
+      ]
+
+      test.each(cases)('directoryName: $input.directoryName', ({ input, expected }) => {
+        const args = {
+          scopePaths: [parentScopePath, rootScopePath],
+          directoryName: input.directoryName,
+        }
+
+        const received = ParentDeniedPackageScopeLocator.checkCopies(args)
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+
+    describe('should be empty without any scope', () => {
+      const cases = [
+        {
+          input: { directoryName: 'hora-alpha' },
+        },
+        {
+          input: { directoryName: 'hora-missing' },
+        },
+      ]
+
+      test.each(cases)('directoryName: $input.directoryName', ({ input }) => {
+        const args = {
+          scopePaths: [],
+          directoryName: input.directoryName,
+        }
+
+        const received = PackageScopeLocator.checkCopies(args)
+
+        expect(received)
+          .toEqual([])
+      })
     })
   })
 })
@@ -599,6 +966,218 @@ describe('PackageScopeLocator', () => {
 
         expect(received)
           .toEqual(['hora-alpha'])
+      })
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('#collectDirectoryNames()', () => {
+    describe('with a declared package behind a parent scope that cannot be read', () => {
+      const memberRelativePath = 'packages/sample-app'
+      const fixture = ResolveProjectFixture.create()
+      const parentScopePath = fixture.buildPath({ relativePath: 'packages/node_modules/@openreachtech' })
+
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class ParentDeniedPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: targetPath => statOutside({
+              deniedPath: parentScopePath,
+              targetPath,
+              error: new PermissionError('EACCES: permission denied, stat'),
+            }),
+          }
+        }
+      }
+
+      beforeAll(() => {
+        fixture.installPackage({ directoryName: 'hora-alpha' })
+        fixture.writeJson({
+          relativePath: `${memberRelativePath}/package.json`,
+          hash: {
+            dependencies: {
+              '@openreachtech/hora-alpha': '^1.0.0',
+              '@openreachtech/hora-missing': '^1.0.0',
+            },
+          },
+        })
+        fixture.writeJson({
+          relativePath: 'packages/node_modules/@openreachtech/hora-alpha/package.json',
+          hash: { version: '2.0.0' },
+        })
+      })
+
+      afterAll(() => {
+        fixture.remove()
+      })
+
+      test('should list the copy a scope above it holds', () => {
+        const locator = ParentDeniedPackageScopeLocator.create({
+          workingDirectoryPath: fixture.buildPath({ relativePath: memberRelativePath }),
+        })
+
+        const received = locator.collectDirectoryNames()
+
+        expect(received)
+          .toEqual(['hora-alpha'])
+      })
+    })
+
+    describe('with a parent scope that fails to be checked for another reason', () => {
+      const memberRelativePath = 'packages/sample-app'
+      const fixture = ResolveProjectFixture.create()
+      const parentScopePath = fixture.buildPath({ relativePath: 'packages/node_modules/@openreachtech' })
+
+      class InputOutputError extends Error {
+        code = 'EIO'
+      }
+
+      class ParentFailingPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: targetPath => statOutside({
+              deniedPath: parentScopePath,
+              targetPath,
+              error: new InputOutputError('EIO: i/o error, stat'),
+            }),
+          }
+        }
+      }
+
+      beforeAll(() => {
+        fixture.installPackage({ directoryName: 'hora-alpha' })
+        fixture.writeJson({
+          relativePath: `${memberRelativePath}/package.json`,
+          hash: { dependencies: { '@openreachtech/hora-alpha': '^1.0.0' } },
+        })
+      })
+
+      afterAll(() => {
+        fixture.remove()
+      })
+
+      test('should throw the error', () => {
+        const locator = ParentFailingPackageScopeLocator.create({
+          workingDirectoryPath: fixture.buildPath({ relativePath: memberRelativePath }),
+        })
+
+        const receivedCollect = () => locator.collectDirectoryNames()
+
+        expect(receivedCollect)
+          .toThrow('EIO')
+      })
+    })
+  })
+})
+
+describe('PackageScopeLocator', () => {
+  describe('#locateDirectoryPath()', () => {
+    describe('with a package behind a parent scope that cannot be read', () => {
+      const memberRelativePath = 'packages/sample-app'
+      const fixture = ResolveProjectFixture.create()
+      const parentScopePath = fixture.buildPath({ relativePath: 'packages/node_modules/@openreachtech' })
+      const rootScopePath = fixture.buildPath({ relativePath: 'node_modules/@openreachtech' })
+      const memberScopePath = fixture.buildPath({ relativePath: `${memberRelativePath}/node_modules/@openreachtech` })
+
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class ParentDeniedPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: targetPath => statOutside({
+              deniedPath: parentScopePath,
+              targetPath,
+              error: new PermissionError('EACCES: permission denied, stat'),
+            }),
+          }
+        }
+      }
+
+      beforeAll(() => {
+        fixture.installPackage({ directoryName: 'hora-alpha' })
+        fixture.writeJson({
+          relativePath: 'packages/node_modules/@openreachtech/hora-alpha/package.json',
+          hash: { version: '2.0.0' },
+        })
+      })
+
+      afterAll(() => {
+        fixture.remove()
+      })
+
+      describe('should be the copy a scope above it holds, else the nearest scope', () => {
+        const cases = [
+          {
+            input: { directoryName: 'hora-alpha' },
+            expected: path.join(rootScopePath, 'hora-alpha'),
+          },
+          {
+            input: { directoryName: 'hora-missing' },
+            expected: path.join(memberScopePath, 'hora-missing'),
+          },
+        ]
+
+        test.each(cases)('directoryName: $input.directoryName', ({ input, expected }) => {
+          const locator = ParentDeniedPackageScopeLocator.create({
+            workingDirectoryPath: fixture.buildPath({ relativePath: memberRelativePath }),
+          })
+
+          const received = locator.locateDirectoryPath(input)
+
+          expect(received)
+            .toBe(expected)
+        })
+      })
+    })
+
+    describe('with a parent scope that fails to be checked for another reason', () => {
+      const memberRelativePath = 'packages/sample-app'
+      const fixture = ResolveProjectFixture.create()
+      const parentScopePath = fixture.buildPath({ relativePath: 'packages/node_modules/@openreachtech' })
+
+      class InputOutputError extends Error {
+        code = 'EIO'
+      }
+
+      class ParentFailingPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: targetPath => statOutside({
+              deniedPath: parentScopePath,
+              targetPath,
+              error: new InputOutputError('EIO: i/o error, stat'),
+            }),
+          }
+        }
+      }
+
+      beforeAll(() => {
+        fixture.installPackage({ directoryName: 'hora-alpha' })
+      })
+
+      afterAll(() => {
+        fixture.remove()
+      })
+
+      test('should throw the error', () => {
+        const locator = ParentFailingPackageScopeLocator.create({
+          workingDirectoryPath: fixture.buildPath({ relativePath: memberRelativePath }),
+        })
+
+        const receivedLocate = () => locator.locateDirectoryPath({ directoryName: 'hora-alpha' })
+
+        expect(receivedLocate)
+          .toThrow('EIO')
       })
     })
   })
