@@ -111,7 +111,7 @@ Report the decision in one line before starting work, as in "building #attendanc
    wanted to change
 7. Lint, as "How to lint a checkpoint's files", below, says
      still fails -> fix it, retry (up to five attempts; see "A lint rule contradiction")
-8. Test, where the checkpoint's exit condition names tests (6, 16, 18), as
+8. Test at 6, 16 and 18, and wherever a shared module changed, as
    "How to test a checkpoint's files", below, says
      fails, from something code could fix -> fix it, retry
      fails, from something no code change could fix (the middleware is not
@@ -148,7 +148,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### [wing] How to test a checkpoint's files
 
-**In its directory, run `## How to check`'s `test one file` on written tests, output to a file (fall back to `test` only when the tool has no per-file form)** (below). Else check `resolved.json`'s origin page, or stop and ask.
+**In its directory, run `## How to check`'s `test one file` as `references/checkpoint-tests.md` says, output to a file** (below). Else check `resolved.json`'s origin page, or stop and ask.
 
 ### Step 3 — matching a checkpoint to the skills that cover it
 
@@ -167,7 +167,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 ```
 
 ```markdown
-- [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from>; scope: <the origins> + <name@version of every entry in packages> -->
+- [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from>; scope: <what differs from the file, references/scope-record.md> -->
 ```
 
 **The example above carries no real name on purpose.** This is a hora file, so the rule it states applies to it too.
