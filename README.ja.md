@@ -103,6 +103,7 @@ npx --no hora-core install
 | `hora-core install` | キットをインストールし、前回インストールしたものを置き換える |
 | `hora-core list` | インストール対象のエントリを表示する。インストールは行わない |
 | `hora-core uninstall` | 本パッケージがインストールしたエントリとマニフェストに加え、本パッケージが配布するものと同じ名前を持つ自前のエントリも削除する |
+| `hora-core resolve` | インストール済みのパッケージから `.hora/stack/resolved.json` を書き出す |
 | `hora-core help` | 使い方を表示する |
 
 `--dir <path>` を指定すると `.claude` 以外のディレクトリへインストールします。
