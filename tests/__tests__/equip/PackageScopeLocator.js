@@ -1182,3 +1182,127 @@ describe('PackageScopeLocator', () => {
     })
   })
 })
+
+describe('PackageScopeLocator', () => {
+  describe('#collectSkippedScopePaths()', () => {
+    const fixture = ResolveProjectFixture.create()
+    const parentScopePath = fixture.buildPath({ relativePath: 'packages/node_modules/@openreachtech' })
+    const rootScopePath = fixture.buildPath({ relativePath: 'node_modules/@openreachtech' })
+
+    class PermissionError extends Error {
+      code = 'EACCES'
+    }
+
+    class ParentDeniedPackageScopeLocator extends PackageScopeLocator {
+      static get fs () {
+        return {
+          ...fs,
+          statSync: targetPath => statOutside({
+            deniedPath: parentScopePath,
+            targetPath,
+            error: new PermissionError('EACCES: permission denied, stat'),
+          }),
+        }
+      }
+    }
+
+    class RootDeniedPackageScopeLocator extends PackageScopeLocator {
+      static get fs () {
+        return {
+          ...fs,
+          statSync: targetPath => statOutside({
+            deniedPath: rootScopePath,
+            targetPath,
+            error: new PermissionError('EACCES: permission denied, stat'),
+          }),
+        }
+      }
+    }
+
+    beforeAll(() => {
+      fixture.installPackage({ directoryName: 'hora-alpha' })
+      fixture.installPackage({ directoryName: 'hora-beta' })
+      fixture.writeJson({
+        relativePath: 'packages/node_modules/@openreachtech/hora-beta/package.json',
+        hash: { version: '2.0.0' },
+      })
+      fixture.writeJson({
+        relativePath: 'packages/sample-app/package.json',
+        hash: {
+          dependencies: {
+            '@openreachtech/hora-alpha': '^1.0.0',
+            '@openreachtech/hora-beta': '^2.0.0',
+            '@openreachtech/hora-missing': '^1.0.0',
+          },
+        },
+      })
+      fixture.writeJson({
+        relativePath: 'packages/sample-web/package.json',
+        hash: { dependencies: { '@openreachtech/hora-beta': '^2.0.0' } },
+      })
+      fixture.writeJson({
+        relativePath: 'packages/sample-cli/package.json',
+        hash: { dependencies: { '@openreachtech/hora-alpha': '^3.0.0' } },
+      })
+      fixture.writeJson({
+        relativePath: 'packages/sample-cli/node_modules/@openreachtech/hora-alpha/package.json',
+        hash: { version: '3.0.0' },
+      })
+    })
+
+    afterAll(() => {
+      fixture.remove()
+    })
+
+    describe('should name each parent scope a lookup looks past, once', () => {
+      const cases = [
+        {
+          input: {
+            LocatorCtor: PackageScopeLocator,
+            memberRelativePath: 'packages/sample-app',
+          },
+          expected: [],
+        },
+        {
+          input: {
+            LocatorCtor: ParentDeniedPackageScopeLocator,
+            memberRelativePath: 'packages/sample-app',
+          },
+          expected: [parentScopePath],
+        },
+        {
+          input: {
+            LocatorCtor: RootDeniedPackageScopeLocator,
+            memberRelativePath: 'packages/sample-app',
+          },
+          expected: [rootScopePath],
+        },
+        {
+          input: {
+            LocatorCtor: RootDeniedPackageScopeLocator,
+            memberRelativePath: 'packages/sample-web', // its only package sits below the denied scope
+          },
+          expected: [],
+        },
+        {
+          input: {
+            LocatorCtor: ParentDeniedPackageScopeLocator,
+            memberRelativePath: 'packages/sample-cli', // its only package sits in its own scope
+          },
+          expected: [],
+        },
+      ]
+
+      test.each(cases)('LocatorCtor: $input.LocatorCtor.name, memberRelativePath: $input.memberRelativePath', ({ input, expected }) => {
+        const locator = input.LocatorCtor.create({
+          workingDirectoryPath: fixture.buildPath({ relativePath: input.memberRelativePath }),
+        })
+
+        const received = locator.collectSkippedScopePaths()
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+  })
+})
