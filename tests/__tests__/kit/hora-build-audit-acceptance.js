@@ -177,11 +177,21 @@ describe('skills/hora-build/SKILL.md', () => {
 
 describe('skills/hora-build/references/checkpoints.md', () => {
   describe('checkpoint 8 exit condition', () => {
-    test('should accept a finding only as the wing section of /hora-build allows', () => {
-      const checkpoints = readFileSync(new URL('../../../kit/skills/hora-build/references/checkpoints.md', import.meta.url), 'utf8')
+    const checkpoints = readFileSync(new URL('../../../kit/skills/hora-build/references/checkpoints.md', import.meta.url), 'utf8')
 
+    test('should accept a finding only as the wing section of /hora-build allows', () => {
       expect(checkpoints)
         .toMatch(/## 8\.[^]+?\*\*Exit condition\*\*[^\n]+accepted as `\.\.\/SKILL\.md`, "Whether an audit finding may be accepted without a person", allows, and recorded/u)
+    })
+
+    test('should let an add-on widen who accepts, never the condition', () => {
+      expect(checkpoints)
+        .toMatch(/## 8\.[^]+?\*\*Exit condition\*\*[^\n]+\*\*No add-on changes this condition\.\*\* A wing on that section widens who accepts\./u)
+    })
+
+    test('should hold checkpoint 8 open on a finding neither fixed nor accepted and recorded, with no third state', () => {
+      expect(checkpoints)
+        .toMatch(/## 8\.[^]+?\*\*Exit condition\*\*[^\n]+A finding is fixed, accepted and recorded, or `open`, and an `open` one holds 8 `\[ \]`/u)
     })
   })
 })
