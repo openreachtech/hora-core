@@ -77,7 +77,7 @@
 | checkpoints 1, 2 and 18, contract making, cross-row acceptance | every declared row's origin |
 | `/hora-spec` stages | every origin `resolved.json` lists |
 
-**A checkpoint's record carries a `scope:` line**: the origins, then `name@version` of every entry in `packages`.
+**A feature file records `scope:`, origins and packages, once** (`../../hora-build/references/scope-record.md`).
 
 If nothing equipped covers the work, **say so and continue without it.** A guessed substitute is worse than a reported gap.
 
