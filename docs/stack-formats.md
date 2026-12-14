@@ -66,7 +66,7 @@ A project keeps the file at the root of its hora repository. **It decides only w
 | `defaultProtocol` | the protocol a new server gets when the spec names none |
 | `layout` | how the implementation repositories are laid out (below) |
 
-**`defaultProtocol` must be in the backend's `serves` and in every frontend's `consumes`.** The schema cannot see the declarations, so `resolve` checks it and stops with the reason. A project without `hora.stack.json` installs every origin it has, uses `multi-repo`, and takes the backend origin's `defaultProtocol`.
+**`defaultProtocol` must be in the backend's `serves` and in every frontend's `consumes`.** The schema cannot see the declarations, so `resolve` checks it and stops with the reason. A project without `hora.stack.json` installs every origin it has, uses `multi-repo`, and takes the backend origin's `defaultProtocol`. When no backend origin is installed, a sole `fullstack` origin stands as the backend, and the stack takes its `defaultProtocol`.
 
 ### Layout values
 
