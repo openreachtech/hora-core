@@ -163,6 +163,57 @@ describe('StackResolveCommand', () => {
       })
     })
 
+    describe('with a package that is not equipped, in a project whose package.json carries the init script', () => {
+      const cases = [
+        {
+          input: {
+            scriptHash: { 'hora:init': 'sh scripts/hora-init.sh' },
+          },
+          expected: '@openreachtech/hora-skills-sample-extra is installed but not equipped. Run `npm run hora:init`, which has to run `hora-skills-sample-extra install`.',
+        },
+        {
+          input: {
+            scriptHash: { lint: 'eslint .' },
+          },
+          expected: "@openreachtech/hora-skills-sample-extra is installed but not equipped. Add `hora-skills-sample-extra install` to the project's install step and run it.",
+        },
+      ]
+
+      test.each(cases)('scriptHash: $input.scriptHash', ({ input, expected }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.installPackage({
+          directoryName: 'hora-skills-sample-extra',
+          skillNames: ['sample-extra'],
+          isEquipped: false,
+        })
+        fixture.writeJson({
+          relativePath: 'package.json',
+          hash: {
+            name: 'sample-app',
+            scripts: input.scriptHash,
+          },
+        })
+        fixture.writeText({
+          relativePath: resolvedRelativePath,
+          text: 'previous\n',
+        })
+
+        const resolve = () => runResolve({ fixture })
+
+        expect(resolve)
+          .toThrow(expected)
+
+        const text = fixture.readText({ relativePath: resolvedRelativePath })
+
+        fixture.remove()
+
+        expect(text)
+          .toBe('previous\n')
+      })
+    })
+
     describe('with a package upgraded after its installer last ran', () => {
       test('should name the install command and keep the previous file', () => {
         const fixture = ResolveProjectFixture.create()
