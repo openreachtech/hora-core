@@ -380,6 +380,45 @@ describe('InstalledPackage', () => {
 })
 
 describe('InstalledPackage', () => {
+  describe('.collectSkippedScopePaths()', () => {
+    describe('should delegate to PackageScopeLocator#collectSkippedScopePaths()', () => {
+      const cases = [
+        {
+          override: {
+            skippedScopePaths: ['/tmp/alpha-0001/packages/node_modules/@openreachtech'],
+          },
+          tally: { workingDirectoryPath: '/tmp/alpha-0001/packages/sample-app' },
+          expected: ['/tmp/alpha-0001/packages/node_modules/@openreachtech'],
+        },
+        {
+          override: {
+            skippedScopePaths: [],
+          },
+          tally: { workingDirectoryPath: '/tmp/beta-0002' },
+          expected: [],
+        },
+      ]
+
+      test.each(cases)('workingDirectoryPath: $tally.workingDirectoryPath', ({ override, tally, expected }) => {
+        const locator = PackageScopeLocator.create(tally)
+        const createPackageScopeLocatorSpy = jest.spyOn(InstalledPackage, 'createPackageScopeLocator')
+          .mockReturnValue(locator)
+
+        jest.spyOn(locator, 'collectSkippedScopePaths')
+          .mockReturnValue(override.skippedScopePaths)
+
+        const received = InstalledPackage.collectSkippedScopePaths(tally)
+
+        expect(received)
+          .toEqual(expected)
+        expect(createPackageScopeLocatorSpy)
+          .toHaveBeenCalledWith(tally)
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
   describe('.buildDirectoryPath()', () => {
     describe('should be the directory of the package', () => {
       const cases = [
