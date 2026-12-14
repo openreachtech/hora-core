@@ -6,6 +6,7 @@ import CatalogTable from '../../../lib/equip/CatalogTable.js'
 import EquipRecordDirectory from '../../../lib/equip/EquipRecordDirectory.js'
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
 import OriginResolver from '../../../lib/equip/OriginResolver.js'
+import ProjectPackageFile from '../../../lib/equip/ProjectPackageFile.js'
 import ResolvedStack from '../../../lib/equip/ResolvedStack.js'
 import ShadowedSkillInspector from '../../../lib/equip/ShadowedSkillInspector.js'
 import SkillResolver from '../../../lib/equip/SkillResolver.js'
@@ -137,6 +138,19 @@ describe('StackResolveCommand', () => {
 
         expect(received)
           .toBe(SkillResolver) // same reference
+      })
+    })
+  })
+})
+
+describe('StackResolveCommand', () => {
+  describe('.get:ProjectPackageFileCtor', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = StackResolveCommand.ProjectPackageFileCtor
+
+        expect(received)
+          .toBe(ProjectPackageFile) // same reference
       })
     })
   })
@@ -342,6 +356,40 @@ describe('StackResolveCommand', () => {
           .mockReturnValue(stub)
 
         const received = StackResolveCommand.createSkillResolver(input)
+
+        expect(createSpy)
+          .toHaveBeenCalledWith(input)
+        expect(received)
+          .toBe(stub)
+      })
+    })
+  })
+})
+
+describe('StackResolveCommand', () => {
+  describe('.createProjectPackageFile()', () => {
+    describe('should create through the constructor of the project package file', () => {
+      const cases = [
+        {
+          input: {
+            workingDirectoryPath: '/tmp/acme',
+          },
+        },
+        {
+          input: {
+            workingDirectoryPath: '/tmp/sample-app',
+          },
+        },
+      ]
+
+      test.each(cases)('workingDirectoryPath: $input.workingDirectoryPath', ({ input }) => {
+        const stub = {
+          name: 'stub-package-file',
+        }
+        const createSpy = jest.spyOn(ProjectPackageFile, 'create')
+          .mockReturnValue(stub)
+
+        const received = StackResolveCommand.createProjectPackageFile(input)
 
         expect(createSpy)
           .toHaveBeenCalledWith(input)
