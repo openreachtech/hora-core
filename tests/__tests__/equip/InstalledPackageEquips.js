@@ -39,6 +39,39 @@ describe('InstalledPackage', () => {
           .toEqual(expected)
       })
     })
+
+    describe('should name the init script only where the project has one', () => {
+      const cases = [
+        {
+          input: {
+            hasInitScript: true,
+          },
+          expected: ['@openreachtech/hora-alpha is installed but not equipped. Run `npm run hora:init`, which has to run `hora-alpha install`.'],
+        },
+        {
+          input: {
+            hasInitScript: false,
+          },
+          expected: ["@openreachtech/hora-alpha is installed but not equipped. Add `hora-alpha install` to the project's install step and run it."],
+        },
+      ]
+
+      test.each(cases)('hasInitScript: $input.hasInitScript', ({ input, expected }) => {
+        const installedPackage = new InstalledPackage({
+          directoryName: 'hora-alpha',
+          skillNames: ['skill-alpha'],
+          packageHash: { bin: 'cli.js' },
+        })
+
+        const received = installedPackage.collectEquipProblems({
+          equipRecordDirectory,
+          hasInitScript: input.hasInitScript,
+        })
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
   })
 })
 
@@ -72,6 +105,47 @@ describe('InstalledPackage', () => {
       ]
 
       test.each(cases)('expected: $expected', ({ input, expected }) => {
+        const installedPackage = new InstalledPackage({
+          directoryName: 'hora-alpha',
+          packageHash: { version: '1.0.0', bin: 'cli.js' },
+        })
+
+        const received = installedPackage.collectRecordProblems(input)
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+
+    describe('should name the init script for a missing record only where the project has one', () => {
+      const cases = [
+        {
+          input: {
+            equipRecordDirectory: { isEquipped: () => false },
+            hasInitScript: true,
+          },
+          expected: ['@openreachtech/hora-alpha is installed but not equipped. Run `npm run hora:init`, which has to run `hora-alpha install`.'],
+        },
+        {
+          input: {
+            equipRecordDirectory: { isEquipped: () => false },
+            hasInitScript: false,
+          },
+          expected: ["@openreachtech/hora-alpha is installed but not equipped. Add `hora-alpha install` to the project's install step and run it."],
+        },
+        {
+          input: {
+            equipRecordDirectory: {
+              isEquipped: () => true,
+              readRecordedVersion: () => '0.9.0',
+            },
+            hasInitScript: true,
+          },
+          expected: ['@openreachtech/hora-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `hora-alpha install` again.'],
+        },
+      ]
+
+      test.each(cases)('hasInitScript: $input.hasInitScript, expected: $expected', ({ input, expected }) => {
         const installedPackage = new InstalledPackage({
           directoryName: 'hora-alpha',
           packageHash: { version: '1.0.0', bin: 'cli.js' },
