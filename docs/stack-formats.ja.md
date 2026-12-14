@@ -66,7 +66,7 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 | `defaultProtocol` | spec がプロトコルを書かなかったサーバーに使うプロトコル |
 | `layout` | 実装のリポジトリの置き方（下の表） |
 
-**`defaultProtocol` は、バックエンドの `serves` と、すべてのフロントエンドの `consumes` の両方に入っていなければなりません。** スキーマは宣言を見られないので、`resolve` が確かめ、合わなければ理由を出して止まります。`hora.stack.json` が無いプロジェクトは、入っている origin をすべて使い、`multi-repo` とし、バックエンドの origin の `defaultProtocol` を使います。
+**`defaultProtocol` は、バックエンドの `serves` と、すべてのフロントエンドの `consumes` の両方に入っていなければなりません。** スキーマは宣言を見られないので、`resolve` が確かめ、合わなければ理由を出して止まります。`hora.stack.json` が無いプロジェクトは、入っている origin をすべて使い、`multi-repo` とし、バックエンドの origin の `defaultProtocol` を使います。バックエンドの origin が入っていなければ、ただ1つの `fullstack` の origin がバックエンドを務め、その `defaultProtocol` を使います。
 
 ### `layout` の値
 
