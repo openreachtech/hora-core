@@ -226,8 +226,10 @@ Where there is nothing to narrow from, the run is a full sweep: no previous bloc
 <!-- version-criteria: 4 of 4 | not in scope (gate) | none declared -->
 <!-- tips: app=1c7e2d4, backend=3f2a1c9, frontend-employee=8b41d07 (a _sweep.md block only) -->
 <!-- questions: Q12, Q13 | none (a _sweep.md block only) -->
+<!-- mode: full | faster (a _sweep.md block only) -->
+<!-- undriven: payroll (all 51), sign-in (S4, S5) | none (a _sweep.md block only) -->
 <!-- environment: e2e/docker, seeded 2026-08-10 -->
-<!-- asked for by: <a person's name, where they widened this run> -->
+<!-- asked for by: <a person's name, where they widened this run or asked for the faster mode> -->
 
 ### Verdict
 
@@ -293,6 +295,8 @@ One run's findings are one send-back for each feature they reach, and its line n
 🏁 <version> swept | <every done feature and the version criteria that hold> | -> <what comes next>
 ```
 
+**A faster-mode pass takes no `🏁`**, since the version still owes a full sweep.
+
 `/hora-progress` holds the rules behind both lines, and is read wherever one of them is in doubt. **A destination or a block with no line behind it is written up before the run moves on**, never left for the closing report. A gate run that passes needs no line of its own here: it is checkpoint 18 passing, and `/hora-build` reports it.
 
 **The record is written whether the run passed or failed.** A passing run is the evidence that a gate was cleared; a failing one is why the work that followed it happened. **Which is why the deferred-acceptance test above is a passing block and not the file**: a first gate run that failed creates the file too.
@@ -340,6 +344,8 @@ failed
 **`<m>` counts the listed features too.** Seventeen specified and three listed is `17 of 20` — never `17 of 17`, which reads as a run that covered everything there was to cover. **`/hora-plan`'s own closing report counts the other way, on purpose**: a plan of twenty with three listed is seventeen to build (`../hora-plan/SKILL.md`, "When this skill finishes"). **The two are not the same number, and neither is wrong.**
 
 **A sweep that covered less than it could have writes `reach: scoped`, never `full`.** `full` is a claim about what was covered, not about what was invoked: it says the run reached every entry `_plan.md` gives a checkbox to, for every version in ascending order.
+
+**A `_sweep.md` block also carries `<!-- mode: full -->` or `<!-- mode: faster -->`, and an `undriven:` line.** That line names, by feature, every scenario in scope the run did not drive, or `none`. A faster-mode block writes `reach: scoped`, and its `<n>` counts the features it drove a scenario of. A block with no `mode:` line predates the mode and was a full sweep.
 
 **A listed feature is not what makes a run scoped, and it may not be**, because no run can reach one. Read the other way, a version holding a single listed feature could never record a full reach and so could never be done. **`reach:` says how much of what was reachable this run reached; `not-accepted:` says what nothing reached.**
 
