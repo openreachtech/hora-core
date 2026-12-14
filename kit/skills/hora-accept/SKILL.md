@@ -51,7 +51,7 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 
 **Step 6 is the one step whose scope is not a feature set.** At the sweep it is pointed at the repository whole; at a gate it does not run. Checkpoint 8 already audited that feature's backend change set (`../hora-build/references/checkpoints.md`, checkpoint 8). **Its frontend code is left to the sweep on purpose**: checkpoint 8 runs before any of it is written, so no gate has audited it.
 
-**"Explicitly requested" means a person asked for it, in the run.** That is the only widening there is, and the run records it with the requester named. Nothing here upgrades a gate run on its own judgment, and nothing downgrades the sweep.
+**"Explicitly requested" means a person asked for it, in the run.** That is the only widening there is, and the run records it with the requester named. Nothing here upgrades a gate run or narrows the sweep on its own judgment.
 
 **A widening changes the reach and nothing else — least of all where the record lands.** A gate run asked to reach every done feature is still that feature's acceptance, so it appends a block to that feature's own file and says `reach: full` inside it. **There is no third kind of run and no third path.**
 
@@ -96,6 +96,16 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 ### [wing] Whether a feature gate drives the product live
 
 **Yes, where a person asked for it in the run, or where this run is paying a listed feature's deferred acceptance** (both above). Otherwise the gate keeps the static checks and gives up the driven ones. The sweep always drives, so this section never reaches it.
+
+### The sweep's faster mode
+
+**A sweep runs in the faster mode only where a person asked for it in the run.** It is for the fix loop, and the last block before the merge is a full sweep (`../hora/references/done-criteria.md`, "When a version is done").
+
+It narrows what step 4 drives in the browser, and nothing else. Step 4 drives every scenario the previous block failed, every scenario of each feature touched since that block's `tips:` and of each feature depending on one, transitively, and the version's own criteria.
+
+A feature is touched where a `spec: <version>#<id>` trailer names it in `git -C <myproject>-<row> log --no-merges <tip>..release/<version>`, `<tip>` being that row's entry on the line. A feature that block's `scope:` does not name is touched too. **A commit whose trailer names no feature, or that carries none, touches every feature.**
+
+Where there is nothing to narrow from, the run is a full sweep: no previous block, one that reached no verdict or carries no `tips:` line, or a row that line leaves out.
 
 ---
 
