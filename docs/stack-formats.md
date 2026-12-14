@@ -88,7 +88,7 @@ The two later values are in the format now so that a file written today stays va
 |---|---|
 | `horaCore` | the hora-core version that wrote the file |
 | `stack` | `hora.stack.json` as read, or with `source` `installed-origins` when the file is absent: every installed origin, `multi-repo`, and the backend origin's `defaultProtocol` |
-| `packages` | every installed `@openreachtech` package with its version and its declared `kind`, or `null` without a declaration. A checkpoint's `scope:` line copies the versions from here |
+| `packages` | every installed `@openreachtech` package with its version and its declared `kind`, or `null` without a declaration. A feature file's `scope:` line copies the versions from here, once |
 | `origins` | every origin, with its declaration fields, the row of `docs/stack/README.md` that names it, and the path of each handbook page |
 | `skills.anyRow` | skills every row may match: language-free principles skills, packages without a declaration, and the project's own skills |
 | `skills.byOrigin` | per origin, its package's skills, every skill of a `language` package that declares the origin's `language`, the protocol skills whose mark it serves or consumes, and the principles skills marked with its language |

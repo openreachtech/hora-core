@@ -88,7 +88,7 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 |---|---|
 | `horaCore` | このファイルを書いた hora-core の版 |
 | `stack` | 読んだ `hora.stack.json`。ファイルが無いときは `source` が `installed-origins` で、入っている origin をすべて使い、`multi-repo` とし、バックエンドの origin の `defaultProtocol` を使う |
-| `packages` | 入っている `@openreachtech` のパッケージと、その版と、宣言の `kind`（宣言が無ければ `null`）。関所の記録の `scope:` は、ここから版を写す |
+| `packages` | 入っている `@openreachtech` のパッケージと、その版と、宣言の `kind`（宣言が無ければ `null`）。機能ファイルの `scope:` は、ここから版を一度だけ写す |
 | `origins` | すべての origin。宣言の項目、その origin を書いた `docs/stack/README.md` の行、ハンドブックの各ページの場所 |
 | `skills.anyRow` | どの行でも照合してよいスキル：言語に依らない principles のスキル、宣言の無いパッケージ、プロジェクトが自分で書いたスキル |
 | `skills.byOrigin` | origin ごとに、そのパッケージのスキル、その origin の `language` を宣言する `language` パッケージのすべてのスキル、印のプロトコルがその origin の `serves`・`consumes` に入るプロトコルのスキル、その origin の言語の印が付いた principles のスキル |
