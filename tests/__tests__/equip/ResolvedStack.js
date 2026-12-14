@@ -146,6 +146,11 @@ describe('ResolvedStack', () => {
       role: 'frontend',
       defaultProtocol: null,
     }
+    const appOrigin = {
+      name: 'acme-app',
+      role: 'fullstack',
+      defaultProtocol: 'rest@1',
+    }
 
     describe('should build the stack of the file or of the installed origins', () => {
       const cases = [
@@ -164,6 +169,22 @@ describe('ResolvedStack', () => {
             backend: 'acme-api',
             frontends: ['acme-web'],
             defaultProtocol: 'graphql@1',
+          },
+        },
+        {
+          input: {
+            stackHash: null,
+            origins: [
+              appOrigin,
+            ],
+          },
+          expected: {
+            source: 'installed-origins',
+            topology: 'spa',
+            layout: 'multi-repo',
+            backend: 'acme-app',
+            frontends: [],
+            defaultProtocol: 'rest@1',
           },
         },
         {
@@ -381,6 +402,14 @@ describe('ResolvedStack', () => {
       consumes: ['rest@1'],
       defaultProtocol: null,
     }
+    const appOrigin = {
+      name: 'acme-app',
+      role: 'fullstack',
+      package: 'acme-app-package',
+      serves: ['graphql@1'],
+      consumes: [],
+      defaultProtocol: 'graphql@1',
+    }
 
     describe('should collect why the installed origins cannot make a stack', () => {
       const cases = [
@@ -388,6 +417,17 @@ describe('ResolvedStack', () => {
           input: {
             origins: [
               apiOrigin,
+              webOrigin,
+            ],
+          },
+          expected: [
+            'graphql@1 is not consumed by acme-web, a frontend',
+          ],
+        },
+        {
+          input: {
+            origins: [
+              appOrigin,
               webOrigin,
             ],
           },
@@ -421,6 +461,14 @@ describe('ResolvedStack', () => {
           },
           expected: [],
         },
+        {
+          input: {
+            origins: [
+              appOrigin,
+            ],
+          },
+          expected: [],
+        },
       ]
 
       test.each(cases)('origins: $input.origins', ({ input, expected }) => {
@@ -450,6 +498,11 @@ describe('ResolvedStack', () => {
       role: 'frontend',
       defaultProtocol: null,
     }
+    const appOrigin = {
+      name: 'acme-app',
+      role: 'fullstack',
+      defaultProtocol: 'rest@1',
+    }
 
     describe('should build the stack of the installed origins', () => {
       const cases = [
@@ -467,6 +520,22 @@ describe('ResolvedStack', () => {
             backend: 'acme-api',
             frontends: ['acme-web'],
             defaultProtocol: 'graphql@1',
+          },
+        },
+        {
+          input: {
+            origins: [
+              appOrigin,
+              webOrigin,
+            ],
+          },
+          expected: {
+            source: 'installed-origins',
+            topology: 'spa',
+            layout: 'multi-repo',
+            backend: 'acme-app',
+            frontends: ['acme-web'],
+            defaultProtocol: 'rest@1',
           },
         },
         {
@@ -496,6 +565,124 @@ describe('ResolvedStack', () => {
 
         expect(received)
           .toEqual(expected)
+      })
+    })
+  })
+})
+
+describe('ResolvedStack', () => {
+  describe('#decideInstalledBackend()', () => {
+    const apiOrigin = {
+      name: 'acme-api',
+      role: 'backend',
+    }
+    const webOrigin = {
+      name: 'acme-web',
+      role: 'frontend',
+    }
+    const appOrigin = {
+      name: 'acme-app',
+      role: 'fullstack',
+    }
+    const otherAppOrigin = {
+      name: 'acme-other',
+      role: 'fullstack',
+    }
+    const rowOrigin = {
+      name: 'acme-row',
+      role: null,
+    }
+
+    describe('should decide the backend origin, else the sole fullstack origin', () => {
+      const cases = [
+        {
+          input: {
+            origins: [
+              apiOrigin,
+              webOrigin,
+            ],
+          },
+          expected: apiOrigin,
+        },
+        {
+          input: {
+            origins: [
+              appOrigin,
+              apiOrigin,
+              webOrigin,
+            ],
+          },
+          expected: apiOrigin,
+        },
+        {
+          input: {
+            origins: [
+              appOrigin,
+            ],
+          },
+          expected: appOrigin,
+        },
+        {
+          input: {
+            origins: [
+              appOrigin,
+              webOrigin,
+              rowOrigin,
+            ],
+          },
+          expected: appOrigin,
+        },
+      ]
+
+      test.each(cases)('origins: $input.origins', ({ input, expected }) => {
+        const stack = ResolvedStack.create({
+          stackHash: null,
+          origins: input.origins,
+        })
+
+        const received = stack.decideInstalledBackend()
+
+        expect(received)
+          .toBe(expected)
+      })
+    })
+
+    describe('should be null without a backend origin or a sole fullstack origin', () => {
+      const cases = [
+        {
+          input: {
+            origins: [
+              appOrigin,
+              otherAppOrigin,
+              webOrigin,
+            ],
+          },
+        },
+        {
+          input: {
+            origins: [
+              webOrigin,
+              rowOrigin,
+            ],
+          },
+        },
+        {
+          input: {
+            origins: [],
+          },
+        },
+      ]
+
+      test.each(cases)('origins: $input.origins', ({ input }) => {
+        const stack = ResolvedStack.create({
+          stackHash: null,
+          origins: input.origins,
+        })
+
+        const received = stack.decideInstalledBackend()
+
+        expect(received)
+          .toBeNull()
       })
     })
   })
