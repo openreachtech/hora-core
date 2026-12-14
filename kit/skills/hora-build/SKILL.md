@@ -148,7 +148,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### [wing] How to test a checkpoint's files
 
-**In its directory, run `## How to check`'s `test one file` on the tests `references/checkpoint-tests.md` names, output to a file** (below). Else check `resolved.json`'s origin page, or stop and ask.
+**In its directory, run `## How to check`'s `test one file` as `references/checkpoint-tests.md` says, output to a file** (below). Else check `resolved.json`'s origin page, or stop and ask.
 
 ### Step 3 — matching a checkpoint to the skills that cover it
 
