@@ -76,8 +76,9 @@ Is /hora-setup under .claude/skills/ too?
 With that settled, do this every time — a fresh start and a restart alike.
 
 ```
-0. git fetch origin --prune, for the hora repository and every declared row
-   that already exists. Then check for a hotfix that landed on main
+0. git fetch origin --prune (references/no-origin.md), for the hora
+   repository and every declared row that exists. Then check for a hotfix
+   that landed on main
    (references/commits.md, "Keeping release/<version> current"), and read
    .hora/hotfix/ for any record whose debt: still reads open. Then the
    release-tag check (references/commits.md, "Tagging a merged version").
@@ -142,7 +143,7 @@ With that settled, do this every time — a fresh start and a restart alike.
                                                 conditions 1 and 3)
 ```
 
-**Step 0 is also what catches `release/<version>` up with a `hotfix/*`.** `/hora` has no scheduler: this fetch and the one right after every merge into `release/<version>` are the only two occasions it gets to notice one landed on `main`.
+**Step 0 is also what catches `release/<version>` up with a `hotfix/*`.** `/hora` has no scheduler, so this fetch and the one after every merge into `release/<version>` are its only chances to see one land on `main`.
 
 **An open hotfix debt is reported here, never acted on here.** Step 3's `/hora-plan` is what turns it back into work (`../hora-hotfix/SKILL.md`, "Paying the debt back").
 
