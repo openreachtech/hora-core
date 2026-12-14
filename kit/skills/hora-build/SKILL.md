@@ -111,7 +111,7 @@ Report the decision in one line before starting work, as in "building #attendanc
    wanted to change
 7. Lint, as "How to lint a checkpoint's files", below, says
      still fails -> fix it, retry (up to five attempts; see "A lint rule contradiction")
-8. Test, where the checkpoint's exit condition names tests (6, 16, 18), as
+8. Test at 6, 16 and 18, and wherever a shared module changed, as
    "How to test a checkpoint's files", below, says
      fails, from something code could fix -> fix it, retry
      fails, from something no code change could fix (the middleware is not
