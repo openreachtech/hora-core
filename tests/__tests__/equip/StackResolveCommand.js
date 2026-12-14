@@ -1,3 +1,4 @@
+import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
 import SkillResolver from '../../../lib/equip/SkillResolver.js'
 import StackResolveCommand from '../../../lib/equip/StackResolveCommand.js'
 
@@ -448,6 +449,113 @@ describe('StackResolveCommand', () => {
             equipRecordDirectory,
             origins: input.origins,
           })
+      })
+    })
+  })
+})
+
+describe('StackResolveCommand', () => {
+  describe('#warnOfSkippedScopes()', () => {
+    describe('should warn of each parent scope a lookup looks past, in order', () => {
+      const cases = [
+        {
+          override: {
+            skippedScopePaths: [
+              '/tmp/acme/packages/node_modules/@openreachtech',
+              '/tmp/acme/node_modules/@openreachtech',
+            ],
+          },
+          expected: [
+            ['/tmp/acme/packages/node_modules/@openreachtech cannot be read, so resolve skips it as Node resolution does. A package installed only there is left out.'],
+            ['/tmp/acme/node_modules/@openreachtech cannot be read, so resolve skips it as Node resolution does. A package installed only there is left out.'],
+          ],
+        },
+        {
+          override: {
+            skippedScopePaths: [
+              '/tmp/node_modules/@openreachtech',
+              '/node_modules/@openreachtech',
+            ],
+          },
+          expected: [
+            ['/tmp/node_modules/@openreachtech cannot be read, so resolve skips it as Node resolution does. A package installed only there is left out.'],
+            ['/node_modules/@openreachtech cannot be read, so resolve skips it as Node resolution does. A package installed only there is left out.'],
+          ],
+        },
+      ]
+
+      test.each(cases)('skippedScopePaths: $override.skippedScopePaths', ({ override, expected }) => {
+        const logger = {
+          log: () => {},
+          error: () => {},
+          warn: () => {},
+        }
+        const warnSpy = jest.spyOn(logger, 'warn')
+        const command = buildCommand({ logger })
+
+        jest.spyOn(InstalledPackage, 'collectSkippedScopePaths')
+          .mockReturnValue(override.skippedScopePaths)
+
+        command.warnOfSkippedScopes()
+
+        const [firstCall, secondCall] = expected
+
+        expect(warnSpy)
+          .toHaveBeenNthCalledWith(1, ...firstCall)
+        expect(warnSpy)
+          .toHaveBeenNthCalledWith(2, ...secondCall)
+        expect(warnSpy)
+          .toHaveBeenCalledTimes(2)
+      })
+    })
+
+    describe('without a parent scope a lookup looks past', () => {
+      test('should not warn', () => {
+        const logger = {
+          log: () => {},
+          error: () => {},
+          warn: () => {},
+        }
+        const warnSpy = jest.spyOn(logger, 'warn')
+        const command = buildCommand({ logger })
+
+        jest.spyOn(InstalledPackage, 'collectSkippedScopePaths')
+          .mockReturnValue([])
+
+        command.warnOfSkippedScopes()
+
+        expect(warnSpy)
+          .not.toHaveBeenCalled()
+      })
+    })
+  })
+})
+
+describe('StackResolveCommand', () => {
+  describe('#buildSkippedScopeWarning()', () => {
+    describe('should name the scope resolve skips', () => {
+      const cases = [
+        {
+          input: {
+            scopePath: '/tmp/acme/packages/node_modules/@openreachtech',
+          },
+          expected: '/tmp/acme/packages/node_modules/@openreachtech cannot be read, so resolve skips it as Node resolution does. A package installed only there is left out.',
+        },
+        {
+          input: {
+            scopePath: '/node_modules/@openreachtech',
+          },
+          expected: '/node_modules/@openreachtech cannot be read, so resolve skips it as Node resolution does. A package installed only there is left out.',
+        },
+      ]
+
+      test.each(cases)('scopePath: $input.scopePath', ({ input, expected }) => {
+        const command = buildCommand()
+
+        const received = command.buildSkippedScopeWarning(input)
+
+        expect(received)
+          .toBe(expected)
       })
     })
   })
