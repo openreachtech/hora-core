@@ -214,6 +214,43 @@ describe('StackResolveCommand', () => {
       })
     })
 
+    describe('with a package upgraded after its installer last ran, in a project whose package.json carries the init script', () => {
+      test('should name the init script and keep the previous file', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.installPackage({
+          directoryName: 'hora-skills-sample-extra',
+          version: '1.1.0',
+          recordVersion: '1.0.0',
+          skillNames: ['sample-extra'],
+        })
+        fixture.writeJson({
+          relativePath: 'package.json',
+          hash: {
+            name: 'sample-app',
+            scripts: { 'hora:init': 'sh scripts/hora-init.sh' },
+          },
+        })
+        fixture.writeText({
+          relativePath: resolvedRelativePath,
+          text: 'previous\n',
+        })
+
+        const resolve = () => runResolve({ fixture })
+
+        expect(resolve)
+          .toThrow('@openreachtech/hora-skills-sample-extra is 1.1.0, and its installer last ran for 1.0.0. Run `npm run hora:init`, which has to run `hora-skills-sample-extra install`.')
+
+        const text = fixture.readText({ relativePath: resolvedRelativePath })
+
+        fixture.remove()
+
+        expect(text)
+          .toBe('previous\n')
+      })
+    })
+
     describe('with a package upgraded after its installer last ran', () => {
       test('should name the install command and keep the previous file', () => {
         const fixture = ResolveProjectFixture.create()
