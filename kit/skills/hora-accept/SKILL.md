@@ -208,6 +208,8 @@ Where there is nothing to narrow from, the run is a full sweep: no previous bloc
 
 **Which is also why `_sweep.md` has exactly one writer.**
 
+Before writing any block's verdict (at a feature gate or at a sweep), run the four run-level checks in `./references/sweep-finish.md` ("Four things that are always checked, whatever the delegates find").
+
 ### One block per run, appended, newest last
 
 **A subject is accepted more than once, and every one of those runs is kept.** A retake after a finding, a sweep re-run, a dependent whose acceptance was cleared and earned again — each appends a block. **Nothing is ever overwritten.**
@@ -351,6 +353,8 @@ failed
 
 **The verdict word is where this is enforced, and the header three lines above it is no substitute.** The verdict is what every downstream reader consumes, so the reduction is written into the word that actually gets read.
 
+Once a `_sweep.md` block is written and committed, finish it as `./references/sweep-finish.md` ("How to finish a version sweep") says.
+
 ---
 
 ## What a failure does
@@ -381,25 +385,11 @@ failed
 
 ---
 
-## Four things that are always checked, whatever the delegates find
-
-These are properties of *this run* rather than of the product, so no delegate owns them.
-
-- **Was every feature in the version actually exercised — the version's whole feature list, not this run's scope?** Checking against scope can only ever answer yes. Say which features were not reached and why — out of scope at this reach, listed and never accepted, or in scope and missed. **For every feature this run did not drive, name in the record the last version in which it was driven**, read out of `.hora/acceptance/` as the newest block, in any record there, whose `live:` reads yes and whose `scope:` names that feature. A file's mere existence dates nothing. `never` is an answer, and it is the one worth reading
-- **Did any step get skipped because a delegate was missing?** Record the gap by name. A run with a step missing is a partial run, not a pass with a footnote
-- **Does `version-criteria:` account for every criterion the resolved document holds?** The denominator is read off the spec's `Version acceptance criteria` section, and `_plan.md`'s `## Acceptance` entry is what it is checked against — two derivations of one source, so a disagreement means one was not re-derived. At a sweep, name every criterion that went unchecked and why. **`not in scope (gate)` is a complete answer for a gate run and never for a sweep**
-- **Does the `not-accepted:` line say what `_plan.md`'s `## Not accepted` says?** It is checked against the source it was copied from and against nothing else — **the section of the version being recorded, never a released version's frozen one**. **A disagreement fails the run.** Name both readings and leave the reconciling to `/hora-plan`
-
-**The first is checked against the whole list because the sweep was the only backstop for code no spec mentions.** A sweep that drove every feature also walked over the hand edits and the hotfixes nothing in `specs/` describes. Reading scope off checkboxes takes the listed features out of that net, and putting the net back is not this skill's to do — a run cannot review a feature that has no criteria. **What it can do is leave the hole visible and dated**: eleven features, eight driven here, two last driven in 1.2.0, one never.
-
-**The last two are copies checked against their sources, and that is the most a run can check here.** Whether the plan itself matches the spec is stage 7's (`../hora-spec-review/SKILL.md`, "Run the mechanical pass first"). What this run can catch is the drift it introduces itself.
-
----
-
 ## References
 
 | File | Content |
 |---|---|
+| `./references/sweep-finish.md` | the four run-level checks and `[wing] How to finish a version sweep` |
 | `../hora/references/structure.md` | the layout, the invariants, the division of labor, how a skill is named |
 | `../hora/references/asking.md` | how a finding is put to the person who decides it |
 | `../hora/references/spec-format.md` | `<!-- baseline: inventoried -->`, and **"15. Version acceptance criteria"** — what only a sweep checks |

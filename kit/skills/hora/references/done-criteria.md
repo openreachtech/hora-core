@@ -170,6 +170,12 @@ Point 5 checks that nothing drifted from a contract. **On finding a drift, do no
 
 Point 7's ordering — app last, after every declared row — is in `commits.md`, "Merge order into main". It is what makes a single tag on app sufficient evidence that a version was released.
 
+Merge into `main` only where "Whether a version may merge", below, says yes.
+
+### [wing] Whether a version may merge
+
+**Yes, once conditions 1 to 6 above hold.** `/hora` checks this before merging into `main` at step 7; an add-on that holds a release back narrows it with `[wing:and]` so the version stays on `release/<version>` until the add-on's own gate is satisfied.
+
 Once a version is done, check whether the next version's `specs/<version>/` exists and report that. If not, offer `/hora-spec`.
 
 ### Running lint and test for the whole repository
