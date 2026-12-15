@@ -214,7 +214,7 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 <!-- reuse: none | <the steps that reused, and what backed them> -->
 <!-- not-accepted: payroll, legacy-import | none -->
 <!-- version-criteria: 4 of 4 | not in scope (gate) | none declared -->
-<!-- tips: backend=3f2a1c9, frontend-employee=8b41d07 (a _sweep.md block only) -->
+<!-- tips: app=1c7e2d4, backend=3f2a1c9, frontend-employee=8b41d07 (a _sweep.md block only) -->
 <!-- questions: Q12, Q13 | none (a _sweep.md block only) -->
 <!-- environment: e2e/docker, seeded 2026-08-10 -->
 <!-- asked for by: <a person's name, where they widened this run> -->
@@ -295,13 +295,13 @@ One run's findings are one send-back for each feature they reach, and its line n
 
 **A sweep whose `<checked>` is short of `<declared>` has not passed.** One criterion left unchecked is recorded by name, and the run reported as partial.
 
-**A `_sweep.md` block carries one line more: `<!-- tips: backend=3f2a1c9, frontend-employee=8b41d07 -->`.** It names the commit `release/<version>` pointed at in each declared implementation repository when the run began, read with `git -C <myproject>-<row> rev-parse --short release/<version>`, and the run drives that tree.
+**A `_sweep.md` block carries one line more: `<!-- tips: app=1c7e2d4, backend=3f2a1c9, frontend-employee=8b41d07 -->`.** It names the commit `release/<version>` pointed at in each declared implementation repository when the run began, read with `git -C <myproject>-<row> rev-parse --short release/<version>`, and the run drives that tree. `app` is the hora repository's, read the same way at its root.
 
-**A sweep's verdict holds only while every tip it names still stands.** A retake, an `update/` merge or a hotfix catch-up moves a tip, and the block then describes code that is gone (`../hora/SKILL.md`, steps 6 and 7). A block with no `tips:` line names no code, so no reader takes it as a pass.
+**A sweep's verdict holds only while every row's tip it names still stands.** A retake, an `update/` merge or a hotfix catch-up moves a tip, and the block then describes code that is gone (`../hora/SKILL.md`, steps 6 and 7). A block with no `tips:` line names no code, so no reader takes it as a pass.
 
 **A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.** No further sweep opens until each one reads `[x] resolved`, whoever invokes it, and three failing blocks in a row add one (`references/hand-back.md`).
 
-**The hora repository is not listed.** Every `.hora/` commit moves it, this record's own included, and a spec change reaches the plan through `/hora-plan`'s digests.
+**The `app` tip is the one no verdict waits on.** Every `.hora/` commit moves it, this record's own included, and a spec change reaches the plan through `/hora-plan`'s digests. Release condition 1 reads it, to check that `main` holds what the run accepted (`../hora/references/commits.md`, "Tagging a merged version").
 
 **The record names its own reach and its own gaps — `reach`, `live` and `not-accepted` are not optional lines.** A scoped, live-skipped pass over eight features and a full sweep over eleven read alike otherwise. **`not-accepted:` is written `none` where there is nothing**, because a line left out is indistinguishable from a run in which nobody considered it.
 
