@@ -1,6 +1,6 @@
 # The scope a feature file records
 
-**Step 3 of `../SKILL.md` writes `scope:` once per feature file, under its H1, at the first checkpoint that records a match.** It names the origins of this feature's rows, then `name@version` of every entry in `packages`.
+**Step 3 of `../SKILL.md` writes `scope:` once per feature file, below the header `/hora-plan` writes, at the first checkpoint that records a match.** It names the origins of this feature's rows, then `name@version` of every entry in `packages`.
 
 ```markdown
 <!-- scope: <the origins of this feature's rows> + <name@version of every entry in packages> -->
