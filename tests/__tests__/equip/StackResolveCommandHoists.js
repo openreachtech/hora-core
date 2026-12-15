@@ -62,6 +62,7 @@ const createWorkspaceFixture = () => {
  *   fixture: ResolveProjectFixture
  *   CommandCtor?: typeof StackResolveCommand
  *   resolvedFile?: StackResolvedFile | { writeResolved: Function }
+ *   logger?: Pick<Console, 'log' | 'error' | 'warn'>
  * }} params - Parameters.
  * @returns {number} Exit code.
  */
@@ -71,13 +72,15 @@ const runMemberResolve = ({
   resolvedFile = StackResolvedFile.create({
     workingDirectoryPath: fixture.buildPath({ relativePath: memberRelativePath }),
   }),
+  logger = {
+    log: () => {},
+    error: () => {},
+    warn: () => {},
+  },
 }) => CommandCtor.create({
   workingDirectoryPath: fixture.buildPath({ relativePath: memberRelativePath }),
   resolvedFile,
-  logger: {
-    log: () => {},
-    error: () => {},
-  },
+  logger,
   horaCoreVersion: '0.19.0',
 })
   .resolveStack()
@@ -190,31 +193,31 @@ describe('StackResolveCommand', () => {
       })
     })
 
-    describe('with a declared hoisted package whose manifest cannot be checked', () => {
-      class PermissionError extends Error {
-        code = 'EACCES'
+    describe('with a declared hoisted package whose manifest check fails for another reason than a denied scope', () => {
+      class InputOutputError extends Error {
+        code = 'EIO'
       }
 
-      class DeniedPackageScopeLocator extends PackageScopeLocator {
+      class FailingPackageScopeLocator extends PackageScopeLocator {
         static get fs () {
           return {
             ...fs,
             statSync: () => {
-              throw new PermissionError('EACCES: permission denied, stat')
+              throw new InputOutputError('EIO: i/o error, stat')
             },
           }
         }
       }
 
-      class DeniedInstalledPackage extends InstalledPackage {
+      class FailingInstalledPackage extends InstalledPackage {
         static get PackageScopeLocatorCtor () {
-          return DeniedPackageScopeLocator
+          return FailingPackageScopeLocator
         }
       }
 
-      class DeniedStackResolveCommand extends StackResolveCommand {
+      class FailingStackResolveCommand extends StackResolveCommand {
         static get InstalledPackageCtor () {
-          return DeniedInstalledPackage
+          return FailingInstalledPackage
         }
       }
 
@@ -226,16 +229,62 @@ describe('StackResolveCommand', () => {
 
         const receivedRun = () => runMemberResolve({
           fixture,
-          CommandCtor: DeniedStackResolveCommand,
+          CommandCtor: FailingStackResolveCommand,
           resolvedFile,
         })
 
         expect(receivedRun)
-          .toThrow('EACCES')
+          .toThrow('EIO')
         expect(resolvedFile.writeResolved)
           .not.toHaveBeenCalled()
 
         fixture.remove()
+      })
+    })
+
+    describe('with a declared hoisted package behind a parent scope that cannot be read', () => {
+      test('should resolve the copy above it, warn naming the scope, and exit zero', () => {
+        const fixture = createWorkspaceFixture()
+        const parentScopePath = fixture.buildPath({ relativePath: 'packages/node_modules/@openreachtech' })
+        const logger = {
+          log: () => {},
+          error: () => {},
+          warn: () => {},
+        }
+        const warnSpy = jest.spyOn(logger, 'warn')
+
+        fixture.writeJson({
+          relativePath: 'packages/node_modules/@openreachtech/hora-skills-sample-api/package.json',
+          hash: {
+            name: '@openreachtech/hora-skills-sample-api',
+            version: '0.6.0',
+          },
+        })
+        fs.chmodSync(parentScopePath, 0o000)
+
+        const received = runMemberResolve({
+          fixture,
+          logger,
+        })
+
+        fs.chmodSync(parentScopePath, 0o755)
+
+        const { packages } = readMemberResolved({ fixture })
+
+        fixture.remove()
+
+        expect(received)
+          .toBe(0)
+        expect(packages)
+          .toContainEqual({
+            name: '@openreachtech/hora-skills-sample-api',
+            version: '0.7.0',
+            kind: 'origin',
+          })
+        expect(warnSpy)
+          .toHaveBeenCalledWith(`${parentScopePath} cannot be read, so resolve skips it as Node resolution does. A package installed only there is left out.`)
+        expect(warnSpy)
+          .toHaveBeenCalledTimes(1)
       })
     })
 
