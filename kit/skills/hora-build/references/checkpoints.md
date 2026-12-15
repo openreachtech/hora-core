@@ -111,7 +111,7 @@ A feature whose `target` names no frontend skips 10–17 as a whole; one that na
 
 | | |
 |---|---|
-| **Delegate to** | the skills covering the shared UI/UX project context — where the use cases and their context are recorded |
+| **Delegate to** | none. Read the UI/UX context answers, and leave the file to 11 ([UI/UX answers](uiux-answers.md)) |
 | **Runs in** | **the main session, in conversation. This one cannot be delegated to an agent** |
 | **Exit condition** | every use case this feature states is achievable under the spec as written, or has been changed until it is |
 | **Not applicable when** | never |
