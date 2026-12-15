@@ -232,6 +232,12 @@ Which features the changed files belong to is a label, so it may be worked out f
 
 **Where no feature id fits — a shared file, or code no spec describes — write `touches: none (<what it was>)`.**
 
+Once `.hora/hotfix/<hotfix-id>.md` is written, finish it as "How to finish a hotfix", below, says, before H6 merges into `main`.
+
+### [wing] How to finish a hotfix
+
+**Nothing beyond writing `.hora/hotfix/<hotfix-id>.md` and committing `.hora/` in H6.** An active add-on may add steps here (`[wing:add]`) that run after the hotfix record is written and before H6 merges into `main`.
+
 ---
 
 ## H6. Land

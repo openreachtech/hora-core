@@ -95,6 +95,7 @@ add-ons active for 1.0.0: alpha-example-addon
 |---|---|---|
 | `/hora`（`asking.md`） | `[wing] Whether a decision may be taken without asking` | いいえ。人に尋ねることは、人に尋ねる |
 | `/hora`（`asking.md`） | `[wing] How to decide without asking` | 上の節がいいえなので、ここには来ない |
+| `/hora`（`done-criteria.md`） | `[wing] Whether a version may merge` | はい。「When a version is done」の条件 1〜6 がすべて満たされていれば |
 | `/hora`（`spec-format.md`） | `[wing] How to write the repository layout` | リポジトリごとに1行、この節の列で書き、それ以上は書かない |
 | `/hora`（`spec-format.md`） | `[wing] How to write manual verification` | ミドルウェアの表だけ |
 | `/hora-spec`（`stages.md`） | `[wing] Whether stage 5 may pass by carry-over` | はい。その版が画面を足さず、変えもしないとき |
@@ -115,7 +116,9 @@ add-ons active for 1.0.0: alpha-example-addon
 | `/hora-accept` | `[wing] Whether a feature gate takes the UX findings step` | はい。その実行の中で人が頼んだとき。全体スイープは常に行う |
 | `/hora-accept` | `[wing] Whether a feature gate takes the security audit step` | はい。その実行の中で人が頼んだとき。関所8がバックエンドの変更の集合をすでに監査しており、フロントエンドは意図して全体スイープに任せる。全体スイープは常に行う |
 | `/hora-accept` | `[wing] How to cite a run's evidence` | 委任先が報告したものを、それが支える所見の中に |
+| `/hora-accept`（`sweep-finish.md`） | `[wing] How to finish a version sweep` | `_sweep.md` のブロックを書いてコミットするほかは何もしない |
 | `/hora-hotfix` | `[wing] How to record a defect no test can catch` | `reproduced: no` と理由を書き、前後の測定値を記録する |
+| `/hora-hotfix` | `[wing] How to finish a hotfix` | `.hora/hotfix/<hotfix-id>.md` を書いて H6 で `.hora/` をコミットするほかは何もしない |
 | すべての skill（`structure.md`） | `[wing] How to find the origin catalog` | `docs/stack/README.md` のカタログと、`docs/stack/origins/` の下にある各 origin の文書 |
 | 人が呼んだ skill（`structure.md`） | `[wing] How to begin a run` | add-on の解決のほかは何もしない |
 | すべての skill（`structure.md`） | `[wing] How to close a run` | その skill 自身の締めの報告。止まったとき、一時停止したとき、終わったときのどれも |
