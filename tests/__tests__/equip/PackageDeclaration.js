@@ -522,6 +522,17 @@ describe('PackageDeclaration', () => {
         {
           input: {
             hash: {
+              ...originHash,
+              role: 'fullstack',
+              serves: ['graphql@1'],
+              consumes: ['rest@1'],
+              defaultProtocol: 'graphql@1',
+            },
+          },
+        },
+        {
+          input: {
+            hash: {
               schemaVersion: 1,
               kind: 'protocol',
               horaKit: '>=1.0.0 <2.0.0',
@@ -603,6 +614,15 @@ describe('PackageDeclaration', () => {
         {
           override: { defaultProtocol: 'action-call@1' },
           expected: ['has the defaultProtocol action-call@1, which its backend role does not offer'],
+        },
+        {
+          override: {
+            role: 'fullstack',
+            serves: ['graphql@1'],
+            consumes: ['rest@1'],
+            defaultProtocol: 'rest@1',
+          },
+          expected: ['has the defaultProtocol rest@1, which its fullstack role does not offer'],
         },
       ]
 
@@ -690,6 +710,16 @@ describe('PackageDeclaration', () => {
             },
           },
           expected: 'graphql@1',
+        },
+        {
+          input: {
+            hash: {
+              role: 'fullstack',
+              serves: [],
+              consumes: ['rest@1'],
+            },
+          },
+          expected: null,
         },
         {
           input: {
