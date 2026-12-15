@@ -81,11 +81,12 @@ The installed kit is this package's build output rather than source of your repo
 .hora/*.json
 .hora/wings/
 .hora/addons/
+.hora/stack/
 ```
 
 Matching on the whole directory rather than on a name prefix is deliberate: what this package distributes changes with every release, and a pattern written against today's names goes stale without saying so.
 
-Of `.hora/`, ignore only what the installers write: `.hora/equip-core.json`, this package's record of what it installed, the record every other installer keeps beside it, and the wings and definitions an add-on's installer places. Every install regenerates them. The rest of `.hora/` — `.hora/tasks/`, `.hora/addon/config.json` and the other records the skills write — is the state of your project, and is committed.
+Of `.hora/`, ignore only what the installers and `hora-core resolve` write: `.hora/equip-core.json`, this package's record of what it installed, the record every other installer keeps beside it, the wings and definitions an add-on's installer places, and `.hora/stack/`, where `resolve` writes the stack it resolved. Every install regenerates the records, and every hora skill rewrites the stack when it starts. The stack is written through a temporary file beside `resolved.json`, which is why the directory is ignored rather than the file. The rest of `.hora/` — `.hora/tasks/`, `.hora/addon/config.json` and the other records the skills write — is the state of your project, and is committed.
 
 An `npm install` with no arguments re-runs your project's `postinstall`, so the kit follows along. Naming the package on the command line — `npm install @openreachtech/hora@latest` — does not, and neither does a repository without a hook. Run the command again yourself:
 
@@ -102,6 +103,7 @@ npx --no hora-core install
 | `hora-core install` | Install the kit, replacing what the previous run installed |
 | `hora-core list` | Print the entries the kit installs, installing nothing |
 | `hora-core uninstall` | Remove every entry this package installed, along with the manifest, and any entry of your own that carries the name of one it distributes |
+| `hora-core resolve` | Write `.hora/stack/resolved.json` from the installed packages |
 | `hora-core help` | Print the usage text |
 
 `--dir <path>` installs into a directory other than `.claude`.

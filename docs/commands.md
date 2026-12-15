@@ -50,7 +50,7 @@ Every command runs **at the root of the hora repository** (`<myproject>-app`).
    after resolve, does .hora/stack/resolved.json list an origin,
    and is /hora-setup under .claude/skills/?  no → stop, and ask for
                                                    what is missing
-0. git fetch origin --prune, everywhere. Then: did a hotfix land on main?
+0. git fetch origin --prune where origin exists. Then: hotfix on main?
 1. does the target version have a spec at all?  no → /hora-spec
 2. all declared repositories present, tree records current?  no → /hora-setup
 3. always run /hora-plan
@@ -403,6 +403,16 @@ When a verification gate fails it clears the checkpoints it invalidates and the 
 **Step 2 comes before the review on purpose.** A unit suite is cheap and its failures are precise; finding the same defect through an end-to-end flow costs far more to localize.
 
 **A repository's own test command may reuse a result it recorded for unchanged inputs, and a feature gate may stand on one** — that is a skipped second execution, not a skipped test, and the record says which steps reused and what backed them. **The whole-version sweep executes for real**: a version's verdict is a claim about suites that actually ran in that run.
+
+### The faster mode, for the fix loop
+
+**The whole-version sweep drives every scenario of every done feature, unless you ask for the faster mode in the run.** A sweep's pass holds only while every `release/<version>` tip it drove still stands, so the fix for any finding sends the version back into a sweep. On a large version, driving every scenario in the browser again is most of what a sweep costs.
+
+Asked for, the sweep drives in the browser only the scenarios the previous block failed, every scenario of each feature the diff since that block's `tips:` touched and of each feature that depends on one, and the version's own acceptance criteria. The unit suites, the UX findings and the security audit run as they always do. A commit that names no feature in a `spec:` trailer, such as a dependency update, a change to a shared file or a hotfix catch-up, touches every feature, so the run then drives everything anyway.
+
+Its block reads `mode: faster` and `reach: scoped`, and its `undriven:` line names, by feature, every scenario it left undriven.
+
+**A faster-mode pass never merges the version.** The last block before the merge into `main` has to be a full sweep, so once the fixes stop turning up findings, run one more sweep without asking for the faster mode.
 
 ### Every finding names where it sends the run back to
 

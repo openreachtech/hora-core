@@ -51,7 +51,7 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 
 **Step 6 is the one step whose scope is not a feature set.** At the sweep it is pointed at the repository whole; at a gate it does not run. Checkpoint 8 already audited that feature's backend change set (`../hora-build/references/checkpoints.md`, checkpoint 8). **Its frontend code is left to the sweep on purpose**: checkpoint 8 runs before any of it is written, so no gate has audited it.
 
-**"Explicitly requested" means a person asked for it, in the run.** That is the only widening there is, and the run records it with the requester named. Nothing here upgrades a gate run on its own judgment, and nothing downgrades the sweep.
+**"Explicitly requested" means a person asked for it, in the run.** That is the only widening there is, and the run records it with the requester named. Nothing here upgrades a gate run or narrows the sweep on its own judgment.
 
 **A widening changes the reach and nothing else — least of all where the record lands.** A gate run asked to reach every done feature is still that feature's acceptance, so it appends a block to that feature's own file and says `reach: full` inside it. **There is no third kind of run and no third path.**
 
@@ -96,6 +96,16 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 ### [wing] Whether a feature gate drives the product live
 
 **Yes, where a person asked for it in the run, or where this run is paying a listed feature's deferred acceptance** (both above). Otherwise the gate keeps the static checks and gives up the driven ones. The sweep always drives, so this section never reaches it.
+
+### The sweep's faster mode
+
+**A sweep runs in the faster mode only where a person asked for it in the run.** It is for the fix loop, and the last block before the merge is a full sweep (`../hora/references/done-criteria.md`, "When a version is done").
+
+It narrows what step 4 drives in the browser, and nothing else. Step 4 drives every scenario the previous block failed, every scenario of each feature touched since that block's `tips:` and of each feature depending on one, transitively, and the version's own criteria.
+
+A feature is touched where a `spec: <version>#<id>` trailer names it in `git -C <myproject>-<row> log --no-merges <tip>..release/<version>`, `<tip>` being that row's entry on the line. A feature that block's `scope:` does not name is touched too. **A commit whose trailer names no feature, or that carries none, touches every feature.**
+
+Where there is nothing to narrow from, the run is a full sweep: no previous block, one that reached no verdict or carries no `tips:` line, or a row that line leaves out.
 
 ---
 
@@ -198,6 +208,8 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 
 **Which is also why `_sweep.md` has exactly one writer.**
 
+Before writing any block's verdict (at a feature gate or at a sweep), run the four run-level checks in `./references/sweep-finish.md` ("Four things that are always checked, whatever the delegates find").
+
 ### One block per run, appended, newest last
 
 **A subject is accepted more than once, and every one of those runs is kept.** A retake after a finding, a sweep re-run, a dependent whose acceptance was cleared and earned again — each appends a block. **Nothing is ever overwritten.**
@@ -214,10 +226,12 @@ Read `../hora/references/structure.md` first. **This skill is strictly read-only
 <!-- reuse: none | <the steps that reused, and what backed them> -->
 <!-- not-accepted: payroll, legacy-import | none -->
 <!-- version-criteria: 4 of 4 | not in scope (gate) | none declared -->
-<!-- tips: backend=3f2a1c9, frontend-employee=8b41d07 (a _sweep.md block only) -->
+<!-- tips: app=1c7e2d4, backend=3f2a1c9, frontend-employee=8b41d07 (a _sweep.md block only) -->
 <!-- questions: Q12, Q13 | none (a _sweep.md block only) -->
+<!-- mode: full | faster (a _sweep.md block only) -->
+<!-- undriven: payroll (all 51), sign-in (S4, S5) | none (a _sweep.md block only) -->
 <!-- environment: e2e/docker, seeded 2026-08-10 -->
-<!-- asked for by: <a person's name, where they widened this run> -->
+<!-- asked for by: <a person's name, where they widened this run or asked for the faster mode> -->
 
 ### Verdict
 
@@ -283,6 +297,8 @@ One run's findings are one send-back for each feature they reach, and its line n
 🏁 <version> swept | <every done feature and the version criteria that hold> | -> <what comes next>
 ```
 
+**A faster-mode pass takes no `🏁`**, since the version still owes a full sweep.
+
 `/hora-progress` holds the rules behind both lines, and is read wherever one of them is in doubt. **A destination or a block with no line behind it is written up before the run moves on**, never left for the closing report. A gate run that passes needs no line of its own here: it is checkpoint 18 passing, and `/hora-build` reports it.
 
 **The record is written whether the run passed or failed.** A passing run is the evidence that a gate was cleared; a failing one is why the work that followed it happened. **Which is why the deferred-acceptance test above is a passing block and not the file**: a first gate run that failed creates the file too.
@@ -295,13 +311,13 @@ One run's findings are one send-back for each feature they reach, and its line n
 
 **A sweep whose `<checked>` is short of `<declared>` has not passed.** One criterion left unchecked is recorded by name, and the run reported as partial.
 
-**A `_sweep.md` block carries one line more: `<!-- tips: backend=3f2a1c9, frontend-employee=8b41d07 -->`.** It names the commit `release/<version>` pointed at in each declared implementation repository when the run began, read with `git -C <myproject>-<row> rev-parse --short release/<version>`, and the run drives that tree.
+**A `_sweep.md` block carries one line more: `<!-- tips: app=1c7e2d4, backend=3f2a1c9, frontend-employee=8b41d07 -->`.** It names the commit `release/<version>` pointed at in each declared implementation repository when the run began, read with `git -C <myproject>-<row> rev-parse --short release/<version>`, and the run drives that tree. `app` is the hora repository's, read the same way at its root.
 
-**A sweep's verdict holds only while every tip it names still stands.** A retake, an `update/` merge or a hotfix catch-up moves a tip, and the block then describes code that is gone (`../hora/SKILL.md`, "Deciding where you are", steps 6 and 7). A block with no `tips:` line names no code, so no reader takes it as a pass.
+**A sweep's verdict holds only while every row's tip it names still stands.** A retake, an `update/` merge or a hotfix catch-up moves a tip, and the block then describes code that is gone (`../hora/SKILL.md`, steps 6 and 7). A block with no `tips:` line names no code, so no reader takes it as a pass.
 
-**A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.** No further sweep opens until each one reads `[x] resolved`, whoever invokes it (`../hora/SKILL.md`, "Deciding where you are", step 6).
+**A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.** No further sweep opens until each one reads `[x] resolved`, whoever invokes it, and three failing blocks in a row add one (`references/hand-back.md`).
 
-**The hora repository is not listed.** Every `.hora/` commit moves it, this record's own included, and a spec change reaches the plan through `/hora-plan`'s digests.
+**The `app` tip is the one no verdict waits on.** Every `.hora/` commit moves it, this record's own included, and a spec change reaches the plan through `/hora-plan`'s digests. Release condition 1 reads it, to check that `main` holds what the run accepted (`../hora/references/commits.md`, "Tagging a merged version").
 
 **The record names its own reach and its own gaps — `reach`, `live` and `not-accepted` are not optional lines.** A scoped, live-skipped pass over eight features and a full sweep over eleven read alike otherwise. **`not-accepted:` is written `none` where there is nothing**, because a line left out is indistinguishable from a run in which nobody considered it.
 
@@ -331,9 +347,13 @@ failed
 
 **A sweep that covered less than it could have writes `reach: scoped`, never `full`.** `full` is a claim about what was covered, not about what was invoked: it says the run reached every entry `_plan.md` gives a checkbox to, for every version in ascending order.
 
+**A `_sweep.md` block also carries `<!-- mode: full -->` or `<!-- mode: faster -->`, and an `undriven:` line.** That line names, by feature, every scenario in scope the run did not drive, or `none`. A faster-mode block writes `reach: scoped`, and its `<n>` counts the features it drove a scenario of. A block with no `mode:` line predates the mode and was a full sweep.
+
 **A listed feature is not what makes a run scoped, and it may not be**, because no run can reach one. Read the other way, a version holding a single listed feature could never record a full reach and so could never be done. **`reach:` says how much of what was reachable this run reached; `not-accepted:` says what nothing reached.**
 
 **The verdict word is where this is enforced, and the header three lines above it is no substitute.** The verdict is what every downstream reader consumes, so the reduction is written into the word that actually gets read.
+
+Once a `_sweep.md` block is written and committed, finish it as `./references/sweep-finish.md` ("How to finish a version sweep") says.
 
 ---
 
@@ -365,25 +385,11 @@ failed
 
 ---
 
-## Four things that are always checked, whatever the delegates find
-
-These are properties of *this run* rather than of the product, so no delegate owns them.
-
-- **Was every feature in the version actually exercised — the version's whole feature list, not this run's scope?** Checking against scope can only ever answer yes. Say which features were not reached and why — out of scope at this reach, listed and never accepted, or in scope and missed. **For every feature this run did not drive, name in the record the last version in which it was driven**, read out of `.hora/acceptance/` as the newest block, in any record there, whose `live:` reads yes and whose `scope:` names that feature. A file's mere existence dates nothing. `never` is an answer, and it is the one worth reading
-- **Did any step get skipped because a delegate was missing?** Record the gap by name. A run with a step missing is a partial run, not a pass with a footnote
-- **Does `version-criteria:` account for every criterion the resolved document holds?** The denominator is read off the spec's `Version acceptance criteria` section, and `_plan.md`'s `## Acceptance` entry is what it is checked against — two derivations of one source, so a disagreement means one was not re-derived. At a sweep, name every criterion that went unchecked and why. **`not in scope (gate)` is a complete answer for a gate run and never for a sweep**
-- **Does the `not-accepted:` line say what `_plan.md`'s `## Not accepted` says?** It is checked against the source it was copied from and against nothing else — **the section of the version being recorded, never a released version's frozen one**. **A disagreement fails the run.** Name both readings and leave the reconciling to `/hora-plan`
-
-**The first is checked against the whole list because the sweep was the only backstop for code no spec mentions.** A sweep that drove every feature also walked over the hand edits and the hotfixes nothing in `specs/` describes. Reading scope off checkboxes takes the listed features out of that net, and putting the net back is not this skill's to do — a run cannot review a feature that has no criteria. **What it can do is leave the hole visible and dated**: eleven features, eight driven here, two last driven in 1.2.0, one never.
-
-**The last two are copies checked against their sources, and that is the most a run can check here.** Whether the plan itself matches the spec is stage 7's (`../hora-spec-review/SKILL.md`, "Run the mechanical pass first"). What this run can catch is the drift it introduces itself.
-
----
-
 ## References
 
 | File | Content |
 |---|---|
+| `./references/sweep-finish.md` | the four run-level checks and `[wing] How to finish a version sweep` |
 | `../hora/references/structure.md` | the layout, the invariants, the division of labor, how a skill is named |
 | `../hora/references/asking.md` | how a finding is put to the person who decides it |
 | `../hora/references/spec-format.md` | `<!-- baseline: inventoried -->`, and **"15. Version acceptance criteria"** — what only a sweep checks |

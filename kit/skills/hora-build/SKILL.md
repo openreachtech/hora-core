@@ -111,7 +111,7 @@ Report the decision in one line before starting work, as in "building #attendanc
    wanted to change
 7. Lint, as "How to lint a checkpoint's files", below, says
      still fails -> fix it, retry (up to five attempts; see "A lint rule contradiction")
-8. Test, where the checkpoint's exit condition names tests (6, 16, 18), as
+8. Test at 6, 16 and 18, and wherever a shared module changed, as
    "How to test a checkpoint's files", below, says
      fails, from something code could fix -> fix it, retry
      fails, from something no code change could fix (the middleware is not
@@ -148,7 +148,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### [wing] How to test a checkpoint's files
 
-**In its directory, run `## How to check`'s `test one file` on written tests, output to a file (fall back to `test` only when the tool has no per-file form)** (below). Else check `resolved.json`'s origin page, or stop and ask.
+**In its directory, run `## How to check`'s `test one file` as `references/checkpoint-tests.md` says, output to a file** (below). Else check `resolved.json`'s origin page, or stop and ask.
 
 ### Step 3 — matching a checkpoint to the skills that cover it
 
@@ -167,7 +167,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 ```
 
 ```markdown
-- [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from>; scope: <the origins> + <name@version of every entry in packages> -->
+- [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from>; scope: <what differs from the file, references/scope-record.md> -->
 ```
 
 **The example above carries no real name on purpose.** This is a hora file, so the rule it states applies to it too.
@@ -342,11 +342,13 @@ Loosened, skipped or deleted tests fail the checkpoint. The main session checks 
 
 **`carried` is this skill's, never the verifier's.** A finding judged in an earlier run whose files `git diff --quiet <that run's at:> -- <files>` finds unchanged is carried and not handed again. **Every clear of checkpoint 8 drops every `carried`**, so the next run hands every finding.
 
+**Checkpoint 8 stays `[ ]` until every finding is fixed, or accepted and recorded**, at any blocking value and under any add-on (`references/checkpoints.md`, checkpoint 8). Until then a finding is `open`, never provisionally done: one waiting on its `audit-finding` answer, and one whose fix changes an approved spec or contract and waits for a decision.
+
 #### [wing] Whether an audit finding may be accepted without a person
 
-**No.** A finding is accepted only by a person answering its `audit-finding` question with an acceptance, with what living with it costs in front of them. Every other finding is fixed, and the audit runs again until none is left.
+**No.** A finding is accepted only by a person answering its `audit-finding` question with an acceptance, with what living with it costs in front of them. No agent's note answers it. Every other finding is fixed, and the audit runs again until none is left.
 
-**A finding still waiting on that answer stays `open` and checkpoint 8 `[ ]`**, at any blocking value. A fix that changes an approved spec or contract waits for a decision. No agent's note answers it.
+A wing that says yes widens who accepts, and nothing more. Its acceptance is recorded in the finding's `audit-finding` question.
 
 ---
 

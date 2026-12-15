@@ -137,7 +137,8 @@ Where tests live, how they are named, how their order is guaranteed and which he
 1. every entry in .hora/tasks/<version>/_plan.md is [x]
    (## Withdrawn is not counted, and neither is ## Not accepted)
 2. .hora/questions/<version>/open.md has no unresolved blocking: yes
-3. the newest block of the whole-version sweep's record reads `reach: full`,
+3. the newest block of the whole-version sweep's record, a full sweep and
+   never a faster-mode one, reads `reach: full`,
    its `version-criteria:` line accounts for every criterion the version
    declared, its `tips:` line matches what every declared row's
    `release/<version>` points at now, and that block's verdict reads
@@ -161,11 +162,19 @@ Where tests live, how they are named, how their order is guaranteed and which he
 
 **It reads `tips:` because a pass covers only the code it drove.** Any commit that reached `release/<version>` after the sweep began leaves the version undone until a sweep runs over it (`../../hora-accept/SKILL.md`, "Recording the result").
 
+**A faster-mode block counts as a run of the fix loop, and never as the version's sweep.** Its failures and its `tips:` scope the next faster run, and point 3 waits for a full sweep after it, whatever its verdict reads (`../../hora-accept/SKILL.md`, "The sweep's faster mode").
+
 **A listed feature does not cost the sweep its `reach: full`.** Nothing can reach a feature with no checkbox and no acceptance criteria, so a reach that counted it would leave a version impossible to finish. `reach:` answers how much of what was reachable this run reached; `<k>` and the record's `not-accepted:` line answer what nothing reached.
 
 Point 5 checks that nothing drifted from a contract. **On finding a drift, do not rewrite the contract after the fact — report why the drift happened instead.**
 
 Point 7's ordering — app last, after every declared row — is in `commits.md`, "Merge order into main". It is what makes a single tag on app sufficient evidence that a version was released.
+
+Merge into `main` only where "Whether a version may merge", below, says yes.
+
+### [wing] Whether a version may merge
+
+**Yes, once conditions 1 to 6 above hold.** `/hora` checks this before merging into `main` at step 7; an add-on that holds a release back narrows it with `[wing:and]` so the version stays on `release/<version>` until the add-on's own gate is satisfied.
 
 Once a version is done, check whether the next version's `specs/<version>/` exists and report that. If not, offer `/hora-spec`.
 
