@@ -286,6 +286,43 @@ describe('StackResolveCommand', () => {
           .toEqual(expected)
       })
     })
+
+    describe('should hand whether the project has the init script to each package', () => {
+      const cases = [
+        {
+          input: {
+            hasInitScript: true,
+          },
+          expected: ['acme-api-package names the init script: true'],
+        },
+        {
+          input: {
+            hasInitScript: false,
+          },
+          expected: ['acme-api-package names the init script: false'],
+        },
+      ]
+
+      test.each(cases)('hasInitScript: $input.hasInitScript', ({ input, expected }) => {
+        const command = buildCommand({ horaCoreVersion: '0.19.0' })
+
+        const received = command.collectPackageProblems({
+          installedPackages: [
+            {
+              collectProblems: () => [],
+              collectEquipProblems: ({ hasInitScript }) => [`acme-api-package names the init script: ${hasInitScript}`],
+            },
+          ],
+          equipRecordDirectory: {
+            label: 'acme-records',
+          },
+          hasInitScript: input.hasInitScript,
+        })
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
   })
 })
 

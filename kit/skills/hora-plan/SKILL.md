@@ -118,10 +118,10 @@ A version number becomes three directory names and a tag, made by `release.yml` 
 
 ### How much may be added to a version
 
-**The line is not the kind of change but whether the version has been released.** Judge by **the tag in the hora repository**.
+**The line is not the kind of change but whether a version was released**, judged by **the hora repository's tag**.
 
 ```bash
-git ls-remote --tags origin refs/tags/<version>   # exit 0 + empty = unreleased; error = stop
+git ls-remote --tags origin refs/tags/<version> # exit 0 + empty = unreleased; error: references/tags.md
 ```
 
 A version is an attribute of the spec, not of the code. **app's merge into main comes after every declared repository's merge into main**, so app's tag shows all of them are released.
@@ -699,7 +699,7 @@ Reconcile the set of sections in the resolved document against the feature files
 | the `Version acceptance criteria` section's digest does not match | **clear the `## Acceptance` sweep entry, and nothing else** (below). Re-derive the entry's `Version criteria:` line in the same write |
 | a section that vanished with no annotation | **do not delete anything.** The intent is unknown, so ask (`blocking: no`) |
 | a `.hora/hotfix/<hotfix-id>.md` whose `debt:` reads open | **pay it** (below), then write `debt: closed` in that record |
-| a collapsed version whose `_sweep.md` has a newest block reading a pass over `tips:` that still stand, over entries still standing `[ ]` | **set checkpoint 18 in each of those features' files and their entries under `## Features — adopted as built`, off that one block** (section 5). Nothing else sets them |
+| a `_sweep.md` whose newest block passes over `tips:` that still stand, over entries it closes still `[ ]` | **set them off that one block**: a collapsed version's checkpoint 18 and adopted entries (section 5), a regular version's `## Acceptance` entry (`references/sweep-entry.md`). Nothing else sets them |
 | the implementation scope carries a `Reconsider <version>'s scope when:` line naming the version being planned, whose condition now holds | **raise it once, in conversation, as a proposal to re-run stage 2** — naming the condition, what in the plan satisfies it, and the `scope` question that recorded the original decline — and **record the outcome as a question naming the line**: declined lands as `spec-proposal` (`blocking: no`, the category that exists so a declined proposal is not re-raised every run); taken hands the run to `/hora-spec` at stage 2. **The recorded question is the record that it fired** — the walk raises nothing where one already names this line |
 
 A digest only detects changes to sections an existing feature points at. **A new section has no feature pointing at it, so this reconciliation is the only way to detect one.**

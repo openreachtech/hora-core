@@ -235,7 +235,7 @@ you return    - a member of staff clocks in on arrival, and the day's hours
 | What is needed |
 |---|
 | turning a rough request into stated requirements, observable criteria and an out-of-scope list |
-| the shared UI/UX project context file the UI generator and the UI auditor both read later — app type, users, scope |
+| the shared UI/UX context: app type, users, scope (kept as `../hora-build/references/uiux-answers.md` says) |
 
 **Invoke what you matched; do not summarize it here.** If nothing equipped covers a row, say so by the work it names, carry on without it, and record the gap.
 

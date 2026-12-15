@@ -50,7 +50,7 @@
    resolve 後の .hora/stack/resolved.json に origin があり、
    .claude/skills/ に /hora-setup もあるか
                                            無ければ → 止まり、欠けたものを求める
-0. どこでも git fetch origin --prune。そして hotfix が main に入ったか確認
+0. origin があれば git fetch origin --prune。次に hotfix が main に入ったか
 1. その版に仕様書はあるか                  無ければ → /hora-spec
 2. 宣言されたリポジトリが全部あり、記録は最新か   いいえ → /hora-setup
 3. 常に /hora-plan を走らせる
