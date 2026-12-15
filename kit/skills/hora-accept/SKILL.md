@@ -297,9 +297,9 @@ One run's findings are one send-back for each feature they reach, and its line n
 
 **A `_sweep.md` block carries one line more: `<!-- tips: backend=3f2a1c9, frontend-employee=8b41d07 -->`.** It names the commit `release/<version>` pointed at in each declared implementation repository when the run began, read with `git -C <myproject>-<row> rev-parse --short release/<version>`, and the run drives that tree.
 
-**A sweep's verdict holds only while every tip it names still stands.** A retake, an `update/` merge or a hotfix catch-up moves a tip, and the block then describes code that is gone (`../hora/SKILL.md`, "Deciding where you are", steps 6 and 7). A block with no `tips:` line names no code, so no reader takes it as a pass.
+**A sweep's verdict holds only while every tip it names still stands.** A retake, an `update/` merge or a hotfix catch-up moves a tip, and the block then describes code that is gone (`../hora/SKILL.md`, steps 6 and 7). A block with no `tips:` line names no code, so no reader takes it as a pass.
 
-**A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.** No further sweep opens until each one reads `[x] resolved`, whoever invokes it (`../hora/SKILL.md`, "Deciding where you are", step 6).
+**A `_sweep.md` block also carries `<!-- questions: Q12, Q13 -->`, naming every question this run raised in `.hora/questions/<version>/open.md`, at any blocking value, or `none`.** No further sweep opens until each one reads `[x] resolved`, whoever invokes it, and three failing blocks in a row add one (`references/hand-back.md`).
 
 **The hora repository is not listed.** Every `.hora/` commit moves it, this record's own included, and a spec change reaches the plan through `/hora-plan`'s digests.
 
