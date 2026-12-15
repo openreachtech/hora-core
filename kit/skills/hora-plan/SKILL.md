@@ -118,10 +118,10 @@ A version number becomes three directory names and a tag, made by `release.yml` 
 
 ### How much may be added to a version
 
-**The line is not the kind of change but whether the version has been released.** Judge by **the tag in the hora repository**.
+**The line is not the kind of change but whether a version was released**, judged by **the hora repository's tag**.
 
 ```bash
-git ls-remote --tags origin refs/tags/<version>   # exit 0 + empty = unreleased; error = stop
+git ls-remote --tags origin refs/tags/<version> # exit 0 + empty = unreleased; error: references/tags.md
 ```
 
 A version is an attribute of the spec, not of the code. **app's merge into main comes after every declared repository's merge into main**, so app's tag shows all of them are released.
