@@ -23,7 +23,7 @@
 | `role` | `origin` | `backend`・`frontend`・`fullstack` のどれか。`fullstack` の origin は、それ用のトポロジーを足すまで `hora.stack.json` に書けない |
 | `language` | `origin`・`language` | その origin が書かれている言語。例：`js-ts`・`python` |
 | `serves`・`consumes` | `origin` | その origin が受けるプロトコルと、呼ぶプロトコルの ID |
-| `defaultProtocol` | `origin` | `hora.stack.json` が無いプロジェクトに使うプロトコル。バックエンドなら `serves` の、フロントエンドなら `consumes` の、fullstack ならどちらかの一覧の中から選ぶ。書かなければ、その一覧の最初のもの |
+| `defaultProtocol` | `origin` | `hora.stack.json` が無いプロジェクトに使うプロトコル。バックエンドと fullstack なら `serves` の、フロントエンドなら `consumes` の中から選ぶ。書かなければ、その一覧の最初のもの |
 | `template` | `origin` | 実装のテンプレートの `{ repository, tags }`。既存のリポジトリを採り入れるだけの origin は `null` |
 | `requires` | `origin` | その origin が要るデータストア（`datastores`）と、ジョブの動かし方（`jobs`） |
 | `protocols` | `protocol` | このパックが知っているすべてのプロトコル。スキルがまだ無いものも含む |

@@ -23,7 +23,7 @@ The package's build validates the file against [`hora-package.schema.json`](./sc
 | `role` | `origin` | `backend`, `frontend` or `fullstack`. A `fullstack` origin cannot be named in `hora.stack.json` until a topology for it is added |
 | `language` | `origin`, `language` | the language the origin is written in, such as `js-ts` or `python` |
 | `serves`, `consumes` | `origin` | protocol IDs the origin answers and calls |
-| `defaultProtocol` | `origin` | the protocol a project without `hora.stack.json` gets, one of `serves` for a backend, of `consumes` for a frontend, and of either list for a fullstack origin. Left out, the first entry of that list |
+| `defaultProtocol` | `origin` | the protocol a project without `hora.stack.json` gets, one of `serves` for a backend or a fullstack origin, and of `consumes` for a frontend. Left out, the first entry of that list |
 | `template` | `origin` | `{ repository, tags }` of the implementation template, or `null` when the origin only adopts an existing repository |
 | `requires` | `origin` | `datastores` the origin needs and how it runs `jobs` |
 | `protocols` | `protocol` | every protocol the pack knows, including ones it has no skill for yet |
