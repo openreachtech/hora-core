@@ -95,6 +95,7 @@ The wording rule is what keeps the rest simple. An add-on that lets the run thro
 |---|---|---|
 | `/hora` (`asking.md`) | `[wing] Whether a decision may be taken without asking` | no: whatever is to be put to a person is put to a person |
 | `/hora` (`asking.md`) | `[wing] How to decide without asking` | not reached, since the section above says no |
+| `/hora` (`done-criteria.md`) | `[wing] Whether a version may merge` | yes, once conditions 1 to 6 of "When a version is done" hold |
 | `/hora` (`spec-format.md`) | `[wing] How to write the repository layout` | one row per repository, in the section's columns, and nothing more about a row |
 | `/hora` (`spec-format.md`) | `[wing] How to write manual verification` | the middleware table, and nothing else |
 | `/hora-spec` (`stages.md`) | `[wing] Whether stage 5 may pass by carry-over` | yes, where the version adds no screen and changes none |
@@ -115,7 +116,9 @@ The wording rule is what keeps the rest simple. An add-on that lets the run thro
 | `/hora-accept` | `[wing] Whether a feature gate takes the UX findings step` | yes, where a person asks for it in the run. The sweep always takes it |
 | `/hora-accept` | `[wing] Whether a feature gate takes the security audit step` | yes, where a person asks for it in the run. Checkpoint 8 already audited the backend change set, the frontend is left to the sweep on purpose, and the sweep always takes it |
 | `/hora-accept` | `[wing] How to cite a run's evidence` | what the delegate reported, inside the finding it backs |
+| `/hora-accept` (`sweep-finish.md`) | `[wing] How to finish a version sweep` | nothing beyond writing and committing the `_sweep.md` block |
 | `/hora-hotfix` | `[wing] How to record a defect no test can catch` | `reproduced: no` with the reason, and a measurement before and after |
+| `/hora-hotfix` | `[wing] How to finish a hotfix` | nothing beyond writing `.hora/hotfix/<hotfix-id>.md` and committing `.hora/` in H6 |
 | every skill (`structure.md`) | `[wing] How to find the origin catalog` | the catalog in `docs/stack/README.md`, and each origin's document under `docs/stack/origins/` |
 | the skill a person invokes (`structure.md`) | `[wing] How to begin a run` | nothing beyond resolving the add-ons |
 | every skill (`structure.md`) | `[wing] How to close a run` | the skill's own closing report, whether the run stopped, was paused or finished |
