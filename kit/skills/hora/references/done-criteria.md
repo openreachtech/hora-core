@@ -137,7 +137,8 @@ Where tests live, how they are named, how their order is guaranteed and which he
 1. every entry in .hora/tasks/<version>/_plan.md is [x]
    (## Withdrawn is not counted, and neither is ## Not accepted)
 2. .hora/questions/<version>/open.md has no unresolved blocking: yes
-3. the newest block of the whole-version sweep's record reads `reach: full`,
+3. the newest block of the whole-version sweep's record, a full sweep and
+   never a faster-mode one, reads `reach: full`,
    its `version-criteria:` line accounts for every criterion the version
    declared, its `tips:` line matches what every declared row's
    `release/<version>` points at now, and that block's verdict reads
@@ -160,6 +161,8 @@ Where tests live, how they are named, how their order is guaranteed and which he
 **It reads `version-criteria:` for the same reason, one level up.** Those criteria reach no gate at all (`spec-format.md`, "15. Version acceptance criteria"), so the sweep is the only run that checks them. **A version whose spec declared `none` is done on `none declared`.**
 
 **It reads `tips:` because a pass covers only the code it drove.** Any commit that reached `release/<version>` after the sweep began leaves the version undone until a sweep runs over it (`../../hora-accept/SKILL.md`, "Recording the result").
+
+**A faster-mode block counts as a run of the fix loop, and never as the version's sweep.** Its failures and its `tips:` scope the next faster run, and point 3 waits for a full sweep after it, whatever its verdict reads (`../../hora-accept/SKILL.md`, "The sweep's faster mode").
 
 **A listed feature does not cost the sweep its `reach: full`.** Nothing can reach a feature with no checkbox and no acceptance criteria, so a reach that counted it would leave a version impossible to finish. `reach:` answers how much of what was reachable this run reached; `<k>` and the record's `not-accepted:` line answer what nothing reached.
 
