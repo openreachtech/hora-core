@@ -50,7 +50,7 @@ Every command runs **at the root of the hora repository** (`<myproject>-app`).
    after resolve, does .hora/stack/resolved.json list an origin,
    and is /hora-setup under .claude/skills/?  no → stop, and ask for
                                                    what is missing
-0. git fetch origin --prune, everywhere. Then: did a hotfix land on main?
+0. git fetch origin --prune where origin exists. Then: hotfix on main?
 1. does the target version have a spec at all?  no → /hora-spec
 2. all declared repositories present, tree records current?  no → /hora-setup
 3. always run /hora-plan
