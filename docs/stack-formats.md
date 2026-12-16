@@ -23,7 +23,7 @@ The package's build validates the file against [`hora-package.schema.json`](./sc
 | `role` | `origin` | `backend`, `frontend` or `fullstack`. A `fullstack` origin cannot be named in `hora.stack.json` until a topology for it is added |
 | `language` | `origin`, `language` | the language the origin is written in, such as `js-ts` or `python` |
 | `serves`, `consumes` | `origin` | protocol IDs the origin answers and calls |
-| `defaultProtocol` | `origin` | the protocol a project without `hora.stack.json` gets, one of `serves` for a backend, of `consumes` for a frontend, and of either list for a fullstack origin. Left out, the first entry of that list |
+| `defaultProtocol` | `origin` | the protocol a project without `hora.stack.json` gets, one of `serves` for a backend or a fullstack origin, and of `consumes` for a frontend. Left out, the first entry of that list |
 | `template` | `origin` | `{ repository, tags }` of the implementation template, or `null` when the origin only adopts an existing repository |
 | `requires` | `origin` | `datastores` the origin needs and how it runs `jobs` |
 | `protocols` | `protocol` | every protocol the pack knows, including ones it has no skill for yet |
@@ -66,7 +66,7 @@ A project keeps the file at the root of its hora repository. **It decides only w
 | `defaultProtocol` | the protocol a new server gets when the spec names none |
 | `layout` | how the implementation repositories are laid out (below) |
 
-**`defaultProtocol` must be in the backend's `serves` and in every frontend's `consumes`.** The schema cannot see the declarations, so `resolve` checks it and stops with the reason. A project without `hora.stack.json` installs every origin it has, uses `multi-repo`, and takes the backend origin's `defaultProtocol`.
+**`defaultProtocol` must be in the backend's `serves` and in every frontend's `consumes`.** The schema cannot see the declarations, so `resolve` checks it and stops with the reason. A project without `hora.stack.json` installs every origin it has, uses `multi-repo`, and takes the backend origin's `defaultProtocol`. When no backend origin is installed, a sole `fullstack` origin stands as the backend, and the stack takes its `defaultProtocol`.
 
 ### Layout values
 
@@ -88,7 +88,7 @@ The two later values are in the format now so that a file written today stays va
 |---|---|
 | `horaCore` | the hora-core version that wrote the file |
 | `stack` | `hora.stack.json` as read, or with `source` `installed-origins` when the file is absent: every installed origin, `multi-repo`, and the backend origin's `defaultProtocol` |
-| `packages` | every installed `@openreachtech` package with its version and its declared `kind`, or `null` without a declaration. A checkpoint's `scope:` line copies the versions from here |
+| `packages` | every installed `@openreachtech` package with its version and its declared `kind`, or `null` without a declaration. A feature file's `scope:` line copies the versions from here, once |
 | `origins` | every origin, with its declaration fields, the row of `docs/stack/README.md` that names it, and the path of each handbook page |
 | `skills.anyRow` | skills every row may match: language-free principles skills, packages without a declaration, and the project's own skills |
 | `skills.byOrigin` | per origin, its package's skills, every skill of a `language` package that declares the origin's `language`, the protocol skills whose mark it serves or consumes, and the principles skills marked with its language |
@@ -96,6 +96,8 @@ The two later values are in the format now so that a file written today stays va
 **A row of `docs/stack/README.md` wins over a declaration of the same origin**, cell by cell, and a row with no declaration still makes an origin, so a project with only `docs/stack/` passes the start check. **A page under `docs/stack/` wins over the package's page at the same path**, file by file. Existing projects keep their whole `docs/stack/` as overrides, and new projects run on the packages' pages alone.
 
 `resolve` runs at the start of every hora skill a person calls. It writes to a temporary file and renames it, so a session running at the same time never reads half a file, and it leaves the file untouched when the content has not changed. When a check fails, it stops with the reason and leaves the previous file in place.
+
+A parent directory's `node_modules/@openreachtech` that answers `EACCES` is skipped, as Node resolution skips it, and `resolve` prints a warning that names the directory. A package installed only there is left out of the file. **Any other error reading a scope still stops `resolve`**, and so does the project's own `node_modules/@openreachtech` when it cannot be read.
 
 ---
 

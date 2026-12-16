@@ -23,7 +23,7 @@
 | `role` | `origin` | `backend`・`frontend`・`fullstack` のどれか。`fullstack` の origin は、それ用のトポロジーを足すまで `hora.stack.json` に書けない |
 | `language` | `origin`・`language` | その origin が書かれている言語。例：`js-ts`・`python` |
 | `serves`・`consumes` | `origin` | その origin が受けるプロトコルと、呼ぶプロトコルの ID |
-| `defaultProtocol` | `origin` | `hora.stack.json` が無いプロジェクトに使うプロトコル。バックエンドなら `serves` の、フロントエンドなら `consumes` の、fullstack ならどちらかの一覧の中から選ぶ。書かなければ、その一覧の最初のもの |
+| `defaultProtocol` | `origin` | `hora.stack.json` が無いプロジェクトに使うプロトコル。バックエンドと fullstack なら `serves` の、フロントエンドなら `consumes` の中から選ぶ。書かなければ、その一覧の最初のもの |
 | `template` | `origin` | 実装のテンプレートの `{ repository, tags }`。既存のリポジトリを採り入れるだけの origin は `null` |
 | `requires` | `origin` | その origin が要るデータストア（`datastores`）と、ジョブの動かし方（`jobs`） |
 | `protocols` | `protocol` | このパックが知っているすべてのプロトコル。スキルがまだ無いものも含む |
@@ -66,7 +66,7 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 | `defaultProtocol` | spec がプロトコルを書かなかったサーバーに使うプロトコル |
 | `layout` | 実装のリポジトリの置き方（下の表） |
 
-**`defaultProtocol` は、バックエンドの `serves` と、すべてのフロントエンドの `consumes` の両方に入っていなければなりません。** スキーマは宣言を見られないので、`resolve` が確かめ、合わなければ理由を出して止まります。`hora.stack.json` が無いプロジェクトは、入っている origin をすべて使い、`multi-repo` とし、バックエンドの origin の `defaultProtocol` を使います。
+**`defaultProtocol` は、バックエンドの `serves` と、すべてのフロントエンドの `consumes` の両方に入っていなければなりません。** スキーマは宣言を見られないので、`resolve` が確かめ、合わなければ理由を出して止まります。`hora.stack.json` が無いプロジェクトは、入っている origin をすべて使い、`multi-repo` とし、バックエンドの origin の `defaultProtocol` を使います。バックエンドの origin が入っていなければ、ただ1つの `fullstack` の origin がバックエンドを務め、その `defaultProtocol` を使います。
 
 ### `layout` の値
 
@@ -88,7 +88,7 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 |---|---|
 | `horaCore` | このファイルを書いた hora-core の版 |
 | `stack` | 読んだ `hora.stack.json`。ファイルが無いときは `source` が `installed-origins` で、入っている origin をすべて使い、`multi-repo` とし、バックエンドの origin の `defaultProtocol` を使う |
-| `packages` | 入っている `@openreachtech` のパッケージと、その版と、宣言の `kind`（宣言が無ければ `null`）。関所の記録の `scope:` は、ここから版を写す |
+| `packages` | 入っている `@openreachtech` のパッケージと、その版と、宣言の `kind`（宣言が無ければ `null`）。機能ファイルの `scope:` は、ここから版を一度だけ写す |
 | `origins` | すべての origin。宣言の項目、その origin を書いた `docs/stack/README.md` の行、ハンドブックの各ページの場所 |
 | `skills.anyRow` | どの行でも照合してよいスキル：言語に依らない principles のスキル、宣言の無いパッケージ、プロジェクトが自分で書いたスキル |
 | `skills.byOrigin` | origin ごとに、そのパッケージのスキル、その origin の `language` を宣言する `language` パッケージのすべてのスキル、印のプロトコルがその origin の `serves`・`consumes` に入るプロトコルのスキル、その origin の言語の印が付いた principles のスキル |
@@ -96,6 +96,8 @@ origin のパッケージは、要る言語とプロトコルのパックを `pe
 **同じ origin では、`docs/stack/README.md` の行が宣言に勝ちます**（セルごと）。宣言の無い行も origin になるので、`docs/stack/` しか持たないプロジェクトも開始の確認を通ります。**`docs/stack/` のページは、同じパスのパッケージのページに勝ちます**（ファイルごと）。今あるプロジェクトは `docs/stack/` をそのまま上書きとして使い、新しいプロジェクトはパッケージのページだけで動きます。
 
 `resolve` は、人が呼ぶすべての hora のスキルの最初に走ります。一時ファイルに書いてから名前を替えるので、同時に動くセッションが書きかけを読むことはありません。中身が変わらなければファイルに触りません。確かめに通らなければ、理由を出して止まり、前のファイルをそのまま残します。
+
+親ディレクトリの `node_modules/@openreachtech` が `EACCES` を返すときは、Node の解決と同じくそこを飛ばし、`resolve` はそのディレクトリを示す警告を出します。そこにしか入っていないパッケージは、ファイルに載りません。**scope を読むときのそれ以外のエラーでは、`resolve` は止まります。** プロジェクト自身の `node_modules/@openreachtech` が読めないときも止まります。
 
 ---
 

@@ -149,19 +149,29 @@ describe('skills/hora-build/SKILL.md', () => {
         .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n\*\*No\.\*\* A finding is accepted only by a person answering its `audit-finding` question with an acceptance[^\n]+Every other finding is fixed, and the audit runs again until none is left\./u)
     })
 
-    test('should keep a finding waiting on that answer open and checkpoint 8 unchecked, inside the wing section', () => {
+    test('should hold checkpoint 8 until every finding is fixed, or accepted and recorded, just before the wing section', () => {
       expect(skill)
-        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+\*\*A finding still waiting on that answer stays `open` and checkpoint 8 `\[ \]`\*\*, at any blocking value/u)
+        .toMatch(/\*\*Checkpoint 8 stays `\[ \]` until every finding is fixed, or accepted and recorded\*\*, at any blocking value and under any add-on \(`references\/checkpoints\.md`, checkpoint 8\)\.[^\n]+\n\n#### \[wing\] Whether an audit finding may be accepted without a person\n/u)
     })
 
-    test('should hold a fix that changes an approved spec or contract for a decision', () => {
+    test('should keep the hold out of the wing section, where an add-on reaches', () => {
       expect(skill)
-        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+A fix that changes an approved spec or contract waits for a decision\./u)
+        .not.toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+checkpoint 8 `\[ \]`/u)
+    })
+
+    test('should keep a finding open, never provisionally done, while it waits on an answer or a decision', () => {
+      expect(skill)
+        .toMatch(/Until then a finding is `open`, never provisionally done: one waiting on its `audit-finding` answer, and one whose fix changes an approved spec or contract and waits for a decision\.\n\n#### \[wing\] Whether an audit finding may be accepted without a person\n/u)
     })
 
     test('should refuse an agent note as an answer', () => {
       expect(skill)
         .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+No agent's note answers it\./u)
+    })
+
+    test('should let a wing widen who accepts, and nothing more', () => {
+      expect(skill)
+        .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+A wing that says yes widens who accepts, and nothing more\. Its acceptance is recorded in the finding's `audit-finding` question\./u)
     })
   })
 
@@ -177,11 +187,21 @@ describe('skills/hora-build/SKILL.md', () => {
 
 describe('skills/hora-build/references/checkpoints.md', () => {
   describe('checkpoint 8 exit condition', () => {
-    test('should accept a finding only as the wing section of /hora-build allows', () => {
-      const checkpoints = readFileSync(new URL('../../../kit/skills/hora-build/references/checkpoints.md', import.meta.url), 'utf8')
+    const checkpoints = readFileSync(new URL('../../../kit/skills/hora-build/references/checkpoints.md', import.meta.url), 'utf8')
 
+    test('should accept a finding only as the wing section of /hora-build allows', () => {
       expect(checkpoints)
         .toMatch(/## 8\.[^]+?\*\*Exit condition\*\*[^\n]+accepted as `\.\.\/SKILL\.md`, "Whether an audit finding may be accepted without a person", allows, and recorded/u)
+    })
+
+    test('should let an add-on widen who accepts, never the condition', () => {
+      expect(checkpoints)
+        .toMatch(/## 8\.[^]+?\*\*Exit condition\*\*[^\n]+\*\*No add-on changes this condition\.\*\* A wing on that section widens who accepts\./u)
+    })
+
+    test('should hold checkpoint 8 open on a finding neither fixed nor accepted and recorded, with no third state', () => {
+      expect(checkpoints)
+        .toMatch(/## 8\.[^]+?\*\*Exit condition\*\*[^\n]+A finding is fixed, accepted and recorded, or `open`, and an `open` one holds 8 `\[ \]`/u)
     })
   })
 })

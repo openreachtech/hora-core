@@ -1,6 +1,6 @@
 {
   "name": "@openreachtech/hora",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "Hora Kit: a package that distributes AI skills, agents, and docs for AI-driven application development.",
   "type": "module",
   "files": [
@@ -64,7 +64,9 @@
     "glob@13": "^14.0.2",
     "minimatch@9": "^11.0.10",
     "minimatch@10": "^11.0.10",
-    "minimatch@11": "^11.0.10"
+    "minimatch@11": "^11.0.10",
+    "semver@6": "^6.3.2",
+    "semver@7": "^7.8.6"
   },
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,

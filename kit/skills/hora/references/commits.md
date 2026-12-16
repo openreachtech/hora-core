@@ -183,6 +183,8 @@ Never hand-resolve a conflict textually. Redo means reproducing the same intent 
 
 **app (the hora repository) may be merged into main only after every declared repository has been merged into main.**
 
+**No repository is merged into `main` while the newest `_sweep.md` block is a faster-mode one.** The version waits for a full sweep (`done-criteria.md`, "When a version is done", condition 3).
+
 app's merge releases the version, which `release.yml` or a person (below) then tags, so judging a release is **checking a single tag on app.**
 
 Check per declared row, against the row's own `origin/release/<version>` branch, **never the local branch** (a stale or missing one misleads) and **not `HEAD`**, which may sit on a later version's branch.
@@ -196,11 +198,12 @@ If even one returns `1`, **app must not be merged.** Say so in the closing repor
 
 ### Tagging a merged version
 
-**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all three hold, it prints two commands for a person:
+**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all four hold, it prints two commands for a person:
 
-1. `origin/release/<version>` of the hora repository is an ancestor of `origin/main`, or, where its `ls-remote` exits 2, the `Release <version>` marker is on `origin/main`
+1. the hora repository passes the check above as the row `app`, run at its root
 2. every declared row passes the check above
 3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
+4. the newest `_sweep.md` block, read as the check above reads it, is no faster-mode block. Where it is one, print no command, and say the version still owes a full sweep
 
 **A squash-merged release never passes condition 1**, because squashing leaves the tip off `main`. A person tags it by hand, and nothing is printed.
 
@@ -214,12 +217,7 @@ git rev-list --first-parent --merges --reverse origin/main | while read -r merge
 done
 ```
 
-**Where the branch is gone, `tip` is its opening marker on `origin/main`**, and the loop finds the merge that brought it in. The subject must equal `Release <version>`, since a line in a body proves nothing, and `--no-merges` skips a merge that repeats it. No marker, or a marker that changes a file, fails condition 1.
-
-```bash
-tip=$(git log origin/main --no-merges --format='%H %s' | awk -v s='Release <version>' '{ h = $1; sub(/^[^ ]+ /, "") } $0 == s { m = h } END { print m }')
-test -n "$tip" && test -z "$(git diff-tree --no-commit-id --name-only -r "$tip")"
-```
+**Where the branch is gone, `tip` is the `app` entry condition 1 read**, and the loop finds the merge that brought it in. A `tips:` line with no `app` entry was written before the line carried one, and fails condition 1: print no command, and ask for a new whole-version `/hora-accept` run.
 
 ```bash
 git tag <version> <merge commit> && git push origin refs/tags/<version>   # <version> as x.y.z, as release.yml writes it

@@ -93,19 +93,28 @@ describe('release tag command', () => {
         .toMatch(/every version with a directory under `specs\/` on `origin\/main`, no tag and no `origin\/release\/<version>`/u)
     })
 
-    test('should pass condition 1 for a gone branch whose opening marker is on origin/main', () => {
+    test('should judge the hora repository in condition 1 by the check a row passes, with its accepted tip', () => {
       expect(commits)
-        .toMatch(/1\. `origin\/release\/<version>`[^\n]*ancestor of `origin\/main`[^\n]*exits 2[^\n]*`Release <version>` marker is on `origin\/main`/u)
+        .toContain('1. the hora repository passes the check above as the row `app`, run at its root')
     })
 
-    test('should take the opening marker on origin/main as the tip of a gone branch, matching the subject exactly', () => {
+    test('should never pass condition 1 on the opening marker of a gone branch', () => {
       expect(commits)
-        .toContain('tip=$(git log origin/main --no-merges --format=\'%H %s\' | awk -v s=\'Release <version>\' \'{ h = $1; sub(/^[^ ]+ /, "") } $0 == s { m = h } END { print m }\')')
+        .not
+        .toContain('the `Release <version>` marker is on `origin/main`')
+      expect(commits)
+        .not
+        .toContain('awk -v s=\'Release <version>\'')
     })
 
-    test('should fail condition 1 when the marker changes a file', () => {
+    test('should take the accepted tip of the hora repository as the tip of a gone branch', () => {
       expect(commits)
-        .toContain('test -z "$(git diff-tree --no-commit-id --name-only -r "$tip")"')
+        .toContain('**Where the branch is gone, `tip` is the `app` entry condition 1 read**, and the loop finds the merge that brought it in.')
+    })
+
+    test('should fail condition 1 on a tips: line with no app entry, and ask for a new sweep', () => {
+      expect(commits)
+        .toContain('A `tips:` line with no `app` entry was written before the line carried one, and fails condition 1: print no command, and ask for a new whole-version `/hora-accept` run.')
     })
 
     test('should pass a row only when its remote branch is merged or gone', () => {
@@ -139,6 +148,33 @@ describe('release tag command', () => {
 
       expect(skill)
         .toMatch(/references\/commits\.md, "Tagging a merged version"/u)
+    })
+  })
+
+  describe('/hora-accept', () => {
+    test('should record the tip of the hora repository on the tips: line', () => {
+      const skill = readKitFile('skills/hora-accept/SKILL.md')
+
+      expect(skill)
+        .toContain('<!-- tips: app=1c7e2d4, backend=3f2a1c9, frontend-employee=8b41d07 -->')
+      expect(skill)
+        .toContain('`app` is the hora repository\'s, read the same way at its root.')
+    })
+
+    test('should hold a verdict on the row tips alone, never on the app tip', () => {
+      const skill = readKitFile('skills/hora-accept/SKILL.md')
+
+      expect(skill)
+        .toContain('**A sweep\'s verdict holds only while every row\'s tip it names still stands.**')
+      expect(skill)
+        .toContain('**The `app` tip is the one no verdict waits on.**')
+    })
+
+    test('should point at release condition 1 as the reader of the app tip', () => {
+      const skill = readKitFile('skills/hora-accept/SKILL.md')
+
+      expect(skill)
+        .toContain('Release condition 1 reads it, to check that `main` holds what the run accepted (`../hora/references/commits.md`, "Tagging a merged version").')
     })
   })
 })

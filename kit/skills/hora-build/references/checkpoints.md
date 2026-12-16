@@ -111,7 +111,7 @@ A feature whose `target` names no frontend skips 10–17 as a whole; one that na
 
 | | |
 |---|---|
-| **Delegate to** | the skills covering the shared UI/UX project context — where the use cases and their context are recorded |
+| **Delegate to** | none. Read the UI/UX context answers, and leave the file to 11 ([UI/UX answers](uiux-answers.md)) |
 | **Runs in** | **the main session, in conversation. This one cannot be delegated to an agent** |
 | **Exit condition** | every use case this feature states is achievable under the spec as written, or has been changed until it is |
 | **Not applicable when** | never |
@@ -223,7 +223,7 @@ A seeder written here, or a test fixture written later, that carries an explicit
 |---|---|
 | **Delegate to** | the skills covering a read-only security audit — what kinds of defect exist and how they are found |
 | **Runs in** | **a verifier agent — read-only.** The audit finds; it does not fix |
-| **Exit condition** | the audit produces no finding against this feature's code, or every finding it produced has been fixed or accepted as `../SKILL.md`, "Whether an audit finding may be accepted without a person", allows, and recorded |
+| **Exit condition** | the audit produces no finding against this feature's code, or every finding it produced has been fixed or accepted as `../SKILL.md`, "Whether an audit finding may be accepted without a person", allows, and recorded. **No add-on changes this condition.** A wing on that section widens who accepts. A finding is fixed, accepted and recorded, or `open`, and an `open` one holds 8 `[ ]` |
 | **Not applicable when** | never, for a feature that wrote backend code |
 
 **Fixing a finding is a separate act**, done by an implementer agent afterwards, followed by re-running the audit. **The re-run is scoped to the fix, not repeated whole**: confirm each prior finding is resolved, and re-audit the files the fix touched — plus the shared surface it reached, since moving a guard or changing a shared caller can raise a finding in a file the fix did not itself edit. The standard is unchanged; only the surface is.
