@@ -68,7 +68,7 @@ A row for an origin no package declares still makes an origin, so a project that
 
 A project whose `hora:init` script lists the installers one by one should add `hora-skills-protocols install` once `@openreachtech/hora-skills-protocols` is installed, and then run `npm run hora:init` again. An origin package lists the pack as a peer, so npm installs it at the top of `node_modules` whether or not the script mentions it.
 
-**The line matters once the pack carries skills.** `resolve` checks a package's installer only when the package has skills to place, and the pack's `1.0.0` release carries none, so `resolve` does not stop on the missing line today. On a release of the pack that carries skills, `resolve` stops with `@openreachtech/hora-skills-protocols is installed but not equipped`, and the message names the installer to add. A script that finds the packages by name, with a loop over `node_modules/@openreachtech/hora-skills-*`, needs no change.
+**The line is needed.** `resolve` checks a package's installer when the package has skills to place, and the pack carries skills from `1.1.0` (`hopr-action-call-contract`, `hopr-rest-client`, `hopr-rest-server`). Without the line, `resolve` stops with `@openreachtech/hora-skills-protocols is installed but not equipped`, and the message names the installer to add. A script that finds the packages by name, with a loop over `node_modules/@openreachtech/hora-skills-*`, needs no change.
 
 ---
 
