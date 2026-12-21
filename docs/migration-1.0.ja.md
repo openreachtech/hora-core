@@ -68,7 +68,7 @@ hora-core は `/hora-setup` も自分で配布するようになりました。
 
 `hora:init` スクリプトにインストーラーを1つずつ並べているプロジェクトは、`@openreachtech/hora-skills-protocols` がインストールされた時点で、`hora-skills-protocols install` を足し、`npm run hora:init` をもう一度走らせてください。origin パッケージはこのパックを peer として挙げているので、スクリプトが触れていなくても、npm は `node_modules` の最上位にこれを入れます。
 
-**この行が効くのは、パックが skill を持つようになってからです。** `resolve` がパッケージのインストーラーを確かめるのは、そのパッケージに置く skill があるときだけです。パックの `1.0.0` リリースは skill を持たないので、今は行が無くても `resolve` は止まりません。skill を持つリリースのパックでは、`resolve` は `@openreachtech/hora-skills-protocols is installed but not equipped` で止まり、メッセージが足すべきインストーラーを示します。`node_modules/@openreachtech/hora-skills-*` を回すループなど、パッケージを名前で見つけるスクリプトは、変えなくて済みます。
+**この行は必要です。** `resolve` は、置く skill を持つパッケージのインストーラーを確かめます。パックは `1.1.0` から skill（`hopr-action-call-contract`、`hopr-rest-client`、`hopr-rest-server`）を持つので、行が無いと `resolve` は `@openreachtech/hora-skills-protocols is installed but not equipped` で止まり、メッセージが足すべきインストーラーを示します。`node_modules/@openreachtech/hora-skills-*` を回すループなど、パッケージを名前で見つけるスクリプトは、変えなくて済みます。
 
 ---
 
