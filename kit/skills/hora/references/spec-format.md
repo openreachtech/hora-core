@@ -598,7 +598,7 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 | `worker` | — | an API server in the same repository (no contract needed) |
 ```
 
-**`/hora-setup` reads this table to decide which repositories to clone. Without it, it stops.**
+**`/hora-setup` reads this table to decide which repositories to create. Without it, it stops.**
 
 - **This section belongs in the entry point.** The layout applies to the whole version
 - **`Origin` is one of the values the origin catalog lists** (`structure.md`, "How to find the origin catalog"). A value the catalog does not list is not an origin
@@ -626,8 +626,8 @@ The skeleton's sections 9 onward are **examples of feature sections, not a fixed
 
 | The column is | What `/hora-setup` does |
 |---|---|
-| **omitted** | looks for `<myproject>-<role-purpose>`, and clones the boilerplate into it if it is missing. **The default** |
-| **written** | looks for exactly that directory, **and never clones.** If it is not there, `/hora-setup` stops and asks |
+| **omitted** | looks for `<myproject>-<role-purpose>`, and fetches a tag of the template into it if missing. **The default** |
+| **written** | looks for that very directory, **and never fetches.** If it is not there, `/hora-setup` stops and asks |
 
 **`target`'s value still comes from the `Repository` column, never from `Directory`.** `target` is a permanent classification recorded in `.hora/tasks/`; a directory is a place on one person's disk.
 
