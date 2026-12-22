@@ -227,7 +227,7 @@ done | LC_ALL=C sort -z | xargs -0 -r shasum -a 256 | shasum -a 256
 
 **A format upgrade keeps what a person may have edited.** Where the file has no format line or an older one, nobody could have marked a section yet. Fill every section of the current format from the tree. Where an existing section differs from what the tree gives, keep the existing text instead, put `<!-- kept by hand -->` under its heading, and name those sections to the person, who may drop the marker. Write the format line and the `template:` and `stack digest:` lines (the tag from the old record or the row's initial commit).
 
-**Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A delegation that went unfilled records having gone unfilled, and a line left out is indistinguishable from a run in which nobody looked.
+**Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A line left out would read as a run in which nobody looked.
 
 **On any disagreement, the tree wins**, and the record gets rewritten from it.
 
