@@ -97,7 +97,7 @@ Every rule that says "from inside the repository" reads the worktree as the repo
 
 The number of features open at once is a limit a person sets, three by default. It bounds machine load and the main session's attention; correctness does not depend on it.
 
-**The heavy commands run one at a time across the machine, whatever the limit.** Every test run, dependency install, whole-row type-check and end-to-end stack start goes through a small script that ships with `/hora-fast`. A second command waits its turn, and jest gets a worker count worked out from the memory still available and the per-worker figure the stack handbook declares.
+**The heavy commands run one at a time across the machine, whatever the limit.** Every test run, dependency install, whole-row type-check and end-to-end stack start goes through a small script that ships with `/hora-fast`. The unit suites of `/hora-accept` go through it outside `/hora-fast` as well, and run without it only where it refuses them. A second command waits its turn, and jest gets a worker count worked out from the memory still available and the per-worker figure the stack handbook declares.
 
 ### When a feature depends on another
 
