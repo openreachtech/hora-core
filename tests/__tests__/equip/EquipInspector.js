@@ -1,4 +1,5 @@
 import EquipInspector from '../../../lib/equip/EquipInspector.js'
+import EquipRecordDirectory from '../../../lib/equip/EquipRecordDirectory.js'
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
 
 describe('EquipInspector', () => {
@@ -182,6 +183,59 @@ describe('EquipInspector', () => {
             collectMissingPaths: () => input.missingPaths,
           },
           hasInitScript: input.hasInitScript,
+        })
+
+        const received = inspector.collectProblems()
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+
+    describe('with an add-on that ships no skill', () => {
+      const cases = [
+        {
+          title: 'an installer that left no record',
+          input: { recordHash: {} },
+          expected: ["@openreachtech/hora-alpha is installed but not equipped. Add `hora-alpha install` to the project's install step and run it."],
+        },
+        {
+          title: 'a record of another version',
+          input: {
+            recordHash: {
+              'hora-alpha': {
+                version: '0.9.0',
+                installations: { '.claude/skills': { skillNames: [] } },
+              },
+            },
+          },
+          expected: ['@openreachtech/hora-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `hora-alpha install` again.'],
+        },
+        {
+          title: 'a record of the installed version that names no skill',
+          input: {
+            recordHash: {
+              'hora-alpha': {
+                version: '1.0.0',
+                installations: { '.claude/skills': { skillNames: [] } },
+              },
+            },
+          },
+          expected: [],
+        },
+      ]
+
+      test.each(cases)('$title', ({ input, expected }) => {
+        const installedPackage = new InstalledPackage({
+          workingDirectoryPath: '/tmp/acme',
+          directoryName: 'hora-alpha',
+          skillNames: [],
+          hasAddonDefinition: true,
+          packageHash: { version: '1.0.0', bin: 'cli.js' },
+        })
+        const inspector = EquipInspector.create({
+          installedPackage,
+          equipRecordDirectory: new EquipRecordDirectory(input),
         })
 
         const received = inspector.collectProblems()
