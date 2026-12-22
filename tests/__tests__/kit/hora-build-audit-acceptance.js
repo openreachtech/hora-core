@@ -174,12 +174,14 @@ describe('skills/hora-build/SKILL.md', () => {
         .toMatch(/#### \[wing\] Whether an audit finding may be accepted without a person\n\n[^#]+A wing that says yes widens who accepts, and nothing more\. Its acceptance is recorded in the finding's `audit-finding` question\./u)
     })
   })
+})
 
+describe('skills/hora-build/references/verification-record.md', () => {
   describe('The verification record', () => {
     test('should cite the person\'s acceptance as the evidence of an accepted finding', () => {
-      const skill = readFileSync(new URL('../../../kit/skills/hora-build/SKILL.md', import.meta.url), 'utf8')
+      const record = readFileSync(new URL('../../../kit/skills/hora-build/references/verification-record.md', import.meta.url), 'utf8')
 
-      expect(skill)
+      expect(record)
         .toContain('| F3 | accepted | the person\'s acceptance in its `audit-finding` question |')
     })
   })
