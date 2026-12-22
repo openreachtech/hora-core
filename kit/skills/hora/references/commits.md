@@ -198,7 +198,7 @@ If even one returns `1`, **app must not be merged.** Say so in the closing repor
 
 ### Tagging a merged version
 
-**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all four hold, it prints two commands for a person:
+**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. **A version is a name that matches `^[0-9]+\.[0-9]+\.[0-9]+$`.** Skip any other `release/*` branch or directory and put its name in no command, because a ref name may hold shell code that a person would paste. For each version where all four hold, it prints two commands for a person:
 
 1. the hora repository passes the check above as the row `app`, run at its root
 2. every declared row passes the check above
