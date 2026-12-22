@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import path from 'node:path'
 
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
 import PackageScopeLocator from '../../../lib/equip/PackageScopeLocator.js'
@@ -88,6 +89,29 @@ const runMemberResolve = ({
 const readMemberResolved = ({ fixture }) => JSON.parse(fixture.readText({
   relativePath: `${memberRelativePath}/.hora/stack/resolved.json`,
 }))
+
+/**
+ * Check a path, failing on the ones that hold a segment.
+ *
+ * @param {{
+ *   deniedSegment: string
+ *   targetPath: string
+ *   error: Error
+ * }} params - Parameters.
+ * @returns {fs.Stats} Stats of the path.
+ * @throws {Error} The given error, when the path holds the segment.
+ */
+const statOutside = ({
+  deniedSegment,
+  targetPath,
+  error,
+}) => {
+  if (targetPath.includes(deniedSegment)) {
+    throw error
+  }
+
+  return fs.statSync(targetPath)
+}
 
 describe('StackResolveCommand', () => {
   describe('#resolveStack()', () => {
@@ -243,9 +267,40 @@ describe('StackResolveCommand', () => {
     })
 
     describe('with a declared hoisted package behind a parent scope that cannot be read', () => {
+      const parentScopeRelativePath = 'packages/node_modules/@openreachtech'
+
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class DeniedPackageScopeLocator extends PackageScopeLocator {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: targetPath => statOutside({
+              deniedSegment: path.normalize(`/${parentScopeRelativePath}/`),
+              targetPath,
+              error: new PermissionError('EACCES: permission denied, stat'),
+            }),
+          }
+        }
+      }
+
+      class DeniedInstalledPackage extends InstalledPackage {
+        static get PackageScopeLocatorCtor () {
+          return DeniedPackageScopeLocator
+        }
+      }
+
+      class DeniedStackResolveCommand extends StackResolveCommand {
+        static get InstalledPackageCtor () {
+          return DeniedInstalledPackage
+        }
+      }
+
       test('should resolve the copy above it, warn naming the scope, and exit zero', () => {
         const fixture = createWorkspaceFixture()
-        const parentScopePath = fixture.buildPath({ relativePath: 'packages/node_modules/@openreachtech' })
+        const parentScopePath = fixture.buildPath({ relativePath: parentScopeRelativePath })
         const logger = {
           log: () => {},
           error: () => {},
@@ -260,15 +315,12 @@ describe('StackResolveCommand', () => {
             version: '0.6.0',
           },
         })
-        fs.chmodSync(parentScopePath, 0o000)
 
         const received = runMemberResolve({
           fixture,
+          CommandCtor: DeniedStackResolveCommand,
           logger,
         })
-
-        fs.chmodSync(parentScopePath, 0o755)
-
         const { packages } = readMemberResolved({ fixture })
 
         fixture.remove()
