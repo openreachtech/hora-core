@@ -260,6 +260,21 @@ describe('ShadowedSkillInspector', () => {
     })
 
     describe('with a kit/skills directory that cannot be read', () => {
+      class PermissionError extends Error {
+        code = 'EACCES'
+      }
+
+      class DeniedShadowedSkillInspector extends ShadowedSkillInspector {
+        static get fs () {
+          return {
+            ...fs,
+            statSync: () => {
+              throw new PermissionError('EACCES: permission denied, stat')
+            },
+          }
+        }
+      }
+
       test('should collect nothing and not throw', () => {
         const fixture = ResolveProjectFixture.create()
 
@@ -268,14 +283,16 @@ describe('ShadowedSkillInspector', () => {
           relativePath: 'kit/skills/hora/SKILL.md',
           text: '# hora\n',
         })
-        fs.chmodSync(fixture.buildPath({ relativePath: 'kit/skills' }), 0o000)
 
         const installedPackages = ShadowedSkillInspector.InstalledPackageCtor.collectAll({
           workingDirectoryPath: fixture.rootPath,
         })
-        const received = collectWarnings({ fixture, installedPackages })
+        const inspector = DeniedShadowedSkillInspector.create({
+          workingDirectoryPath: fixture.rootPath,
+          installedPackages,
+        })
+        const received = inspector.collectWarnings()
 
-        fs.chmodSync(fixture.buildPath({ relativePath: 'kit/skills' }), 0o755)
         fixture.remove()
 
         expect(received)
