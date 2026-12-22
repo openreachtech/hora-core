@@ -72,6 +72,18 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
     })
   })
 
+  describe('names that become paths', () => {
+    test('should stop on a project name, Repository or Directory that leaves the project or carries code', () => {
+      expect(text)
+        .toMatch(/Settle the project name first[^\n]*every `Repository` and `Directory`[^\n]*`\^\[A-Za-z0-9_\]\[A-Za-z0-9\._-\]\*\$`[^\n]*no `\.\.`[^\n]*stop and ask/u)
+    })
+
+    test('should write a directory into the root lint config as a quoted string', () => {
+      expect(text)
+        .toMatch(/Write the entry exactly as declared[^\n]*a quoted string in the lint config/u)
+    })
+  })
+
   describe('stack layout', () => {
     test('should stop and ask when the resolved layout is anything but multi-repo', () => {
       expect(text)
