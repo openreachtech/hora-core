@@ -141,6 +141,11 @@ describe('release tag command', () => {
         .toContain('**A version is a name that matches `^[0-9]+\\.[0-9]+\\.[0-9]+$`.** Skip any other `release/*` branch or directory')
     })
 
+    test('should run the check of a row in its declared Directory when it has one', () => {
+      expect(commits)
+        .toContain('**Where a row declares a `Directory`, every `git -C <myproject>-<row>` here runs in that directory instead.**')
+    })
+
     test('should state that hora-core never merges or tags by itself', () => {
       expect(commits)
         .toMatch(/never merges and never tags/u)
