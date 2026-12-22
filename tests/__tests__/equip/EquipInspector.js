@@ -1,6 +1,11 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import EquipInspector from '../../../lib/equip/EquipInspector.js'
 import EquipRecordDirectory from '../../../lib/equip/EquipRecordDirectory.js'
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
+
+import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
 
 describe('EquipInspector', () => {
   describe('constructor', () => {
@@ -62,6 +67,32 @@ describe('EquipInspector', () => {
             equipRecordDirectory,
             hasInitScript: expected,
           })
+      })
+    })
+  })
+})
+
+describe('EquipInspector', () => {
+  describe('.get:fs', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = EquipInspector.fs
+
+        expect(received)
+          .toBe(fs) // same reference
+      })
+    })
+  })
+})
+
+describe('EquipInspector', () => {
+  describe('.get:path', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = EquipInspector.path
+
+        expect(received)
+          .toBe(path) // same reference
       })
     })
   })
@@ -239,6 +270,67 @@ describe('EquipInspector', () => {
         })
 
         const received = inspector.collectProblems()
+
+        expect(received)
+          .toEqual(expected)
+      })
+    })
+
+    describe('with an installed add-on that ships wings and no skill', () => {
+      const cases = [
+        {
+          title: 'nothing the installer wrote',
+          input: { fileHash: {} },
+          expected: ["@openreachtech/hora-addon-alpha is installed but not equipped. Add `hora-addon-alpha install` to the project's install step and run it."],
+        },
+        {
+          title: 'the definition alone, as an installation of the wings part leaves it',
+          input: { fileHash: { '.hora/addons/alpha.json': { name: 'alpha' } } },
+          expected: [],
+        },
+        {
+          title: 'a record of another version beside the definition',
+          input: {
+            fileHash: {
+              '.hora/addons/alpha.json': { name: 'alpha' },
+              '.hora/hora-addon-alpha.json': {
+                version: '0.9.0',
+                installations: { '.claude/skills': { skillNames: [] } },
+              },
+            },
+          },
+          expected: ['@openreachtech/hora-addon-alpha is 1.0.0, and its installer last ran for 0.9.0. Run `hora-addon-alpha install` again.'],
+        },
+      ]
+
+      test.each(cases)('$title', ({ input, expected }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installPackage({
+          directoryName: 'hora-addon-alpha',
+          isEquipped: false,
+        })
+        fixture.writeJson({
+          relativePath: 'node_modules/@openreachtech/hora-addon-alpha/dist/addon.json',
+          hash: { activeWhen: 'always' },
+        })
+        Object.entries(input.fileHash)
+          .forEach(([relativePath, hash]) => {
+            fixture.writeJson({ relativePath, hash })
+          })
+
+        const installedPackage = InstalledPackage.create({
+          workingDirectoryPath: fixture.rootPath,
+          directoryName: 'hora-addon-alpha',
+        })
+        const inspector = EquipInspector.create({
+          installedPackage,
+          equipRecordDirectory: EquipRecordDirectory.create({ workingDirectoryPath: fixture.rootPath }),
+        })
+
+        const received = inspector.collectProblems()
+
+        fixture.remove()
 
         expect(received)
           .toEqual(expected)
