@@ -207,7 +207,7 @@ If even one returns `1`, **app must not be merged.** Say so in the closing repor
 3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
 4. the newest `_sweep.md` block, read as the check above reads it, is no faster-mode block. Where it is one, print no command, and say the version still owes a full sweep
 
-**A squash-merged release never passes condition 1**, because squashing leaves the tip off `main`. A person tags it by hand, and nothing is printed.
+**A squash-merged release never passes condition 1** until another branch cut from its tip is merged, because squashing leaves the tip off `main`. A person tags it by hand, and nothing is printed.
 
 The tag goes on **the first-parent merge of `origin/main` that brought the tip in**: its second parent contains the tip and its first parent does not. A later merge, a hotfix cut from `main`, has the tip in both parents.
 
@@ -215,9 +215,16 @@ The tag goes on **the first-parent merge of `origin/main` that brought the tip i
 tip=$(git rev-parse origin/release/<version>)
 git rev-list --first-parent --merges --reverse origin/main | while read -r merge; do
   git merge-base --is-ancestor "$tip" "$merge^2" &&
-    ! git merge-base --is-ancestor "$tip" "$merge^1" && { echo "$merge"; break; }
+    ! git merge-base --is-ancestor "$tip" "$merge^1" || continue
+  for commit in $(git rev-list --first-parent "$tip..$merge^1"); do
+    tree=$(git merge-tree --write-tree "$commit" "$tip") && [ "$tree" != "$(git rev-parse "$commit^{tree}")" ] || merge=ask
+  done
+  echo "$merge"
+  break
 done
 ```
+
+**When the loop prints `ask`**, a commit on `main` already held the whole release before that merge: it was squash-merged, and its old tip came in later with another branch. It prints `ask` too when git cannot compare the two. Print no command and ask which commit to tag.
 
 **Where the branch is gone, `tip` is the `app` entry condition 1 read**, and the loop finds the merge that brought it in. A `tips:` line with no `app` entry was written before the line carried one, and fails condition 1: print no command, and ask for a new whole-version `/hora-accept` run.
 
