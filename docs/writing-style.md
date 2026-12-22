@@ -62,7 +62,7 @@ These are read by matching on the exact string, so a clearer wording breaks them
 - the verdict grammar: `reach: full`, `reach: scoped`, `passed over <n> of <m> features; <k> not accepted`, `version-criteria:`, `not-accepted:`
 - annotation syntax (`<!-- id: -->`, `<!-- built: -->`, `<!-- baseline: inventoried -->`, …) and the question category names
 - numbered procedure blocks — the order is the content
-- the generated-file banner in `hora-build/SKILL.md`
+- the generated-file banner in `hora-build/references/shared-files.md`
 - `name:` and `tools:` in a frontmatter
 
 ---

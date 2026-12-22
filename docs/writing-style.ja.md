@@ -62,7 +62,7 @@ hora の各パッケージが配る全ファイル — skill も agent も — �
 - 判定の語法: `reach: full`, `reach: scoped`, `passed over <n> of <m> features; <k> not accepted`, `version-criteria:`, `not-accepted:`
 - アノテーション記法（`<!-- id: -->`, `<!-- built: -->`, `<!-- baseline: inventoried -->` ほか）と質問カテゴリ名
 - 番号付き手順ブロック — 順序が内容そのものです
-- `hora-build/SKILL.md` の生成ファイル用バナー
+- `hora-build/references/shared-files.md` の生成ファイル用バナー
 - frontmatter の `name:` と `tools:`
 
 ---
