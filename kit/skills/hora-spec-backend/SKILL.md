@@ -95,7 +95,7 @@ which processing does not run inside a request, and why not
 - **Frontends are zero or more.** An API-only release declares none, and stage 5 is then not applicable
 - **Names read `<myproject>-<role>-<purpose>`**, from stage 1's project name
 - **The server table is the unit contracts are cut from**, so it is always written. `consumer` decides whether a contract exists at all
-- **A repository that already existed** gets the optional `Directory` column, and `/hora-setup` then never clones it
+- **A repository that already existed** gets the optional `Directory` column, and `/hora-setup` then never fetches into it
 
 Everything else about this table is in `../hora/references/spec-format.md`.
 
