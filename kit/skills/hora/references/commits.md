@@ -194,6 +194,8 @@ git -C <myproject>-<row> fetch origin --prune
 git -C <myproject>-<row> merge-base --is-ancestor origin/release/<version> origin/main   # 0 = merged / 1 = not yet
 ```
 
+**Where a row declares a `Directory`, every `git -C <myproject>-<row>` here runs in that directory instead.**
+
 If even one returns `1`, **app must not be merged.** Say so in the closing report, and call a repository with no remote unpushed. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2 (a human deleted the branch after the PR merged) and `git -C <myproject>-<row> merge-base --is-ancestor <tip> origin/main` exits 0, `<tip>` being the row's entry on the `tips:` line of the newest `.hora/acceptance/<version>/_sweep.md` block, read in the hora repository with `git show origin/release/<version>:<path>`, or `git show origin/main:<path>` once that branch is gone, never from the working tree. A marker does not count, since a branch merged early and then extended keeps one. A missing ref alone passes nothing (a single-branch clone lacks it until fetched).
 
 ### Tagging a merged version
