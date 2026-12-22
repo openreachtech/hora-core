@@ -186,7 +186,7 @@ describe('InstalledPackage', () => {
 
 describe('InstalledPackage', () => {
   describe('#isEquippable()', () => {
-    describe('should tell whether the package has skills and a command', () => {
+    describe('should tell whether the package has something to place and a command', () => {
       const cases = [
         {
           input: {
@@ -198,6 +198,7 @@ describe('InstalledPackage', () => {
         {
           input: {
             skillNames: [],
+            hasAddonDefinition: false,
             packageHash: { bin: 'cli.js' },
           },
           expected: false,
@@ -209,9 +210,25 @@ describe('InstalledPackage', () => {
           },
           expected: false,
         },
+        {
+          input: {
+            skillNames: [],
+            hasAddonDefinition: true,
+            packageHash: { bin: 'cli.js' },
+          },
+          expected: true,
+        },
+        {
+          input: {
+            skillNames: [],
+            hasAddonDefinition: true,
+            packageHash: {},
+          },
+          expected: false,
+        },
       ]
 
-      test.each(cases)('skillNames: $input.skillNames, packageHash: $input.packageHash', ({ input, expected }) => {
+      test.each(cases)('skillNames: $input.skillNames, hasAddonDefinition: $input.hasAddonDefinition, packageHash: $input.packageHash', ({ input, expected }) => {
         const installedPackage = new InstalledPackage({
           directoryName: 'hora-alpha',
           ...input,

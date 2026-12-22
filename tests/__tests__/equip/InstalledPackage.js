@@ -21,6 +21,7 @@ describe('InstalledPackage', () => {
       declaration: null,
       isDeclarationReadable: true,
       skillNames: ['alpha-skill'],
+      hasAddonDefinition: true,
     }
 
     describe('should keep property', () => {
@@ -106,6 +107,7 @@ describe('InstalledPackage', () => {
             declaration: null,
             isDeclarationReadable: true,
             skillNames: [],
+            hasAddonDefinition: false,
             ...tally,
           }))
       })
@@ -357,6 +359,41 @@ describe('InstalledPackage', () => {
 
         expect(received)
           .toStrictEqual(VersionRange.create(input))
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
+  describe('.hasAddonDefinitionFile()', () => {
+    describe('should tell whether the package ships dist/addon.json', () => {
+      const cases = [
+        {
+          input: { fileName: 'addon.json' },
+          expected: true,
+        },
+        {
+          input: { fileName: 'hora-package.json' },
+          expected: false,
+        },
+      ]
+
+      test.each(cases)('fileName: $input.fileName', ({ input, expected }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.writeJson({
+          relativePath: `dist/${input.fileName}`,
+          hash: {},
+        })
+
+        const received = InstalledPackage.hasAddonDefinitionFile({
+          directoryPath: fixture.rootPath,
+        })
+
+        fixture.remove()
+
+        expect(received)
+          .toBe(expected)
       })
     })
   })
