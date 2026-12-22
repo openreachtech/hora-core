@@ -115,7 +115,7 @@ root lint config    ignores already cover '*-backend*/' and '*-frontend*/'
 
 **If `<that directory>` already exists, skip steps 1 to 4 for that row** and treat it as already fetched, however it got there. **It counts only when `git -C <dir> rev-parse --show-toplevel` prints the directory itself, as `pwd -P` there does, else stop and ask**, because a run that stopped before step 3 leaves a tree where `git -C <dir>` acts on the hora repository. **A row with a `Directory` column always takes this path**, and so does a `template: null` row. `../hora/references/commits.md`'s branch rule still applies to it (fetch and branch from `origin/main` if `release/<version>` is missing, with the same empty marker once created). It is just not the fresh-`git init` case. This is not only for the idempotent re-run: a template may be private, so a non-interactive session's own fetch fails for lack of credentials until a human places the row beforehand, and the origin page says whether that applies. **Still run steps 5 onward for that row**, because each is its own idempotent check, not an all-or-nothing skip.
 
-**A row is fetched as its tagged tree, never cloned**, so that hundreds of commits from somebody else's repo never land on a product repository's `main`. There is no `.git` to throw away: the repository starts from `git init`, and nothing that removes a `.git`, an operation Claude Code may refuse, is ever run.
+**A row is fetched as its tagged tree, never cloned**, so that hundreds of commits from somebody else's repo never land on a product repository's `main`. The repository starts from `git init`, so nothing ever removes a `.git`.
 
 **This never happens to a repository that already existed.** A row skipped past step 3 keeps its own history untouched. Hora Kit is adopted onto a repository, never over it.
 
@@ -126,7 +126,7 @@ Initial commit from <template> <tag taken>            in step 4, before step 5 w
 Fulfill project values for <myproject>                once step 7 has finished
 ```
 
-**The initial commit names the fetched tree by its top-level entries.** Right after `git init` the whole tree is untracked, hundreds of files, and listing the top level keeps the list short. A directory comes back as its name alone, and nothing `.gitignore` excludes comes back at all:
+**The initial commit names the fetched tree by its top-level entries.** Right after `git init` the whole tree is untracked, and listing the top level keeps the list short. A directory comes back as its name alone, and nothing `.gitignore` excludes comes back at all:
 
 ```
 git -C <dir> ls-files --others --exclude-standard --directory
@@ -135,13 +135,13 @@ git -C <dir> add -- <every entry it listed>
 
 **The values commit names the paths steps 5 to 7 wrote**: each value filled in, each file placed, the lock file the install wrote, and nothing else.
 
-**After each commit, `git -C <dir> status --short` comes back empty.** Staging that names nothing (`git add .`, `git add -A`, `git commit -a`) is never used here. The command would not say what was committed, so nobody could check it afterwards. The commit conventions the project equips decide the rest.
+**After each commit, `git -C <dir> status --short` comes back empty.** Staging that names nothing (`git add .`, `git add -A`, `git commit -a`) is never used here. The commit conventions the project equips decide the rest.
 
 ### A rule the template holds only because it is public
 
 **A template's `CLAUDE.md` is written for the template's own repository, and step 2 reads it as the authority.** A section there that holds only because that repository is public binds a private project just as hard. Where the origin page names such a section, step 5 drops it from the row unless the project is public.
 
-**The spec format has no field for the project's visibility, so ask.** Ask once per run, and only when a row this run fills in still carries the section. If nobody answers, keep the section, because a private name that reaches a public repository cannot be taken back, while a private project that keeps the rule only writes more neutral wording than it needs.
+**The spec format has no field for the project's visibility, so ask.** Ask once per run, and only when a row this run fills in still carries the section. If nobody answers, keep the section, because a private name that reaches a public repository cannot be taken back.
 
 **A row with a `Directory` column keeps its `CLAUDE.md` as it stands.** That repository existed before this run, and its `CLAUDE.md` is its own team's, so its record reads `kept, adopted`.
 
