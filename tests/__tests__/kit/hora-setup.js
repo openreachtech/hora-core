@@ -43,6 +43,10 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /`template: null` means[^\n]*`Directory`[^\n]*stop and ask/u,
       },
       {
+        name: 'names the Boilerplate cell when it is what removed the template',
+        pattern: /`template: null` means[^\n]*stop and ask[^\n]*`package` and a `catalogRow\.Boilerplate` that starts with `none`[^\n]*`docs\/stack\/README\.md`[^\n]*as well/u,
+      },
+      {
         name: 'names both fixes when an adopted row has no Directory',
         pattern: /`template: null` means[^\n]*stop and ask[^\n]*raise the origin package to a release that declares a `template`[^\n]*declare a `Directory`/u,
       },
