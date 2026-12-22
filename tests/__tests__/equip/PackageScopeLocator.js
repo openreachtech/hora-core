@@ -875,6 +875,25 @@ describe('PackageScopeLocator', () => {
         .toEqual(['hora-alpha', 'hora-beta', 'hora-zeta'])
     })
 
+    test('should leave out a staging directory an interrupted npm install left', () => {
+      const stagingFixture = ResolveProjectFixture.create()
+
+      stagingFixture.installPackage({ directoryName: 'hora-alpha' })
+      stagingFixture.writeJson({
+        relativePath: 'node_modules/@openreachtech/.hora-alpha-Xk3b9QzT/package.json',
+        hash: { version: '0.9.0' },
+      })
+
+      const locator = PackageScopeLocator.create({ workingDirectoryPath: stagingFixture.rootPath })
+
+      const received = locator.collectDirectoryNames()
+
+      stagingFixture.remove()
+
+      expect(received)
+        .toEqual(['hora-alpha'])
+    })
+
     test('should be empty without any scope directory', () => {
       const locator = new PackageScopeLocator({
         workingDirectoryPath: '/tmp/missing-0001',
