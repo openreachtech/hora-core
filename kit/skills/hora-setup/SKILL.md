@@ -208,7 +208,7 @@ Write it to `.hora/tree/<repository>.md`. **The first line is the format line**,
 set -o pipefail
 for d in docs/stack .hora/stack; do
   if [ -d "$d" ]; then find "$d" -type f -print0 || exit 1; fi
-done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
+done | LC_ALL=C sort -z | xargs -0 -r shasum -a 256 | shasum -a 256
 ```
 
 **A nonzero exit means a file was unreadable. Stop and report the file, and write no digest**, because a digest over the files that could be read would hide a change in the one that could not.
