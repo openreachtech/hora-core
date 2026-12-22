@@ -1,6 +1,15 @@
 import {
+  execFileSync,
+} from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
   readFileSync,
+  rmSync,
+  writeFileSync,
 } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import {
   fileURLToPath,
 } from 'node:url'
@@ -88,6 +97,41 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
     })
   })
 
+  describe('stack digest', () => {
+    const [, script] = text.match(/```\n(set -o pipefail\n[\s\S]*?)```/u)
+
+    const cases = [
+      {
+        title: 'no file under an existing directory',
+        input: { fileHash: {} },
+        expected: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      },
+      {
+        title: 'one file',
+        input: { fileHash: { 'a.md': 'a\n' } },
+        expected: '21448b45832e1bf37da3889c4dac561ec27b5a528ff6067a218b874616f4eb66',
+      },
+    ]
+
+    test.each(cases)('should be the same on every OS for $title', ({ input, expected }) => {
+      const projectPath = mkdtempSync(path.join(os.tmpdir(), 'hora-setup-'))
+      const stackPath = path.join(projectPath, 'docs/stack')
+
+      mkdirSync(stackPath, { recursive: true })
+      Object.entries(input.fileHash)
+        .forEach(([fileName, content]) => {
+          writeFileSync(path.join(stackPath, fileName), content)
+        })
+
+      const received = execFileSync('bash', ['-c', script], { cwd: projectPath, encoding: 'utf8' })
+
+      rmSync(projectPath, { force: true, recursive: true })
+
+      expect(received)
+        .toBe(`${expected}  -\n`)
+    })
+  })
+
   describe('stack layout', () => {
     test('should stop and ask when the resolved layout is anything but multi-repo', () => {
       expect(text)
@@ -126,7 +170,7 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
       },
       {
         name: 'takes the digest with a NUL-safe pipeline',
-        pattern: /-print0[\s\S]*sort -z[\s\S]*xargs -0 shasum/u,
+        pattern: /-print0[\s\S]*sort -z[\s\S]*xargs -0 -r shasum/u,
       },
       {
         name: 'fails the digest pipeline on any unreadable file',
