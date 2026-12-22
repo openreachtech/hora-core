@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import EquipInspector from '../../../lib/equip/EquipInspector.js'
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
 import JsonFile from '../../../lib/equip/JsonFile.js'
 import PackageDeclaration from '../../../lib/equip/PackageDeclaration.js'
@@ -139,6 +140,19 @@ describe('InstalledPackage', () => {
 })
 
 describe('InstalledPackage', () => {
+  describe('.get:EquipInspectorCtor', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = InstalledPackage.EquipInspectorCtor
+
+        expect(received)
+          .toBe(EquipInspector) // same reference
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
   describe('.get:JsonFileCtor', () => {
     describe('when called as is', () => {
       test('should be fixed value', () => {
@@ -249,6 +263,25 @@ describe('InstalledPackage', () => {
             protocol: expect.any(Function),
             principles: expect.any(Function),
           })
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
+  describe('.createEquipInspector()', () => {
+    describe('should create the inspector of the record', () => {
+      test('should equal the inspector made by its constructor', () => {
+        const input = {
+          installedPackage: new InstalledPackage({ directoryName: 'hora-alpha' }),
+          equipRecordDirectory: { recordHash: {} },
+          hasInitScript: true,
+        }
+
+        const received = InstalledPackage.createEquipInspector(input)
+
+        expect(received)
+          .toStrictEqual(EquipInspector.create(input))
       })
     })
   })
