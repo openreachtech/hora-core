@@ -33,6 +33,33 @@ describe('StackResolvedFile', () => {
             .toHaveProperty('workingDirectoryPath', expected)
         })
       })
+
+      describe('#initialText', () => {
+        const cases = [
+          {
+            input: {
+              initialText: '{}\n',
+            },
+            expected: '{}\n',
+          },
+          {
+            input: {
+              initialText: null,
+            },
+            expected: null,
+          },
+        ]
+
+        test.each(cases)('initialText: $input.initialText', ({ input, expected }) => {
+          const file = new StackResolvedFile({
+            workingDirectoryPath: '/tmp/acme',
+            ...input,
+          })
+
+          expect(file)
+            .toHaveProperty('initialText', expected)
+        })
+      })
     })
   })
 })
@@ -64,24 +91,42 @@ describe('StackResolvedFile', () => {
     describe('should call constructor', () => {
       const cases = [
         {
-          tally: {
-            workingDirectoryPath: '/tmp/acme',
+          input: {
+            previousTexts: [],
           },
+          expected: null,
         },
         {
-          tally: {
-            workingDirectoryPath: '/tmp/sample-app',
+          input: {
+            previousTexts: ['previous\n'],
           },
+          expected: 'previous\n',
         },
       ]
 
-      test.each(cases)('workingDirectoryPath: $tally.workingDirectoryPath', ({ tally }) => {
+      test.each(cases)('previousTexts: $input.previousTexts', ({ input, expected }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        input.previousTexts.forEach(it => {
+          fixture.writeText({
+            relativePath: '.hora/stack/resolved.json',
+            text: it,
+          })
+        })
+
         const SpyClass = constructorSpy.spyOn(StackResolvedFile)
 
-        SpyClass.create(tally)
+        SpyClass.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+
+        fixture.remove()
 
         expect(SpyClass.__spy__)
-          .toHaveBeenCalledWith(tally)
+          .toHaveBeenCalledWith({
+            workingDirectoryPath: fixture.rootPath,
+            initialText: expected,
+          })
       })
     })
   })
@@ -396,6 +441,82 @@ describe('StackResolvedFile', () => {
         expect(renameSpy)
           .not
           .toHaveBeenCalled()
+      })
+    })
+
+    describe('should refuse to replace what another run wrote meanwhile', () => {
+      const cases = [
+        {
+          input: {
+            previousTexts: [],
+          },
+        },
+        {
+          input: {
+            previousTexts: ['previous\n'],
+          },
+        },
+      ]
+
+      test.each(cases)('previousTexts: $input.previousTexts', ({ input }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        input.previousTexts.forEach(it => {
+          fixture.writeText({
+            relativePath: resolvedRelativePath,
+            text: it,
+          })
+        })
+
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+
+        fixture.writeText({
+          relativePath: resolvedRelativePath,
+          text: 'another run\n',
+        })
+
+        const receivedWrite = () => file.writeResolved({
+          resolvedDocument: {
+            key: 5,
+          },
+        })
+
+        expect(receivedWrite)
+          .toThrow('.hora/stack/resolved.json was changed by another run of hora-core resolve. Nothing was changed, so run it again')
+
+        const text = fixture.readText({ relativePath: resolvedRelativePath })
+
+        fixture.remove()
+
+        expect(text)
+          .toBe('another run\n')
+      })
+
+      test('should pass when the other run wrote the same document', () => {
+        const fixture = ResolveProjectFixture.create()
+        const file = StackResolvedFile.create({
+          workingDirectoryPath: fixture.rootPath,
+        })
+
+        fixture.writeJson({
+          relativePath: resolvedRelativePath,
+          hash: {
+            key: 6,
+          },
+        })
+
+        const received = file.writeResolved({
+          resolvedDocument: {
+            key: 6,
+          },
+        })
+
+        fixture.remove()
+
+        expect(received)
+          .toEqual({ isWritten: false })
       })
     })
 
