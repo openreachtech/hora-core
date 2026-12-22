@@ -197,6 +197,36 @@ describe('CatalogTable', () => {
   })
 })
 
+        {
+          input: {
+            text: 'acme/web\\_template',
+          },
+          expected: 'acme/web_template',
+        },
+        {
+          input: {
+            text: '\\*\\*not bold\\*\\*',
+          },
+          expected: '**not bold**',
+        },
+        {
+          input: {
+            text: 'C:\\\\acme',
+          },
+          expected: 'C:\\acme',
+        },
+        {
+          input: {
+            text: 'C:\\acme',
+          },
+          expected: 'C:\\acme',
+        },
+        {
+          input: {
+            text: '`web\\_template`',
+          },
+          expected: 'web\\_template',
+        },
 describe('CatalogTable', () => {
   describe('.splitCells()', () => {
     describe('should split a table line into cleaned cells', () => {
