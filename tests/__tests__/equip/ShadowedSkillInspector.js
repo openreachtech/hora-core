@@ -160,6 +160,61 @@ describe('ShadowedSkillInspector', () => {
       })
     })
 
+    describe('with a project skill that is a symbolic link to a directory', () => {
+      test('should collect one warning', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.writeText({
+          relativePath: 'shared/hora/SKILL.md',
+          text: '# hora\n',
+        })
+        fixture.writeText({
+          relativePath: 'kit/skills/own-skill/SKILL.md',
+          text: '# own-skill\n',
+        })
+        fs.symlinkSync(
+          fixture.buildPath({ relativePath: 'shared/hora' }),
+          fixture.buildPath({ relativePath: 'kit/skills/hora' })
+        )
+
+        const installedPackages = ShadowedSkillInspector.InstalledPackageCtor.collectAll({
+          workingDirectoryPath: fixture.rootPath,
+        })
+        const received = collectWarnings({ fixture, installedPackages })
+
+        fixture.remove()
+
+        expect(received)
+          .toEqual([
+            'kit/skills/hora replaces the hora skill that @openreachtech/hora ships, so the shipped skill never runs. Remove the project copy to use the shipped one.',
+          ])
+      })
+    })
+
+    describe('with a project skill whose name differs from a shipped one only in case', () => {
+      test('should warn exactly where the file system reads the two names as one', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.installSampleProject()
+        fixture.writeText({
+          relativePath: 'kit/skills/Hora/SKILL.md',
+          text: '# hora\n',
+        })
+
+        const isSamePath = fs.existsSync(fixture.buildPath({ relativePath: 'kit/skills/hora' }))
+        const installedPackages = ShadowedSkillInspector.InstalledPackageCtor.collectAll({
+          workingDirectoryPath: fixture.rootPath,
+        })
+        const received = collectWarnings({ fixture, installedPackages })
+
+        fixture.remove()
+
+        expect(received)
+          .toHaveLength(Number(isSamePath))
+      })
+    })
+
     describe('with a plain file named like a shipped skill', () => {
       test('should collect nothing', () => {
         const fixture = ResolveProjectFixture.create()
