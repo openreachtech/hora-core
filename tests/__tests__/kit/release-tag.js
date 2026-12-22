@@ -136,6 +136,11 @@ describe('release tag command', () => {
         .toContain('read in the hora repository with `git show origin/release/<version>:<path>`, or `git show origin/main:<path>` once that branch is gone, never from the working tree')
     })
 
+    test('should skip a release branch or a specs directory not named as x.y.z', () => {
+      expect(commits)
+        .toContain('**A version is a name that matches `^[0-9]+\\.[0-9]+\\.[0-9]+$`.** Skip any other `release/*` branch or directory')
+    })
+
     test('should state that hora-core never merges or tags by itself', () => {
       expect(commits)
         .toMatch(/never merges and never tags/u)
