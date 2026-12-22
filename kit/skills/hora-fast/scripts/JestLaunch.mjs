@@ -99,7 +99,8 @@ export default class JestLaunch {
    * @returns {string | null} The flag, or null.
    */
   findInBandFlag () {
-    return this.jestArgs.find(it => IN_BAND_FLAGS.includes(it.split('=')[0]))
+    return this.jestArgs.filter(it => !it.endsWith('=false'))
+      .find(it => IN_BAND_FLAGS.includes(it.split('=')[0]))
       ?? null
   }
 
