@@ -731,6 +731,11 @@ describe('HoraCoreCli', () => {
             character: 'ス',
           },
         },
+        {
+          input: {
+            character: '\u00a0',
+          },
+        },
       ]
 
       test.each(cases)('character: $input.character', ({ input }) => {
@@ -756,6 +761,21 @@ describe('HoraCoreCli', () => {
         {
           input: {
             character: '\u007f',
+          },
+        },
+        {
+          input: {
+            character: '\u0080',
+          },
+        },
+        {
+          input: {
+            character: '\u009b',
+          },
+        },
+        {
+          input: {
+            character: '\u009f',
           },
         },
         {

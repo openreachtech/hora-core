@@ -194,18 +194,20 @@ git -C <myproject>-<row> fetch origin --prune
 git -C <myproject>-<row> merge-base --is-ancestor origin/release/<version> origin/main   # 0 = merged / 1 = not yet
 ```
 
+**Where a row declares a `Directory`, every `git -C <myproject>-<row>` here runs in that directory instead.**
+
 If even one returns `1`, **app must not be merged.** Say so in the closing report, and call a repository with no remote unpushed. **A row passes** when `origin/release/<version>` is an ancestor of `origin/main`, or when `git ls-remote --exit-code origin refs/heads/release/<version>` exits 2 (a human deleted the branch after the PR merged) and `git -C <myproject>-<row> merge-base --is-ancestor <tip> origin/main` exits 0, `<tip>` being the row's entry on the `tips:` line of the newest `.hora/acceptance/<version>/_sweep.md` block, read in the hora repository with `git show origin/release/<version>:<path>`, or `git show origin/main:<path>` once that branch is gone, never from the working tree. A marker does not count, since a branch merged early and then extended keeps one. A missing ref alone passes nothing (a single-branch clone lacks it until fetched).
 
 ### Tagging a merged version
 
-**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. For each version where all four hold, it prints two commands for a person:
+**hora-core never merges and never tags.** At the start of `/hora`, after the fetch, it checks **every version that has an `origin/release/<version>` in the hora repository and no tag**, not only the one `/hora-plan` picks, and **every version with a directory under `specs/` on `origin/main`, no tag and no `origin/release/<version>`**, because a host may delete a branch once its PR merges. **A version is a name that matches `^[0-9]+\.[0-9]+\.[0-9]+$`.** Skip any other `release/*` branch or directory and put its name in no command, because a ref name may hold shell code that a person would paste. For each version where all four hold, it prints two commands for a person:
 
 1. the hora repository passes the check above as the row `app`, run at its root
 2. every declared row passes the check above
 3. `git ls-remote --tags origin refs/tags/<version>` exits 0 and prints nothing (a local tag that was never pushed does not count). A nonzero exit means the remote could not be read: stop and report it
 4. the newest `_sweep.md` block, read as the check above reads it, is no faster-mode block. Where it is one, print no command, and say the version still owes a full sweep
 
-**A squash-merged release never passes condition 1**, because squashing leaves the tip off `main`. A person tags it by hand, and nothing is printed.
+**A squash-merged release never passes condition 1** until another branch cut from its tip is merged, because squashing leaves the tip off `main`. A person tags it by hand, and nothing is printed.
 
 The tag goes on **the first-parent merge of `origin/main` that brought the tip in**: its second parent contains the tip and its first parent does not. A later merge, a hotfix cut from `main`, has the tip in both parents.
 
@@ -213,9 +215,16 @@ The tag goes on **the first-parent merge of `origin/main` that brought the tip i
 tip=$(git rev-parse origin/release/<version>)
 git rev-list --first-parent --merges --reverse origin/main | while read -r merge; do
   git merge-base --is-ancestor "$tip" "$merge^2" &&
-    ! git merge-base --is-ancestor "$tip" "$merge^1" && { echo "$merge"; break; }
+    ! git merge-base --is-ancestor "$tip" "$merge^1" || continue
+  for commit in $(git rev-list --first-parent "$tip..$merge^1"); do
+    tree=$(git merge-tree --write-tree "$commit" "$tip") && [ "$tree" != "$(git rev-parse "$commit^{tree}")" ] || merge=ask
+  done
+  echo "$merge"
+  break
 done
 ```
+
+**When the loop prints `ask`**, a commit on `main` already held the whole release before that merge: it was squash-merged, and its old tip came in later with another branch. It prints `ask` too when git cannot compare the two. Print no command and ask which commit to tag.
 
 **Where the branch is gone, `tip` is the `app` entry condition 1 read**, and the loop finds the merge that brought it in. A `tips:` line with no `app` entry was written before the line carried one, and fails condition 1: print no command, and ask for a new whole-version `/hora-accept` run.
 

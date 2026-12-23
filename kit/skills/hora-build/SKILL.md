@@ -11,13 +11,7 @@ Read `../hora/references/structure.md` (the layout, the invariants, where and ho
 
 ## One feature at a time, never two
 
-**Nothing here ever runs alongside another feature's checkpoints.** One feature goes from checkpoint 1 to checkpoint 18, and only then does the next one start:
-
-| | |
-|---|---|
-| a feature reaches acceptance while its author still remembers it | rather than at the end of the version, alongside twenty others |
-| a break shows up in the run that caused it | checkpoint 18's unit suites cover every feature so far, so a regression fails immediately |
-| one branch per repository is open at a time | no shared, uncommitted state between two features to untangle |
+**Nothing here ever runs alongside another feature's checkpoints.** One feature goes from checkpoint 1 to checkpoint 18, and only then does the next one start.
 
 ## Where to start
 
@@ -25,7 +19,7 @@ Read `../hora/references/structure.md` (the layout, the invariants, where and ho
 
 **If a backend row is declared and an equipped skill covers exclusive row-id allocation, clear its lock unconditionally before any checkpoint** (a standing lock is leftover).
 
-**Then allocate this feature's id prefix once through that skill before its first implementing checkpoint and pass it to every backend agent** (the allocator is idempotent; calling it once avoids unit lock contention).
+**Then allocate this feature's id prefix once through that skill, with the feature's `id` as the requester, before its first implementing checkpoint and pass it to every backend agent**.
 
 ```
 1. Read .hora/tasks/<version>/_plan.md
@@ -36,21 +30,17 @@ Read `../hora/references/structure.md` (the layout, the invariants, where and ho
 5. Run it. Then the next one. Stop when the file has no [ ] left
 ```
 
-Report the decision in one line before starting work, as in "building #attendance, from checkpoint 6 of 18". **Inside a frontend gate the line names its row**: "building #attendance, from checkpoint 11 (frontend-admin) of 18".
+Report the decision in one line before starting work, **with the row named inside a frontend gate**: "building #attendance, from checkpoint 11 (frontend-admin) of 18".
 
 **In a file that carries several frontend gates, step 4 takes the first `[ ]` in file order**, so the rows run in `target` order and 18 runs once, after the last (`references/checkpoints.md`, "A feature that names several frontend rows carries one frontend gate per row").
 
-**A feature whose only open checkpoint is 18 writes no code, and cuts no branch.** That is what a section declaring `<!-- built: frontend -->` looks like on adoption: everything up to the acceptance gate is marked not-applicable, so this skill goes straight to `/hora-accept`.
+**A feature the kit did not build is decided by what its section declares** (`references/adopted-features.md`):
 
-**Step 2 skips an entry whose checkpoint 18 is covered by the sweep entry.** Where every specified feature carries `built:`, `/hora-plan` collapses the per-feature gates into a single adoption sweep (`../hora-plan/SKILL.md`, "collapses to one sweep"). Taking one anyway would run the twenty individual gates the collapse exists to replace.
-
-**A listed feature is never entered, and it has nothing to resume from.** A section carrying `<!-- baseline: inventoried -->` sits under `## Not accepted` with no checkbox, so step 2 skips it with no special case (`../hora-plan/SKILL.md`, "`_plan.md` — the order"). Its eighteen empty boxes are not a feature nobody started — the feature file's provenance header says which of the two this is, and opening one rebuilds code that is already serving users.
+- **Only checkpoint 18 is open**: it writes no code and cuts no branch. Go straight to `/hora-accept`
+- **Checkpoint 18 is covered by the sweep entry**: step 2 skips it
+- **It is listed under `## Not accepted`**: never enter it. It is not unfinished, and a `depends` naming it is satisfied by the running code
 
 **If no feature is ready and some are unfinished, and no open question holds any of them back, that is a dependency cycle or a reference to an `id` that does not exist.** Raise it as a `contradiction` question (`blocking: yes`) and stop.
-
-**A listed feature is not one of the unfinished ones.** It carries no checkbox, so a version with nothing left but listed entries is finished rather than deadlocked (`../hora/SKILL.md`, "Deciding where you are").
-
-**A `depends` naming a listed feature is satisfied by the running code, never by a checkbox.** Read it as satisfied, and read the dependent's own `Rests on: #<id> (not accepted)` line for what its pass rests on.
 
 ### [wing] Whether a feature is ready to build
 
@@ -58,20 +48,7 @@ Report the decision in one line before starting work, as in "building #attendanc
 
 ### [wing] Whether a gate may open while a dependency is unfinished
 
-**Yes, where every unfinished dependency has reached what this step waits on.** Only `/hora-fast` reads this section. `/hora` builds one feature to acceptance before the next, so a feature it picks has no unfinished dependency.
-
-| This feature's | Opens once each unfinished dependency has |
-|---|---|
-| spec gate (1, 2) and checkpoints 3 to 8 | nothing, once `/hora-fast`'s foundation is fixed |
-| checkpoint 9 | merged its backend gate into `release/<version>` |
-| frontend gate (10 to 17), in each row | merged its frontend gate in the same row, where it has one |
-| acceptance gate (18) | passed its own 18, which finishes it |
-
-**What the dependent's backend uses from its dependency is in the foundation before either opens.** The contracts, the shared tables, the master seed and every module `/hora-plan` marked `Imports:` are built there, and `/hora-plan` walked every use case through the contracts field by field. Checkpoint 9 walks the use cases as actual calls, so it is the first step that needs the dependency's running code.
-
-**A dependent's tests reach its dependency through the foundation, never through the dependency's operations.** A row they need in a dependency's table is seeded in the dependent's own band (`references/checkpoints.md`, checkpoint 5), and the call itself is walked at checkpoint 9.
-
-**A dependency's later gate that changes code a dependent built on reopens the dependent.** Clear the dependent's first checkpoint that reads the changed code, in every row whose code reads it, with `reopened-by: dependency`.
+**Yes, where every unfinished dependency has reached what this step waits on**, by the table in `references/unfinished-dependency.md`. Only `/hora-fast` reads this section. **A dependency's later gate that changes code a dependent built on reopens the dependent**, with `reopened-by: dependency`.
 
 ---
 
@@ -138,9 +115,9 @@ Report the decision in one line before starting work, as in "building #attendanc
 11. Move to the next checkpoint
 ```
 
-**The line is written where the box is, so neither goes without the other.** The shapes above are all a pass or a send-back needs; `/hora-progress` holds the rules behind them — what `n` counts, what may be said between two lines — and is read wherever one of those is in doubt. **Step 0 is what catches a line that was missed**: a box with no line behind it is written up before the next checkpoint starts, never left for the closing report.
+**The line is written where the box is, so neither goes without the other.** What `n` counts, and what may be said between two lines, is `/hora-progress`.
 
-**Step 10's split matters.** Write the box on pass so an interrupted run resumes there; commit once per gate to keep `git log .hora/` readable (`../hora/references/commits.md`, "Committing `.hora/`").
+**Write the box on pass, and commit once per gate** (`../hora/references/commits.md`, "Committing `.hora/`").
 
 ### [wing] How to lint a checkpoint's files
 
@@ -170,32 +147,13 @@ Report the decision in one line before starting work, as in "building #attendanc
 - [x] 15. UI  <!-- skills: <every name you matched, comma-separated>; digests: <the package and version each came from>; scope: <what differs from the file, references/scope-record.md> -->
 ```
 
-**The example above carries no real name on purpose.** This is a hora file, so the rule it states applies to it too.
+**Where a checkpoint's row says "every skill covering X" (12 and 15), read the descriptions exhaustively.**
 
-**Where a checkpoint's row says "every skill covering X" (12 and 15), read the descriptions exhaustively.** The package ships a family there — one skill per existing component, one per CSS convention — and a partial match builds a screen against four of eleven conventions with nothing saying so.
-
-**Record it even when nothing matched.** An empty list is the evidence that the gate ran without its conventions; no list at all is indistinguishable from a checkpoint nobody thought about. Report the gap by name in the closing report too.
+**Record it even when nothing matched**, and report the gap by name in the closing report too.
 
 ### A checkpoint line's run record
 
-A checkpoint line carries a second comment at its end, holding what running the checkpoint cost. The first comment stays exactly as it is: `/hora-plan` reads `<!-- n/a: … -->` by its text.
-
-```markdown
-- [x] 6. Actual API  <!-- skills: …; digests: …; scope: … --> <!-- cleared: 1; reopened-by: 9; agents: 4; agent-time: 840s; verify-time: 240s; wall-time: 1310s -->
-```
-
-| Field | Meaning |
-|---|---|
-| `cleared:` | how many times this line went back to `[ ]`. Omitted while it is 0 |
-| `reopened-by:` | who cleared it, in order |
-| `agents:` | how many hora-implementer and hora-verifier agents this line started, over every run |
-| `agent-time:` | seconds of wall clock from starting them to the last one returning, over every run |
-| `verify-time:` | the hora-verifier share of `agent-time:` |
-| `wall-time:` | seconds of wall clock from entering the checkpoint to writing its box, or to stopping short, over every run. On 1, 2, 9 and 11 it is mostly a person answering |
-| `agent-tokens:`, `verify-tokens:` | the same split, only where the Agent tool reports tokens |
-| `at:` | each implementation repository's short `HEAD` when step 9 judged, as `backend=3f2a1c9`, with `+` where the working tree held uncommitted changes. The newest run only, never summed |
-
-**Add this run to it whether the checkpoint passed or not** — the moment step 9 has judged, or the moment the feature stops short of it. A checkpoint settled in conversation carries only `cleared:`, `reopened-by:` and `wall-time:`. **`at:` tells a reader which verdict is stale**: a judged file that changed since it no longer stands behind the box. The record survives whoever rewrites the line, and a clear adds to it (`../hora/references/structure.md`, "What lives in `.hora/`").
+**A checkpoint line carries a second comment, holding what running it cost. Add this run to it whether the checkpoint passed or not** — the moment step 9 has judged, or the moment the feature stops short of it. The fields are `references/run-record.md`.
 
 ### Step 3 — the digest each matched skill is read through
 
@@ -203,7 +161,7 @@ A checkpoint line carries a second comment at its end, holding what running the 
 
 ### Step 5 — splitting a checkpoint into units
 
-**Five checkpoints divide into units whose files are exclusive, and each unit gets its own implementer, all started together in one message.** One agent writing six resolvers carries a context that grows across all six; six agents each carry one.
+**Five checkpoints divide into units whose files are exclusive, and each unit gets its own implementer, all started together in one message.** A checkpoint holding one unit runs as a single agent.
 
 | Checkpoint | One unit is |
 |---|---|
@@ -213,23 +171,12 @@ A checkpoint line carries a second comment at its end, holding what running the 
 | 12 | one component |
 | 15 | one screen |
 
-**Exclusive files are what make this safe, so a file two units would both write belongs to one of them.** Give it to the unit that owns it, or run the checkpoint whole.
+- **A file two units would both write belongs to one of them**, or the checkpoint runs whole
+- **Aggregation files, the row-id prefix, lint and the tests stay with the main session**
+- **Each unit is handed the slice of step 3's match its own work needs.** Record the full set, and which unit received which part
+- **The exit condition stays whole.** Step 9 verifies it once, across everything the units produced
 
-**Everything shared stays with the main session:**
-
-| | |
-|---|---|
-| an aggregation file | regenerated once at step 6, from the folder scan and the units' `registrations` |
-| this feature's row-id prefix | allocated once through the equipped allocator skill, with the feature's `id` as the requester, and handed to every unit working in the backend row |
-| lint, and the tests | steps 7 and 8, run once over every file the units touched together |
-
-**Each unit is handed the slice of step 3's match its own work needs.** At 12 the matched set is a family — one skill per existing component — so handing all of it to every unit puts twenty-odd digests in each context. **Record the full set against the checkpoint as always, and name which unit received which subset.**
-
-**The exit condition stays whole.** A unit is a slice of the work, never a slice of the gate: step 9 verifies the checkpoint's own condition once, across everything the units produced, and one checkbox covers all of them. **Where the condition asks for something no single unit can see** — checkpoint 5's confirmation that every module checkpoint 6 imports resolves — the main session gathers it at step 6.
-
-**A checkpoint holding one table, one module, one operation or one component runs as a single agent.**
-
-**Why this parallelism holds where feature-level and checkpoint-level parallelism do not.** Two tasks running at once in one working tree each need their own commit, and an aggregation file rewritten by the later one lands in the earlier one's commit. Units of a checkpoint share one commit — the gate's — and the aggregation file belongs to the main session. **Two features, and two checkpoints, still never run alongside each other.**
+**At step 6 the main session confirms what no single unit can see** (`references/units.md`).
 
 #### [wing] Whether consecutive checkpoints may go to one implementer
 
@@ -237,35 +184,13 @@ A checkpoint line carries a second comment at its end, holding what running the 
 
 ### Step 8 — output that survives the run, and the run that dies
 
-**Capture test output in a file, and read the file.** Output collected behind a pipe lives in memory until the run ends, and a suite can end by taking the whole machine down. Written to a file as it is produced, the output survives to the line where the run stopped.
+**Capture test output in a file, and read the file.**
 
-**A run that dies without a result is the third kind of failure, and it is an environment one.** It is recorded as a `lacked-environment` question, and what makes the record worth writing is the configuration it names: how many workers ran, what per-worker memory ceiling they were given, and what else was resident on the machine. A record without those is "it died", and the next run dies the same way. What the right values *are* is the package's knowledge; naming what this run died under is this skill's job.
+**A run that dies without a result is an environment failure.** Its `lacked-environment` question names how many workers ran, their memory ceiling, and what else was resident (`references/dead-run.md`).
 
 ### The change set of a checkpoint
 
-What hora-verifier is handed at checkpoint 8, and at step 9 wherever it runs: this feature's change set, derived from the repository, never from what an implementer reported. From inside this checkpoint's repository:
-
-```
-base=$(git merge-base release/<version> HEAD)
-git diff --name-only "$base"                                        # tracked, since the branch point
-git ls-files --others --exclude-standard                            # untracked
-git log --name-only --format= --grep="^spec: <version>#<id>$" HEAD  # landed, on a retake
-```
-
-plus the operations and endpoints this feature declares in `.hora/contracts/<version>/`. The third line is empty until the gate lands, so mid-gate the set is the working tree. It assumes each commit keeps its `spec:` trailer in the history; where the equipped git conventions squash, it comes back empty or wider, and either is absorbed below.
-
-**Hand `base` over with the set.** At step 9 the verifier reads `git diff "$base" -- <file>` for a marked tracked file before the file itself.
-
-**Mark the set from the reports this session holds, and hand the marks over with it.**
-
-| Mark | Files |
-|---|---|
-| `this-checkpoint` | in the `touchedFiles` of any implementer this checkpoint started — the fix loop's and earlier runs' in this gate included |
-| `unreported` | in the first two lines, in no report of this gate, and not written by this session |
-
-The rest carry no mark. A marked file is what the verifier judges; the rest is the map, and the verifier reads of it what the exit condition and the contract reach. An `unreported` file is neither a question nor a failure: nobody vouched for it, so the verifier reads it. A run entered from a fresh `/hora` invocation holds no earlier reports, so it marks `this-checkpoint` only.
-
-**The set is a starting point, never a ceiling.** What the exit condition requires and the set does not show, the verifier reads outside it.
+**What hora-verifier is handed at checkpoint 8, and at step 9 wherever it runs, is derived from the repository, never from what an implementer reported.** The commands and the marks are `references/change-set.md`. Hand over the merge base with the set. **The set is a starting point, never a ceiling.**
 
 ### Step 9 — when the suite is the verification (checkpoints 6 and 16)
 
@@ -288,59 +213,42 @@ Loosened, skipped or deleted tests fail the checkpoint. The main session checks 
 
 ### Which checkpoints the main session must run itself
 
-**1, 2, 9, 11 — the ones that talk to a person.** An agent cannot ask anyone anything. Handing checkpoint 2 to an agent turns "settle this with the author" into "the agent decided", which is invariant 2.
-
-**17 and 18 — the ones that drive the whole system.** Neither fits an agent scoped to one checkpoint's files.
+**1, 2, 9 and 11 talk to a person, and 17 and 18 drive the whole system.** No agent runs any of them (invariant 2).
 
 ### What an implementer agent may not do
 
-`hora-implementer` writes code and tests, for **the one checkpoint — or the one unit of it — that it was handed**, and nothing else. It never touches git, never writes `.hora/`, never writes `specs/`, never installs a dependency, and never edits a file outside its own scope.
+`hora-implementer` writes code and tests for **the one checkpoint, or the one unit of it, that it was handed**. It never touches git, `.hora/` or `specs/`, never installs a dependency, and never edits a file outside its own scope. It reports, and this skill acts:
 
 | It reports | This skill does |
 |---|---|
 | `dependencies` | installs it on an `install/` branch, merges, rebases the feature branch, continues |
-| `conflictProof` | applies it on an `update/` branch, merges, rebases, continues |
+| `conflictProof` | the same on an `update/` branch |
 | `newIdentifiers` | appends them to `.hora/glossary.md`, with any workaround name and why |
 | `contractDrift` | raises a `contradiction` question (`blocking: yes`). **Never edits the contract** |
 | `registrations` | regenerates that aggregation file from its folder, and records where insertion was the only option |
 | `reinvention` | raises a `reinvention` question (`blocking: no`) |
-| `upstreamDefect` | raises an `upstream-defect` question (`blocking: no`), naming what would let the workaround be removed again. Where the workaround reaches files this feature does not own, it goes on an `update/` branch like any conflict-proof change; where a newer version of the package is the answer instead, on an `update/<package-name>-to-<version>` branch |
+| `upstreamDefect` | raises an `upstream-defect` question (`blocking: no`), naming what would let the workaround be removed. One that reaches a file this feature does not own goes on an `update/` branch (`references/reports.md`) |
 | `specIssues` | takes it to checkpoint 1's procedure, or raises a question |
-| `missingSkill` | records the gap against the checkpoint in the feature file, continues without it, and names it in the closing report. **Never substitutes a different skill** |
+| `missingSkill` | records the gap in the feature file and the closing report, continues without it. **Never substitutes a different skill** |
 
-**A reported dependency or conflict-proof change pauses the checkpoint where it is.** A separate agent applies it on its own branch, it merges into `release/<version>`, and `feature/<feature-id>` rebases onto the new tip before work continues.
+**A separate agent applies a dependency or a conflict-proof change on its own branch, and the checkpoint pauses where it is** until that branch has merged into `release/<version>` and the feature branch is rebased.
 
 ### What the verifier's report drives
 
-`hora-verifier` returns a judgment, never a fix (`../../agents/hora-verifier.md`, "What to return").
-
-**An `unmet` and the audit's `findings` at 8 are send-backs, and each is reported as one**, by step 9's line. A shortfall in the tests goes back to an implementer inside the checkpoint, and is not.
+`hora-verifier` returns a judgment, never a fix. **An `unmet` and the audit's `findings` at 8 are send-backs, and each is reported as one**, by step 9's line. A shortfall in the tests is not: it goes back inside the checkpoint.
 
 | It reports | This skill does |
 |---|---|
 | `met` | the main session checks any remaining exit conditions, including required browser evidence at 15 and 16, before writing `[x]`. Leave the box open if any required check fails or is missing |
-| `unmet`, with `sendBackTo` | clears the checkpoints from `sendBackTo` on and re-enters there. **`sendBackTo` is required whenever anything is unmet**; a report missing it goes back to the verifier, never into a guess |
-| `missingTests` / `weakenedTests` | the checkpoint is not passed — back to an implementer agent, with the shortfall named |
-| `findings` (checkpoint 8) | an implementer fixes each one not accepted ("Whether an audit finding may be accepted without a person", below), then the audit runs again, **scoped to the fix, never a fresh full re-scan**: confirm each prior finding is resolved, and re-audit the files changed since the prior run's `at:` (the same set step 7 lints and step 8 tests), **together with any shared surface that fix reached**. An accepted finding is recorded as a question, never left as a silent pass |
-| `contractDrift` | raises a `contradiction` question (`blocking: yes`). **Never edits the contract** |
-| `specIssues` | takes it to checkpoint 1's procedure, or raises a question |
+| `unmet` | clears the checkpoints from `sendBackTo` on and re-enters there. A report missing `sendBackTo` goes back to the verifier, **never into a guess** |
+| `missingTests` / `weakenedTests` | back to an implementer, with the shortfall named. The checkpoint is not passed |
+| `findings` (8) | an implementer fixes each one not accepted, then the audit runs again **scoped to the fix and any shared surface it reached, never a fresh full re-scan** (`references/reports.md`) |
+| `contractDrift`, `specIssues` | as from an implementer |
 | `specAssumptions` | records each as a `spec-assumption` question (`blocking: no`) |
 
 ### The verification record
 
-**Every checkpoint 8 run appends one block to `.hora/verification/<version>/<feature-id>.md`**, and no block is ever rewritten.
-
-```markdown
-## Run 2, checkpoint 8, re-audit
-<!-- at: backend=3f2a1c9 -->
-| Finding | Verdict | Evidence |
-|---|---|---|
-| F1 | resolved | `closeMonth` checks the role before the write |
-| F2 | carried | its files unchanged since Run 1 |
-| F3 | accepted | the person's acceptance in its `audit-finding` question |
-```
-
-**`carried` is this skill's, never the verifier's.** A finding judged in an earlier run whose files `git diff --quiet <that run's at:> -- <files>` finds unchanged is carried and not handed again. **Every clear of checkpoint 8 drops every `carried`**, so the next run hands every finding.
+**Every checkpoint 8 run appends one block to `.hora/verification/<version>/<feature-id>.md`**, and no block is ever rewritten. Its shape, and when a finding is `carried`, are `references/verification-record.md`. **Every clear of checkpoint 8 drops every `carried`.**
 
 **Checkpoint 8 stays `[ ]` until every finding is fixed, or accepted and recorded**, at any blocking value and under any add-on (`references/checkpoints.md`, checkpoint 8). Until then a finding is `open`, never provisionally done: one waiting on its `audit-finding` answer, and one whose fix changes an approved spec or contract and waits for a decision.
 
@@ -354,129 +262,35 @@ A wing that says yes widens who accepts, and nothing more. Its acceptance is rec
 
 ## What every checkpoint follows
 
-**How to write a resolver, a migration, a component or a test is not here** — that lives in the skills `references/checkpoints.md` names.
+**How to write a resolver, a migration, a component or a test is not here**: it lives in the skills matched at step 3.
 
 ### Follow the contract
 
-For each server, the contract in `.hora/contracts/<version>/` is authoritative for the providing side and the consuming side both. **Wanting to change a contract mid-checkpoint means raising a question, not changing it.** A contract is derived once, before implementation, and pinned.
+For each server, the contract in `.hora/contracts/<version>/` is authoritative for the providing side and the consuming side both. **Wanting to change a contract mid-checkpoint means raising a question, not changing it.**
 
 ### Use the glossary's identifiers
 
-`.hora/glossary.md` holds the names. Check a new name against the row's lint naming rules (where its lint config takes them) before appending it, **with any workaround and why.** Without that record, somebody later restores the naive name and lint fails.
+`.hora/glossary.md` holds the names. Check a new name against the row's lint naming rules (where its lint config takes them) before appending it, **with any workaround and why.**
 
 ### File and folder names, and import order
 
-**How a file is named and how imports are ordered are the package's conventions, and neither is restated here** (`../hora/references/structure.md`, "The division of labor"). At step 3, match the equipped skills whose descriptions cover naming and import order, and hand them to the agent.
-
-**Lint does not enforce all of it**, so the conventions hold because the matched skills are followed, not because a check would catch a miss.
+**Both are the package's conventions, and neither is restated here.** At step 3, match the skills covering naming and import order, and hand them to the agent.
 
 ### Aggregation files are regenerated
 
-An aggregation file that bundles classes for export (`index.js` and the like) is **derived.** When a class is finished, **scan its folder and rewrite the whole file. Do not insert one line.**
+**When a class is finished, scan its folder and rewrite the whole aggregation file, under its banner. Do not insert one line.** This skill does it at step 6, once the units have finished. The banner is `references/shared-files.md`, and it is copied from there unchanged.
 
-**This skill is what rewrites it, at step 6, once the checkpoint's units have finished** — the folder is the one thing several units share. An implementer drops its own class into the folder and names it under `registrations`.
-
-**Every regeneration starts with this banner, unchanged.** It is the only thing that never comes from the folder scan — write it first, every time.
-
-```js
-/*
- *  ___   ___    _  _  ___ _____   ___ ___ ___ _____
- * |   \ / _ \  | \| |/ _ \_   _| | __|   \_ _|_   _|
- * | |) | (_) | | .` | (_) || |   | _|| |) | |  | |
- * |___/ \___/  |_|\_|\___/ |_|   |___|___/___| |_|
- *
- *  _____ _  _ ___ ___   ___ ___ _    ___
- * |_   _| || |_ _/ __| | __|_ _| |  | __|
- *   | | | __ || |\__ \ | _| | || |__| _|
- *   |_| |_||_|___|___/ |_| |___|____|___|
- *
- * Code generated by /hora. DO NOT EDIT.
- */
-
-export { default as Base } from './lib/Base.js'
-export { default as Zoo } from './lib/zoo.js'
-
-export { default as RpaFlow } from './lib/models/RpaFlow.js'
-export { default as User } from './lib/models/User.js'
-```
-
-The order is the one in the previous section. **An export name matches its file name.**
-
-The reason to regenerate is **idempotency.**
-
-| | Inserting | Regenerating |
-|---|---|---|
-| depends on the previous content | **yes.** It assumes what its own line is added to | no. Decided by the folder's contents alone |
-| a missing export line | goes unnoticed | **is always picked up by the next regeneration** |
-| the rule for where to insert | every implementer has to know it | only the generator has to know it |
-
-**Nothing handwritten may be mixed in** — an aliased export, a re-export of an external package, excluding a particular class. Any one of these makes the file underivable. To use an external package, import it in the file that uses it.
-
-On finding an aggregation file with something underivable mixed in, **do not regenerate: insert only the one line, at the position the import order gives.**
-
-| Is the mixture documented? | Treatment |
-|---|---|
-| **Yes** — `specs/` or an already-resolved question says this file may carry it | Insert and move on. **`blocking: no`** |
-| **No** — nothing says so | **`blocking: yes`.** An approved exception cannot be told from an accidental edit |
-
-**Once a human has documented the mixture as expected, also remove the banner if the file still carries it.** The banner claims the file is purely derived.
+**Where the file holds something underivable, insert only the one line instead.** Undocumented, that mixture is a question (`blocking: yes`). Documented, it blocks nothing, and the banner goes.
 
 ### Conflict-proof files are reported, not written directly
 
-Some files are neither derivable by a folder scan nor safe for a checkpoint to edit on its own.
-
-**The line that decides an aggregation file from this one: does the change add a new file for a scan to pick up, or edit an existing shared file's own content?** A derived class piling into its own folder is the first. A change to what a shared ancestor itself provides — a getter added to the `Base` class — is always the second.
-
-**Known instances**, beyond the row's `## Dependency files`:
-
-```
-.env.development                a new environment-variable key
-docker-compose.development.yml  a new profile to enable
-the Base class (or equivalent)  a getter/method meant for every derived class
-```
-
-More may turn up in the real tree — the question above decides it, not this list.
-
-**Report the change needed; do not make it yourself.** State what the file needs, under `conflictProof`. This skill applies it on an `update/` branch and commits it there (`../hora/references/commits.md`, "Commit messages").
+**A change that edits an existing shared file's own content is reported under `conflictProof`, never made by the agent**: a new environment variable, a compose profile, a member of a `Base` class. This skill applies it on an `update/` branch (`references/shared-files.md`).
 
 ---
 
 ## A lint rule contradiction
 
-Rarely, two lint rules conflict outright: fixing one trips the other, with no code satisfying both. This is a defect in that repository's own lint config (**never the outer root's**).
-
-**Detecting a loop requires keeping every violation (rule, file, line) seen across attempts.** A newly-reported violation matching a kept one proves a loop and triggers immediately. **Five attempts per checkpoint triggers the same path.**
-
-1. **If a wing or equipped convention for this row sets a suppression rule (such as a line-level ignore), follow it** and re-run lint.
-2. **On a JS row**, pick the rule lowest on the protection order below, cut `adhoc/<rule-name>-in-<filename>`, add a file-scoped override in **that repository's own lint config**, merge it, report `eslint-exception` (`blocking: no`, **fail-loud**), reset retries, and run lint again.
-3. **On any other row with no suppression convention**, record the conflicting rules as a `contradiction` question (`blocking: yes`) and stop the loop.
-
-**Which rule gets disabled follows a fixed protection order, most-protected first:**
-
-```
-1. no-restricted-syntax                         (never disable this over the others)
-2. any other no-restricted-*                    (no-restricted-imports, and the like)
-3. any rule that is neither no-restricted-* nor @stylistic/*
-4. @stylistic/* (formatting only)               (disable this first, given the choice)
-```
-
-**When more than one distinct rule lands on the same, lowest tier, break the tie mechanically, in this order:** prefer the rule with no configurable options; then the one with fewer; then whichever name sorts first alphabetically. **Never leave this to judgment** — a reader of an existing `adhoc/` override can only tell whether the right rule was disabled if the same fixed order always produces the same answer.
-
-**One override is one self-contained block, a `// TODO:` comment directly above it, never merged into another block:**
-
-```js
-// TODO: Kick out this block after resolved the issue.
-{
-  files: [
-    '<filename>',
-  ],
-  rules: {
-    '@stylistic/xxxx': 'off',
-  },
-},
-```
-
-Keeping every `adhoc/` override in its own block is what makes it possible to find and remove later.
+**Keep every violation (rule, file, line) seen across attempts.** A new one matching a kept one proves that two rules contradict, and five attempts at one checkpoint count as the same. **Which rule gives way follows a fixed order, never a judgment**: `references/lint-contradiction.md`.
 
 ---
 
@@ -492,11 +306,9 @@ Checkpoint 18 passing is what finishes a feature. Then:
    link to the file — and git status for every repository it touched
 ```
 
-**Name and link every question, never count them** (`../hora/references/structure.md`, "Citing a question in a report"). A feature's run can raise a `reinvention`, a `spec-assumption` and an `eslint-exception` without ever stopping.
+**Name and link every question, never count them** (`../hora/references/structure.md`, "Citing a question in a report").
 
-**Never set `[x]` while any checkpoint in that feature is still `[ ]`.** A missed checkbox is picked up on the next run; one set by mistake is never revisited.
-
-**That same rule is why a listed feature's entry carries no checkbox at all rather than a set one.** All eighteen of its checkpoints are `[ ]`, so `[x]` would claim a pass nothing earned, and `[ ]` would put it in the queue step 2 takes its next feature from (`../hora-plan/SKILL.md`, "`_plan.md` — the order").
+**Never set `[x]` while any checkpoint in that feature is still `[ ]`.**
 
 ---
 
@@ -504,12 +316,5 @@ Checkpoint 18 passing is what finishes a feature. Then:
 
 | File | Content |
 |---|---|
-| `references/checkpoints.md` | **the eighteen checkpoints** — order, exit conditions, delegates, when each does not apply |
-| `references/digests.md` | the digest each matched skill is read through |
-| `../hora/references/structure.md` | the layout, the invariants, where and how a command runs, the division of labor, how progress is reported, the closing report |
 | `../hora/references/asking.md` | a check, a proposal or a question, at the checkpoints that run in conversation |
-| `../hora/references/commits.md` | branches, commit granularity, merging, hotfix catch-up |
 | `../hora/references/done-criteria.md` | what "done" means for a checkpoint, a feature and a version |
-| `../../agents/hora-implementer.md` | writes code and tests for one checkpoint, or for one unit of one |
-| `../../agents/hora-verifier.md` | adversarially checks one checkpoint's exit condition. Read-only |
-| `../../agents/hora-digester.md` | writes one equipped skill's digest into `.hora/digests/` |

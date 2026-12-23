@@ -139,6 +139,18 @@ describe('VersionRange', () => {
           },
           expected: false,
         },
+        {
+          input: {
+            token: '>=1.0.0+build.2',
+          },
+          expected: true,
+        },
+        {
+          input: {
+            token: '>=01.0.0',
+          },
+          expected: false,
+        },
       ]
 
       test.each(cases)('token: $input.token', ({ input, expected }) => {
@@ -312,6 +324,36 @@ describe('VersionRange', () => {
         {
           input: {
             version: 'not-a-version',
+          },
+          expected: null,
+        },
+        {
+          input: {
+            version: '1.0.0+build.2',
+          },
+          expected: [1, 0, 0],
+        },
+        {
+          input: {
+            version: '1.0.0+',
+          },
+          expected: null,
+        },
+        {
+          input: {
+            version: '01.0.0',
+          },
+          expected: null,
+        },
+        {
+          input: {
+            version: '1.00.0',
+          },
+          expected: null,
+        },
+        {
+          input: {
+            version: '1.0.01',
           },
           expected: null,
         },

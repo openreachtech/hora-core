@@ -95,7 +95,7 @@ The two later values are in the format now so that a file written today stays va
 
 **A row of `docs/stack/README.md` wins over a declaration of the same origin**, cell by cell, and a row with no declaration still makes an origin, so a project with only `docs/stack/` passes the start check. **A page under `docs/stack/` wins over the package's page at the same path**, file by file. Existing projects keep their whole `docs/stack/` as overrides, and new projects run on the packages' pages alone.
 
-`resolve` runs at the start of every hora skill a person calls. It writes to a temporary file and renames it, so a session running at the same time never reads half a file, and it leaves the file untouched when the content has not changed. When a check fails, it stops with the reason and leaves the previous file in place.
+`resolve` runs at the start of every hora skill a person calls. It writes to a temporary file and renames it, so a session running at the same time never reads half a file, and it leaves the file untouched when the content has not changed. When another run changed the file in the meantime, it stops and leaves that result in place, and running it again resolves the stack from what is installed now. When a check fails, it stops with the reason and leaves the previous file in place.
 
 A parent directory's `node_modules/@openreachtech` that answers `EACCES` is skipped, as Node resolution skips it, and `resolve` prints a warning that names the directory. A package installed only there is left out of the file. **Any other error reading a scope still stops `resolve`**, and so does the project's own `node_modules/@openreachtech` when it cannot be read.
 

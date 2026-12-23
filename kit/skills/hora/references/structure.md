@@ -2,7 +2,7 @@
 
 `/hora`, `/hora-fast`, `/hora-spec` (and its seven stage skills), `/hora-setup`, `/hora-plan`, `/hora-build`, `/hora-accept`, `/hora-hotfix`, `/hora-replace` and `/hora-addon` all stand on this file. **It is written once here and read by all of them.** A copy in a skill is what goes stale.
 
-**Once a skill knows which version it is working on, it resolves the add-ons** (`../../hora-addon/SKILL.md`) — every hora skill, whatever started it, and again after a resume or a compacted context.
+**Once a skill knows which version it is working on, it resolves the add-ons** (`../../hora-addon/SKILL.md`) — every hora skill, whatever started it, and again after a resume or a compacted context. **Where a compaction cut its own `SKILL.md` short, it opens the file again.**
 
 **Every hora skill a person invokes runs `npx --no hora-core resolve` before it reads the stack**, and stops on a non-zero exit with its reason. A skill another starts does not rerun it.
 
@@ -28,7 +28,7 @@
 | **which boilerplate fills a declared row, what gets filled in, and what to read once it arrived** | **the stack handbook** | the `origin` page in `origins[].pages` of `resolved.json` |
 | **the stack's structural facts**: its origins and their bounds, its middleware and defaults, its default protocol, what an API kind produces | **the stack handbook** | `.hora/stack/resolved.json` and the `origins[].pages` it names |
 
-**Never write a procedure, a convention or a pass/fail criterion into a hora skill when an equipped skill already holds it.** State the work and delegate it. A copy disagrees with the original the first time the package is updated, and nothing announces it.
+**Never write a procedure, a convention or a pass/fail criterion into a hora skill when an equipped skill already holds it.** State the work and delegate it.
 
 **The same holds for the stack.** Never write a stack's answer (a boilerplate's name, a framework, a middleware, a default) into a hora file. The stack handbook holds those answers, and `.hora/stack/resolved.json` is its contract: a page comes from `origins[].pages`, the default protocol from `stack.defaultProtocol`. A hora file states the kind of answer it needs, and a missing one (`null`) is a stop-and-ask, never a guess.
 

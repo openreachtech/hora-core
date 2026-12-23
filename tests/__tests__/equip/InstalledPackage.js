@@ -1,6 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
+import EquipInspector from '../../../lib/equip/EquipInspector.js'
 import InstalledPackage from '../../../lib/equip/InstalledPackage.js'
 import JsonFile from '../../../lib/equip/JsonFile.js'
 import PackageDeclaration from '../../../lib/equip/PackageDeclaration.js'
@@ -20,6 +21,7 @@ describe('InstalledPackage', () => {
       declaration: null,
       isDeclarationReadable: true,
       skillNames: ['alpha-skill'],
+      hasAddonDefinition: true,
     }
 
     describe('should keep property', () => {
@@ -105,6 +107,7 @@ describe('InstalledPackage', () => {
             declaration: null,
             isDeclarationReadable: true,
             skillNames: [],
+            hasAddonDefinition: false,
             ...tally,
           }))
       })
@@ -133,6 +136,19 @@ describe('InstalledPackage', () => {
 
         expect(received)
           .toBe(path) // same reference
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
+  describe('.get:EquipInspectorCtor', () => {
+    describe('when called as is', () => {
+      test('should be fixed value', () => {
+        const received = InstalledPackage.EquipInspectorCtor
+
+        expect(received)
+          .toBe(EquipInspector) // same reference
       })
     })
   })
@@ -255,6 +271,25 @@ describe('InstalledPackage', () => {
 })
 
 describe('InstalledPackage', () => {
+  describe('.createEquipInspector()', () => {
+    describe('should create the inspector of the record', () => {
+      test('should equal the inspector made by its constructor', () => {
+        const input = {
+          installedPackage: new InstalledPackage({ directoryName: 'hora-alpha' }),
+          equipRecordDirectory: { recordHash: {} },
+          hasInitScript: true,
+        }
+
+        const received = InstalledPackage.createEquipInspector(input)
+
+        expect(received)
+          .toStrictEqual(EquipInspector.create(input))
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
   describe('.createJsonFile()', () => {
     describe('should create the file of the path', () => {
       test('should equal the file made by its constructor', () => {
@@ -324,6 +359,41 @@ describe('InstalledPackage', () => {
 
         expect(received)
           .toStrictEqual(VersionRange.create(input))
+      })
+    })
+  })
+})
+
+describe('InstalledPackage', () => {
+  describe('.hasAddonDefinitionFile()', () => {
+    describe('should tell whether the package ships dist/addon.json', () => {
+      const cases = [
+        {
+          input: { fileName: 'addon.json' },
+          expected: true,
+        },
+        {
+          input: { fileName: 'hora-package.json' },
+          expected: false,
+        },
+      ]
+
+      test.each(cases)('fileName: $input.fileName', ({ input, expected }) => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.writeJson({
+          relativePath: `dist/${input.fileName}`,
+          hash: {},
+        })
+
+        const received = InstalledPackage.hasAddonDefinitionFile({
+          directoryPath: fixture.rootPath,
+        })
+
+        fixture.remove()
+
+        expect(received)
+          .toBe(expected)
       })
     })
   })

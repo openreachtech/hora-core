@@ -572,5 +572,29 @@ describe('OriginResolver', () => {
           .toBe(expected)
       })
     })
+
+    describe('should stop on a directory at the path of a page', () => {
+      test('should name the path and say a file is expected', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.writeText({
+          relativePath: 'docs/stack/middleware.md/note.md',
+          text: '# note\n',
+        })
+
+        const resolver = buildResolver({
+          workingDirectoryPath: fixture.rootPath,
+        })
+        const receivedResolve = () => resolver.resolvePage({
+          pagePath: 'middleware.md',
+          installedPackage: webPackage,
+        })
+
+        expect(receivedResolve)
+          .toThrow('docs/stack/middleware.md is a directory, and a file is expected there')
+
+        fixture.remove()
+      })
+    })
   })
 })

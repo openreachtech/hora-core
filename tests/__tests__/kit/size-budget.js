@@ -34,3 +34,16 @@ describe('kit/**/*.md', () => {
     })
   })
 })
+
+describe('skills/hora-build/SKILL.md', () => {
+  describe('character length', () => {
+    describe('when measured against the part of a skill a compaction keeps', () => {
+      test('should stay under 20,000 characters', () => {
+        const skill = readFileSync(new URL('../../../kit/skills/hora-build/SKILL.md', import.meta.url), 'utf8')
+
+        expect(skill.length)
+          .toBeLessThan(20000)
+      })
+    })
+  })
+})
