@@ -2,6 +2,8 @@ import fs from 'node:fs'
 
 import CatalogTable from '../../../lib/equip/CatalogTable.js'
 
+import ResolveProjectFixture from '../../tools/ResolveProjectFixture.js'
+
 describe('CatalogTable', () => {
   describe('constructor', () => {
     describe('should keep property', () => {
@@ -137,6 +139,9 @@ describe('CatalogTable', () => {
         jest.spyOn(CatalogTable, 'fs', 'get')
           .mockReturnValue({
             existsSync: filePath => filePath === input.presentPath,
+            statSync: () => ({
+              isDirectory: () => false,
+            }),
             readFileSync: () => input.text,
           })
 
@@ -146,6 +151,25 @@ describe('CatalogTable', () => {
 
         expect(received)
           .toBe(expected)
+      })
+    })
+
+    describe('should stop on a directory', () => {
+      test('should name the path and say a file is expected', () => {
+        const fixture = ResolveProjectFixture.create()
+
+        fixture.writeText({
+          relativePath: 'docs/stack/README.md/note.md',
+          text: '# note\n',
+        })
+
+        const filePath = fixture.buildPath({ relativePath: 'docs/stack/README.md' })
+        const receivedRead = () => CatalogTable.readText({ filePath })
+
+        expect(receivedRead)
+          .toThrow(`${filePath} is a directory, and a file is expected there`)
+
+        fixture.remove()
       })
     })
   })
@@ -172,6 +196,36 @@ describe('CatalogTable', () => {
             text: 'a \\| b',
           },
           expected: 'a | b',
+        },
+        {
+          input: {
+            text: 'acme/web\\_template',
+          },
+          expected: 'acme/web_template',
+        },
+        {
+          input: {
+            text: '\\*\\*not bold\\*\\*',
+          },
+          expected: '**not bold**',
+        },
+        {
+          input: {
+            text: 'C:\\\\acme',
+          },
+          expected: 'C:\\acme',
+        },
+        {
+          input: {
+            text: 'C:\\acme',
+          },
+          expected: 'C:\\acme',
+        },
+        {
+          input: {
+            text: '`web\\_template`',
+          },
+          expected: 'web\\_template',
         },
         {
           input: {
