@@ -6,15 +6,18 @@ const INHERITED_NODE_OPTIONS_PATTERN = /(?<!\\)\$(?:NODE_OPTIONS\b|\{NODE_OPTION
 const NPM_INHERITED_NODE_OPTIONS_PATTERN = /(?<!\\)\$\{NODE_OPTIONS\??\}/u
 const HEAP_FLAG_PATTERN = /--max[-_]old[-_]space[-_]size/u
 const JEST_BINARY_PATTERN = /^(?:jest|(?:.*\/)?node_modules\/(?:\.bin\/jest|jest\/bin\/jest\.js))$/u
+const IN_BAND_FLAGS = [
+  '--runInBand',
+  '--run-in-band',
+  '-i',
+]
 const OWN_LIMIT_FLAGS = [
   '--maxWorkers',
   '--max-workers',
   '-w',
   '--workerIdleMemoryLimit',
   '--worker-idle-memory-limit',
-  '--runInBand',
-  '--run-in-band',
-  '-i',
+  ...IN_BAND_FLAGS,
 ]
 
 export default class JestLaunch {
@@ -88,6 +91,17 @@ export default class JestLaunch {
       jestArgs: words.slice(scriptIndex + 1),
       nodeFlags: words.slice(1, scriptIndex),
     })
+  }
+
+  /**
+   * Find the flag that runs every test in the jest parent, which jest refuses beside a worker count.
+   *
+   * @returns {string | null} The flag, or null.
+   */
+  findInBandFlag () {
+    return this.jestArgs.filter(it => !it.endsWith('=false'))
+      .find(it => IN_BAND_FLAGS.includes(it.split('=')[0]))
+      ?? null
   }
 
   /**

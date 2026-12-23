@@ -19,6 +19,7 @@ import {
 } from 'node:timers/promises'
 
 import HeavyCommandQueue from './HeavyCommandQueue.mjs'
+import JestLaunch from './JestLaunch.mjs'
 import JestWorkerPlanner from './JestWorkerPlanner.mjs'
 import NpmRunArguments from './NpmRunArguments.mjs'
 import PackageLocator from './PackageLocator.mjs'
@@ -129,11 +130,17 @@ export default class HeavyCommandRunner {
   }
 
   /**
-   * Name what keeps the worker flags or the heap cap from reaching jest under `npm test`.
+   * Name what keeps the worker flags or the heap cap from jest, started directly or under `npm test`.
    *
-   * @returns {string | null} The reason, or null when they reach it or the command is not `npm test`.
+   * @returns {string | null} The reason, or null when they reach it or the command does not run jest.
    */
   findUnreachableJestReason () {
+    const inBandFlag = this.findInBandFlag()
+
+    if (inBandFlag !== null) {
+      return `jest refuses ${inBandFlag} beside the worker count run-heavy.mjs adds; start jest without it`
+    }
+
     const { blocker } = this.inspectPackageTestScript()
 
     return blocker === null
@@ -156,6 +163,38 @@ export default class HeavyCommandRunner {
     }
 
     return -1
+  }
+
+  /**
+   * Find the in-band flag the command passes to jest.
+   *
+   * @returns {string | null} The flag, or null.
+   */
+  findInBandFlag () {
+    return JestLaunch.create({
+      jestArgs: this.readJestArguments(),
+      nodeFlags: [],
+    })
+      .findInBandFlag()
+  }
+
+  /**
+   * Read the arguments the command itself passes to jest, directly or after the `--` of `npm test`.
+   *
+   * @returns {Array<string>} Arguments, empty when the command does not run jest.
+   */
+  readJestArguments () {
+    const jestIndex = this.findDirectJestIndex()
+
+    if (jestIndex !== -1) {
+      return this.command.slice(jestIndex + 1)
+    }
+
+    const separatorIndex = this.command.indexOf('--')
+
+    return separatorIndex !== -1 && this.runsJestThroughPackageScript()
+      ? this.command.slice(separatorIndex + 1)
+      : []
   }
 
   /**

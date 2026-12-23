@@ -132,6 +132,9 @@ Where there is nothing to narrow from, the run is a full sweep: no previous bloc
      the skills covering backend test placement and run order, how a unit
      test is written, and driving a failing suite to green
      cd <repository> && <that repository's own test command>
+     Start it through the heavy-command runner, whatever started this run
+     (../hora-fast/references/heavy-commands.md). Where the runner refuses
+     and /hora-fast did not start this run, run it alone and record why
      That command may itself reuse a result recorded for unchanged inputs.
      It is not a weakened suite and not a skipped test — where the equipped
      skills cover test caching, they own when a reuse may stand and what it
@@ -187,9 +190,7 @@ Where there is nothing to narrow from, the run is a full sweep: no previous bloc
 
 **Yes, where a person asked for it in the run.** Otherwise the gate skips step 6. Checkpoint 8 already audited the feature's backend change set, and **the feature's frontend code is left to the sweep on purpose** — checkpoint 8 runs before it exists, so the sweep, over the whole repository, is where it is first audited. Asking for this step at the gate is how a person audits that frontend earlier.
 
-**Step 2 comes before the review on purpose.** A unit suite is cheap and its failures are precise.
-
-**Never weaken a test to make step 2 pass.** No test skipped, deleted, loosened or waited out. The skills covering test execution are the authority; it is stated twice because "make the suite green" is exactly the instruction that produces a suite that no longer checks anything.
+**Never weaken a test to make step 2 pass.** No test skipped, deleted, loosened or waited out. The skills covering test execution are the authority.
 
 **A reused result is not a skipped test — and the sweep does not accept one.** A command that recognises its inputs as unchanged skips a second execution, not a suite, so a feature gate may stand on it provided the record says it did. **The whole-version sweep may not**: a version's verdict rests on suites executed for real in that run, so the sweep runs them in whatever mode the skills covering test caching state forces execution. Where nothing equipped covers caching, there is nothing to force and nothing to record.
 
