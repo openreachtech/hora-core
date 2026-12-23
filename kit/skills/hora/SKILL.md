@@ -7,7 +7,7 @@ description: Implement an application from its spec. Decides where a project sta
 
 **The orchestrator.** Decide where this project stands, run the skill that comes next, and own every git operation on the way.
 
-`/hora` does no implementation of its own. Five skills do the work:
+`/hora` does no implementation of its own. Five skills do the work. **Start each with the Skill tool, never by reading its `SKILL.md`**: a compaction puts back only a skill that was started.
 
 | Skill | Does | Runs |
 |---|---|---|
@@ -63,9 +63,9 @@ Is /hora-setup under .claude/skills/ too?
 
 **`/hora-setup` ships in this package**, and `hora-core install` equips it with the rest. A project that has not installed since it arrived holds no copy, and step 2 cannot pass without one.
 
-**Nothing here checks the other hora skills.** `/hora` is one of them, so a session that reached this line has proved they are equipped. Only the stack and `/hora-setup` can be missing unseen, and that is all this section asks.
+**Nothing here checks the other hora skills.** `/hora` is one of them, so a session that reached this line has proved they are equipped.
 
-**A partial set is not a failure.** Which skills a repository equips is its own decision, and a checkpoint that finds nothing covering its work says so and carries on (`references/structure.md`, "How the match is made"). Only the empty case stops, because there nothing is covered at all. **A project with only `docs/stack/` passes**, because resolve folds its rows in.
+**A partial set is not a failure.** Which skills a repository equips is its own decision, and a checkpoint that finds nothing covering its work says so and carries on (`references/structure.md`, "How the match is made"). Only the empty case stops. **A project with only `docs/stack/` passes**, because resolve folds its rows in.
 
 **How they are equipped is not this file's business.** Say what is missing, not what command to run, because the route differs by repository.
 
