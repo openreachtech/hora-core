@@ -58,7 +58,7 @@ If there is no declaration, **stop here and ask.** Adding a repository is an arc
 
 **The repository layout is read from the entry point `specs/<version>/spec.md`, resolved with the sections it inherits** (`../hora/references/spec-format.md`). Written only in a feature file, it does not count as the declaration.
 
-Settle the project name first, from `specs/<version>/spec.md`. **If it is not written, stop here and ask.** It must not be derived from the directory name, and, unlike most required roles, **it must not be taken from a declared Source either.** The project name and the repository layout are decisions, not facts to locate.
+Settle the project name first, from `specs/<version>/spec.md`. **If it is not written, stop here and ask.** It must not be derived from the directory name, and, unlike most required roles, **it must not be taken from a declared Source either.** The project name and the repository layout are decisions, not facts to locate. **The name, and every `Repository` and `Directory` the layout declares, matches `^[A-Za-z0-9_][A-Za-z0-9._-]*$` and holds no `..`, else stop and ask**, because each becomes a path and an entry in the root lint config.
 
 **Once it is settled, also fill in this repository's own `package.json`** (`name` / `description`). It ships with the same placeholder a fetched template does. **Leave `version` and `private` as they are:** the tag carries the version, and `private` guards against an accidental publish.
 
@@ -71,7 +71,7 @@ Settle the project name first, from `specs/<version>/spec.md`. **If it is not wr
 | `{ repository, tags }` | `repository` is the template, `<owner>/<name>` on GitHub unless the origin page names another host. `tags` is a version range such as `>=1.0.0 <2.0.0` |
 | `null` | the row adopts an existing repository (below) |
 
-**`template: null` means the row adopts an existing repository.** Nothing is fetched, and the row needs a `Directory`, **else stop and ask**, naming both fixes. Either raise the origin package to a release that declares a `template`, or declare a `Directory` for an existing repository.
+**`template: null` means the row adopts an existing repository.** Nothing is fetched, and the row needs a `Directory`, **else stop and ask**, naming both fixes: raise the origin package to a release that declares a `template`, or declare a `Directory` for an existing repository. Where the origin has a `package` and a `catalogRow.Boilerplate` that starts with `none`, that cell of `docs/stack/README.md` removes the template too: name it as well.
 
 **Pick the newest tag of `repository` inside the `tags` range.** List the tags (`git ls-remote --tags --refs https://github.com/<repository>`), keep the ones that read as `x.y.z` with an optional leading `v` and no pre-release part, keep those the range includes, and take the highest by version order. A tag outside the range is never taken, however new. No tag inside the range means **stop and ask**, naming the repository and the range. **Record the tag taken** in the row's `.hora/tree/<repository>.md` (step 2).
 
@@ -111,11 +111,11 @@ The essentials for each declared row, in order. **The content of steps 5 to 7 co
 root lint config    ignores already cover '*-backend*/' and '*-frontend*/'
 ```
 
-**A directory named anything else matches neither, and both failures are silent.** An unexcluded implementation repository gets committed wholesale into the hora repository, and the root linter walks into a repository whose config is not its own. Add one entry per unmatched directory, to both files, and **report that you added it.** Write the entry exactly as declared, with no wildcard around it: the built-in patterns cover a family of generated names, and a declared directory is one literal name.
+**A directory named anything else matches neither, and both failures are silent.** An unexcluded implementation repository gets committed wholesale into the hora repository, and the root linter walks into a repository whose config is not its own. Add one entry per unmatched directory, to both files, and **report that you added it.** Write the entry exactly as declared, a quoted string in the lint config, with no wildcard around it: a declared directory is one literal name.
 
 **If `<that directory>` already exists, skip steps 1 to 4 for that row** and treat it as already fetched, however it got there. **It counts only when `git -C <dir> rev-parse --show-toplevel` prints the directory itself, as `pwd -P` there does, else stop and ask**, because a run that stopped before step 3 leaves a tree where `git -C <dir>` acts on the hora repository. **A row with a `Directory` column always takes this path**, and so does a `template: null` row. `../hora/references/commits.md`'s branch rule still applies to it (fetch and branch from `origin/main` if `release/<version>` is missing, with the same empty marker once created). It is just not the fresh-`git init` case. This is not only for the idempotent re-run: a template may be private, so a non-interactive session's own fetch fails for lack of credentials until a human places the row beforehand, and the origin page says whether that applies. **Still run steps 5 onward for that row**, because each is its own idempotent check, not an all-or-nothing skip.
 
-**A row is fetched as its tagged tree, never cloned**, so that hundreds of commits from somebody else's repo never land on a product repository's `main`. There is no `.git` to throw away: the repository starts from `git init`, and nothing that removes a `.git`, an operation Claude Code may refuse, is ever run.
+**A row is fetched as its tagged tree, never cloned**, so that hundreds of commits from somebody else's repo never land on a product repository's `main`. The repository starts from `git init`, so nothing ever removes a `.git`.
 
 **This never happens to a repository that already existed.** A row skipped past step 3 keeps its own history untouched. Hora Kit is adopted onto a repository, never over it.
 
@@ -126,7 +126,7 @@ Initial commit from <template> <tag taken>            in step 4, before step 5 w
 Fulfill project values for <myproject>                once step 7 has finished
 ```
 
-**The initial commit names the fetched tree by its top-level entries.** Right after `git init` the whole tree is untracked, hundreds of files, and listing the top level keeps the list short. A directory comes back as its name alone, and nothing `.gitignore` excludes comes back at all:
+**The initial commit names the fetched tree by its top-level entries.** Right after `git init` the whole tree is untracked, and listing the top level keeps the list short. A directory comes back as its name alone, and nothing `.gitignore` excludes comes back at all:
 
 ```
 git -C <dir> ls-files --others --exclude-standard --directory
@@ -135,13 +135,13 @@ git -C <dir> add -- <every entry it listed>
 
 **The values commit names the paths steps 5 to 7 wrote**: each value filled in, each file placed, the lock file the install wrote, and nothing else.
 
-**After each commit, `git -C <dir> status --short` comes back empty.** Staging that names nothing (`git add .`, `git add -A`, `git commit -a`) is never used here. The command would not say what was committed, so nobody could check it afterwards. The commit conventions the project equips decide the rest.
+**After each commit, `git -C <dir> status --short` comes back empty.** Staging that names nothing (`git add .`, `git add -A`, `git commit -a`) is never used here. The commit conventions the project equips decide the rest.
 
 ### A rule the template holds only because it is public
 
 **A template's `CLAUDE.md` is written for the template's own repository, and step 2 reads it as the authority.** A section there that holds only because that repository is public binds a private project just as hard. Where the origin page names such a section, step 5 drops it from the row unless the project is public.
 
-**The spec format has no field for the project's visibility, so ask.** Ask once per run, and only when a row this run fills in still carries the section. If nobody answers, keep the section, because a private name that reaches a public repository cannot be taken back, while a private project that keeps the rule only writes more neutral wording than it needs.
+**The spec format has no field for the project's visibility, so ask.** Ask once per run, and only when a row this run fills in still carries the section. If nobody answers, keep the section, because a private name that reaches a public repository cannot be taken back.
 
 **A row with a `Directory` column keeps its `CLAUDE.md` as it stands.** That repository existed before this run, and its `CLAUDE.md` is its own team's, so its record reads `kept, adopted`.
 
@@ -208,7 +208,7 @@ Write it to `.hora/tree/<repository>.md`. **The first line is the format line**,
 set -o pipefail
 for d in docs/stack .hora/stack; do
   if [ -d "$d" ]; then find "$d" -type f -print0 || exit 1; fi
-done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
+done | LC_ALL=C sort -z | xargs -0 -r shasum -a 256 | shasum -a 256
 ```
 
 **A nonzero exit means a file was unreadable. Stop and report the file, and write no digest**, because a digest over the files that could be read would hide a change in the one that could not.
@@ -227,7 +227,7 @@ done | LC_ALL=C sort -z | xargs -0 shasum -a 256 | shasum -a 256
 
 **A format upgrade keeps what a person may have edited.** Where the file has no format line or an older one, nobody could have marked a section yet. Fill every section of the current format from the tree. Where an existing section differs from what the tree gives, keep the existing text instead, put `<!-- kept by hand -->` under its heading, and name those sections to the person, who may drop the marker. Write the format line and the `template:` and `stack digest:` lines (the tag from the old record or the row's initial commit).
 
-**Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A delegation that went unfilled records having gone unfilled, and a line left out is indistinguishable from a run in which nobody looked.
+**Step 4's outcome is one line in this file, per row, and it is written either way**: the names that were matched, or that nothing equipped covered it. A line left out would read as a run in which nobody looked.
 
 **On any disagreement, the tree wins**, and the record gets rewritten from it.
 

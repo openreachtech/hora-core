@@ -29,7 +29,7 @@
 |---|---|
 | the project name (the application prefix) | `spec-format.md`, "Required sections" |
 | the repository layout — which rows exist at all | `spec-format.md`, "2. Repository layout" |
-| a row's `Directory` column, which stops a clone | `spec-format.md`, "`Directory` — for a repository that already exists under another name" |
+| a row's `Directory` column, which stops the fetch | `spec-format.md`, "`Directory` — for a repository that already exists under another name" |
 | `Baseline: verified \| inventoried` | `spec-format.md`, "5. Existing assets" |
 
 ## In a required section

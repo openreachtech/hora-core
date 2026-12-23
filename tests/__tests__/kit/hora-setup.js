@@ -1,6 +1,15 @@
 import {
+  execFileSync,
+} from 'node:child_process'
+import {
+  mkdirSync,
+  mkdtempSync,
   readFileSync,
+  rmSync,
+  writeFileSync,
 } from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
 import {
   fileURLToPath,
 } from 'node:url'
@@ -43,6 +52,10 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
         pattern: /`template: null` means[^\n]*`Directory`[^\n]*stop and ask/u,
       },
       {
+        name: 'names the Boilerplate cell when it is what removed the template',
+        pattern: /`template: null` means[^\n]*stop and ask[^\n]*`package` and a `catalogRow\.Boilerplate` that starts with `none`[^\n]*`docs\/stack\/README\.md`[^\n]*as well/u,
+      },
+      {
         name: 'names both fixes when an adopted row has no Directory',
         pattern: /`template: null` means[^\n]*stop and ask[^\n]*raise the origin package to a release that declares a `template`[^\n]*declare a `Directory`/u,
       },
@@ -69,6 +82,53 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
     test('should still refuse a layout written only in a feature file', () => {
       expect(text)
         .toMatch(/Written only in a feature file, it does not count as the declaration/u)
+    })
+  })
+
+  describe('names that become paths', () => {
+    test('should stop on a project name, Repository or Directory that leaves the project or carries code', () => {
+      expect(text)
+        .toMatch(/Settle the project name first[^\n]*every `Repository` and `Directory`[^\n]*`\^\[A-Za-z0-9_\]\[A-Za-z0-9\._-\]\*\$`[^\n]*no `\.\.`[^\n]*stop and ask/u)
+    })
+
+    test('should write a directory into the root lint config as a quoted string', () => {
+      expect(text)
+        .toMatch(/Write the entry exactly as declared[^\n]*a quoted string in the lint config/u)
+    })
+  })
+
+  describe('stack digest', () => {
+    const [, script] = text.match(/```\n(set -o pipefail\n[\s\S]*?)```/u)
+
+    const cases = [
+      {
+        title: 'no file under an existing directory',
+        input: { fileHash: {} },
+        expected: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+      },
+      {
+        title: 'one file',
+        input: { fileHash: { 'a.md': 'a\n' } },
+        expected: '21448b45832e1bf37da3889c4dac561ec27b5a528ff6067a218b874616f4eb66',
+      },
+    ]
+
+    test.each(cases)('should be the same on every OS for $title', ({ input, expected }) => {
+      const projectPath = mkdtempSync(path.join(os.tmpdir(), 'hora-setup-'))
+      const stackPath = path.join(projectPath, 'docs/stack')
+
+      mkdirSync(stackPath, { recursive: true })
+      Object.entries(input.fileHash)
+        .forEach(([fileName, content]) => {
+          writeFileSync(path.join(stackPath, fileName), content)
+        })
+
+      const received = execFileSync('bash', ['-c', script], { cwd: projectPath, encoding: 'utf8' })
+
+      rmSync(projectPath, { force: true, recursive: true })
+
+      expect(received)
+        .toBe(`${expected}  -\n`)
     })
   })
 
@@ -110,7 +170,7 @@ describe('kit/skills/hora-setup/SKILL.md', () => {
       },
       {
         name: 'takes the digest with a NUL-safe pipeline',
-        pattern: /-print0[\s\S]*sort -z[\s\S]*xargs -0 shasum/u,
+        pattern: /-print0[\s\S]*sort -z[\s\S]*xargs -0 -r shasum/u,
       },
       {
         name: 'fails the digest pipeline on any unreadable file',
