@@ -11,6 +11,7 @@ const IN_BAND_FLAGS = [
   '--run-in-band',
   '-i',
 ]
+const IN_BAND_CLUSTER_PATTERN = /^-[^-ctw=]*i/u
 const OWN_LIMIT_FLAGS = [
   '--maxWorkers',
   '--max-workers',
@@ -99,8 +100,9 @@ export default class JestLaunch {
    * @returns {string | null} The flag, or null.
    */
   findInBandFlag () {
-    return this.jestArgs.filter(it => !it.endsWith('=false'))
-      .find(it => IN_BAND_FLAGS.includes(it.split('=')[0]))
+    return this.jestArgs
+      .filter((it, index, args) => !it.endsWith('=false') && args[index + 1] !== 'false')
+      .find(it => IN_BAND_FLAGS.includes(it.split('=')[0]) || IN_BAND_CLUSTER_PATTERN.test(it))
       ?? null
   }
 
