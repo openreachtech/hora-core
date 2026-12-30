@@ -6,7 +6,11 @@ describe('JestLaunch', () => {
       { jestArgs: ['--runInBand'], expected: '--runInBand' },
       { jestArgs: ['tests/a.js', '-i'], expected: '-i' },
       { jestArgs: ['--runInBand=true'], expected: '--runInBand=true' },
+      { jestArgs: ['-is'], expected: '-is' },
+      { jestArgs: ['-bi'], expected: '-bi' },
+      { jestArgs: ['-tinit'], expected: null },
       { jestArgs: ['--runInBand=false'], expected: null },
+      { jestArgs: ['--runInBand', 'false'], expected: null },
       { jestArgs: ['--maxWorkers=2'], expected: null },
       { jestArgs: [], expected: null },
     ]
