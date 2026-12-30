@@ -134,12 +134,13 @@ Where there is nothing to narrow from, the run is a full sweep: no previous bloc
      cd <repository> && <that repository's own test command>
      Start it through the heavy-command runner, whatever started this run
      (../hora-fast/references/heavy-commands.md). Where the runner refuses
-     and /hora-fast did not start this run, run it alone and record why
-     That command may itself reuse a result recorded for unchanged inputs.
-     It is not a weakened suite and not a skipped test — where the equipped
-     skills cover test caching, they own when a reuse may stand and what it
-     must be reported with, so match them like any other delegate. Where
-     nothing covers it, run the command as it is
+     the command, put it through in parts, as that page says. Where it
+     refuses the parts too and /hora-fast did not start this run, run
+     the suite alone and record why
+     That command may reuse a result recorded for unchanged inputs.
+     Where the equipped skills cover test caching, they own when a reuse may
+     stand and what it must be reported with. Where nothing covers it, run
+     the command as it is
 
 3. The scenario list
      the skills covering end-to-end test specification
