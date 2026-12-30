@@ -33,7 +33,12 @@ const MEBIBYTE = 1024 * 1024
 const EXIT_LACKED_ENVIRONMENT = 78
 const EXIT_NOT_STARTED = 127
 const SIGNAL_EXIT_BASE = 128
+const KILLED_EXIT_CODES = [
+  SIGNAL_EXIT_BASE + os.constants.signals.SIGKILL,
+  SIGNAL_EXIT_BASE + os.constants.signals.SIGTERM,
+]
 const GROUP_POLL_MILLISECONDS = 200
+const GROUP_END_GRACE_MILLISECONDS = 5000
 const GATE_SCRIPT = 'read -r gate || exit 1; exec "$@" </dev/null'
 
 export default class HeavyCommandRunner {
@@ -441,6 +446,11 @@ export default class HeavyCommandRunner {
 
       child.on('exit', async (code, signal) => {
         closeSync(outputDescriptor)
+        await this.endAbandonedGroup({
+          groupId: child.pid,
+          code,
+          signal,
+        })
         await this.waitForGroupToEnd(child.pid)
 
         if (recordError !== null) {
@@ -517,6 +527,68 @@ export default class HeavyCommandRunner {
       process.kill(-groupId, signal)
     } catch {
       // noop
+    }
+  }
+
+  /**
+   * Check whether a process the ended command left in its group has nobody to end it.
+   * Nothing jest starts is meant to outlive it, and a killed command never ends what it started.
+   *
+   * @param {{
+   *   code: number | null
+   *   signal: string | null
+   * }} params - How the command ended.
+   * @returns {boolean} true when such a process would hold the queue for good.
+   */
+  leavesNobodyToEndGroup ({
+    code,
+    signal,
+  }) {
+    return signal !== null
+      || KILLED_EXIT_CODES.includes(code)
+      || this.isJest()
+  }
+
+  /**
+   * End what jest or a killed command left in its group, by force once the grace has passed.
+   *
+   * @param {{
+   *   groupId: number
+   *   code: number | null
+   *   signal: string | null
+   * }} params - Process group of the command, and how the command ended.
+   * @returns {Promise<void>} Resolves once every such process has been told to end.
+   */
+  async endAbandonedGroup ({
+    groupId,
+    code,
+    signal,
+  }) {
+    const isAbandoned = this.leavesNobodyToEndGroup({
+      code,
+      signal,
+    })
+
+    if (!isAbandoned || !ProcessIdentity.hasLiveGroupMember(groupId)) {
+      return
+    }
+
+    appendFileSync(this.outputPath, '\n# ended the processes the command left running\n')
+    this.constructor.signalGroup({
+      groupId,
+      signal: 'SIGTERM',
+    })
+
+    await Promise.race([
+      this.waitForGroupToEnd(groupId),
+      sleep(GROUP_END_GRACE_MILLISECONDS, null, { ref: false }),
+    ])
+
+    if (ProcessIdentity.hasLiveGroupMember(groupId)) {
+      this.constructor.signalGroup({
+        groupId,
+        signal: 'SIGKILL',
+      })
     }
   }
 
