@@ -143,7 +143,7 @@ export default class HeavyCommandRunner {
     const inBandFlag = this.findInBandFlag()
 
     if (inBandFlag !== null) {
-      return `jest refuses ${inBandFlag} beside the worker count run-heavy.mjs adds; start jest without it`
+      return `jest refuses ${inBandFlag} beside the worker count run-heavy.mjs adds; start it as -- sh -c '<that command>', which only queues it`
     }
 
     const { blocker } = this.inspectPackageTestScript()
