@@ -21,9 +21,14 @@ describe('skills/hora-accept/SKILL.md', () => {
         .toBe(true)
     })
 
-    test('should run the suite alone and record why, where the runner refuses and /hora-fast did not start the run', () => {
+    test('should put a refused command through the runner in parts', () => {
       expect(unitSuitesStep)
-        .toMatch(/Where the runner refuses\s+and \/hora-fast did not start this run, run it alone and record why/u)
+        .toMatch(/Where the runner refuses\s+the command, put it through in parts, as that page says/u)
+    })
+
+    test('should run the suite alone and record why, only where the runner refuses the parts too and /hora-fast did not start the run', () => {
+      expect(unitSuitesStep)
+        .toMatch(/Where it\s+refuses the parts too and \/hora-fast did not start this run, run\s+the suite alone and record why/u)
     })
   })
 })
@@ -34,6 +39,21 @@ describe('skills/hora-fast/references/heavy-commands.md', () => {
   test('should cover the unit suites of /hora-accept outside /hora-fast', () => {
     expect(heavyCommands)
       .toContain('**Outside `/hora-fast`, only the unit suites of `/hora-accept` go through it**')
+  })
+
+  test('should say how a refused test command goes through in parts', () => {
+    expect(heavyCommands)
+      .toContain('**A refused test command goes through in parts**: read what it runs, and keep its order, its environment and its stop at the first failure.')
+  })
+
+  test('should drop the worker flags jest refuses beside those the script adds', () => {
+    expect(heavyCommands)
+      .toContain('then each jest as `npx jest` with the arguments it had, less its worker flags.')
+  })
+
+  test('should leave the worker count of a run that needs its order alone', () => {
+    expect(heavyCommands)
+      .toContain('One it runs in band or with one worker may need that order, so start that one unchanged as `-- sh -c \'<that command>\'`, which only queues it')
   })
 
   test('should tell a refusal from a suite that exits 78 itself', () => {
