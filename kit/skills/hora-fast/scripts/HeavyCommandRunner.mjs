@@ -467,7 +467,7 @@ export default class HeavyCommandRunner {
       child,
     })
 
-    const forwardSignal = signal => this.constructor.signalGroup({
+    const forwardSignal = signal => ProcessIdentity.signalGroup({
       groupId: child.pid,
       signal,
     })
@@ -551,25 +551,6 @@ export default class HeavyCommandRunner {
   }
 
   /**
-   * Send a signal to every process of a group, which may already have ended.
-   *
-   * @param {{
-   *   groupId: number
-   *   signal: string
-   * }} params - Parameters.
-   */
-  static signalGroup ({
-    groupId,
-    signal,
-  }) {
-    try {
-      process.kill(-groupId, signal)
-    } catch {
-      // noop
-    }
-  }
-
-  /**
    * Check whether a process the ended command left in its group has nobody to end it.
    * Nothing jest starts is meant to outlive it, and a killed command never ends what it started.
    *
@@ -613,7 +594,7 @@ export default class HeavyCommandRunner {
     }
 
     appendFileSync(this.outputPath, '\n# ended the processes the command left running\n')
-    this.constructor.signalGroup({
+    ProcessIdentity.signalGroup({
       groupId,
       signal: 'SIGTERM',
     })
@@ -624,7 +605,7 @@ export default class HeavyCommandRunner {
     ])
 
     if (ProcessIdentity.hasLiveGroupMember(groupId)) {
-      this.constructor.signalGroup({
+      ProcessIdentity.signalGroup({
         groupId,
         signal: 'SIGKILL',
       })

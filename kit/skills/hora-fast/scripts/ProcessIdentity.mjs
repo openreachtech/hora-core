@@ -135,6 +135,25 @@ export default class ProcessIdentity {
   }
 
   /**
+   * Send a signal to every process of a group, which may already have ended.
+   *
+   * @param {{
+   *   groupId: number
+   *   signal: string
+   * }} params - Parameters.
+   */
+  static signalGroup ({
+    groupId,
+    signal,
+  }) {
+    try {
+      process.kill(-groupId, signal)
+    } catch {
+      // noop
+    }
+  }
+
+  /**
    * Check whether this process still runs, and is not another one that took its PID.
    *
    * @returns {boolean} true while it runs.
