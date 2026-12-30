@@ -49,7 +49,7 @@ describe('skills/hora-fast/scripts/run-heavy.mjs', () => {
       expect(status)
         .toBe(78)
       expect(output)
-        .toBe(`lacked-environment: jest refuses ${flag} beside the worker count run-heavy.mjs adds; start jest without it\n`)
+        .toBe(`lacked-environment: jest refuses ${flag} beside the worker count run-heavy.mjs adds; start it as -- sh -c '<that command>', which only queues it\n`)
     })
   })
 })
